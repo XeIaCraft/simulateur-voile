@@ -64,7 +64,7 @@ for (const [id, b] of Object.entries(BOATS)) {
 }
 
 // ===== État =====
-const E = { ws: 6.2, twd: 0, t: 0, gx: 0, gust: .26, cs: 0, cd: 90 * RAD };                                                                        // vent, courant (vitesse, direction vers laquelle il porte)
+const E = { ws: 6.2, twd: 0, t: 0, gx: 0, gust: .26, cs: 0, cd: 90 * RAD, mar: 0, flux: null };                                                                        // vent, courant (vitesse, direction vers laquelle il porte)
 const S = { x: 0, z: 0, psi: 0, u: 0, v: 0, r: 0, phi: 0, p: 0, helm: 0, cmd: 0, side: 1, crew: 0, awa: 0, aws: 0, twa: 0, tws: 0, g: 0, slam: 0, hit: 0, gas: 0, gasT: 0, gd: 0, gdT: 0, on: false, cap: 0, aground: 0, lines: [], sl: [], sog: 0, cog: 0, depth: 30, auto: null, lock: false,
   q: 0, qT: 0, bl: 0, blT: 0, fo: 0, foT: 0, vole: 0, rm: 0, mh: 0, qB: 0, blB: 0, foB: 0 };                                                                                       // quille (−1 bâbord, 1 tribord), ballasts (idem), foil sorti, part du poids portée par le foil, couple de redressement ajouté
 let B = BOATS.quillard;
@@ -150,7 +150,7 @@ function collide(cx, cz) {
 const addOb = (x, z, hx, hz, a = 0, k = 'quai') => { const o = { x, z, hx, hz, c: Math.cos(a), s: Math.sin(a), r: Math.hypot(hx, hz), k }; OB.push(o); return o; };
 
 // ===== Dynamique =====
-const flowAt = (x, z) => { const k = E.cs * (1 - .92 * inPort(x, z)); return [Math.sin(E.cd) * k, -Math.cos(E.cd) * k]; };
+const flowAt = (x, z) => { if (E.flux) return E.flux(x, z); const k = E.cs * (1 - .92 * inPort(x, z)); return [Math.sin(E.cd) * k, -Math.cos(E.cd) * k]; };
 // Bordure : plus ou moins de creux. Hale-bas : il tient la bôme en bas quand l'écoute choquée ne le fait plus ; sinon le haut de la voile s'ouvre (vrille).
 const boIdeal = () => lerp(.3, .95, smooth(4, 12, S.awm ?? S.aws)), hbIdeal = () => lerp(.35, .75, smooth(3, 11, S.awm ?? S.aws));   // awm : vent apparent moyen, on ne règle pas à chaque rafale
 const vrille = s => { if (s.hb == null) return 0; const d = hbIdeal() - s.hb; return d > 0 ? d * 34 * (1 - smooth(.5, .85, s.sheet)) : d * 14; };                 // degrés d'ouverture en trop (ou en moins) dans le haut
@@ -177,9 +177,9 @@ function trims() {                                                           // 
 }
 const GZ = p => { const a = Math.abs(p), g = Math.sign(p); if (B.multi) { const { gm, x, g: h } = B.multi; if (a > 2.2) return g * (a - Math.PI) * 3.5; const r = gm * Math.sin(a), m = x * Math.cos(a) - h * Math.sin(a); return g * (m <= 0 ? m : r * m / Math.pow(r ** 3 + m ** 3, 1 / 3)); } if (!B.dinghy) return g * Math.sin(a) * (1 - Math.pow(a / 2.25, 2.6)); return g * (a < 1.28 ? Math.sin(Math.PI * a / 1.28) : a < 1.6 ? -.35 * Math.sin((a - 1.28) / .32 * Math.PI) : (a - 1.6) * 5); };
 function step(dt) {
-  E.t += dt; E.gx += E.ws * .85 * dt; if ((shT -= dt) < 0) { shT = .25; shV = shelterWind(S.x, S.z); S.depth = -H(S.x, S.z); }
+  E.t += dt; E.gx += E.ws * .85 * dt; if ((shT -= dt) < 0) { shT = .25; shV = shelterWind(S.x, S.z); S.depth = E.mar - H(S.x, S.z); }
   S.g = gustAt(S.x, S.z); S.tws += (E.ws * (1 + E.gust * S.g) * shV - S.tws) * Math.min(1, dt * 3);
-  const d = E.twd + .06 * Math.sin(E.t * .1) + .05 * S.g, sn = Math.sin(S.psi), cs = Math.cos(S.psi), [cx, cz] = flowAt(S.x, S.z), gx = S.u * sn + S.v * cs + cx, gz = -S.u * cs + S.v * sn + cz;
+  const d = E.twd + .06 * Math.sin(E.t * .1) + .05 * S.g, sn = Math.sin(S.psi), cs = Math.cos(S.psi), pose = S.aground ? Math.max(0, 1 - (B.draft * (B.keelUp ? .3 : 1) - S.depth) / .3) : 1, [cx, cz] = flowAt(S.x, S.z).map(c => c * Math.min(1, pose)), gx = S.u * sn + S.v * cs + cx, gz = -S.u * cs + S.v * sn + cz;
   S.twdNow = d; S.twa = wrap(d - S.psi); S.sog = Math.hypot(gx, gz); if (S.sog > .15) S.cog = Math.atan2(gx, -gz);
   const Wt = S.tws * B.wh, wx = -Wt * Math.sin(d) - gx, wz = Wt * Math.cos(d) - gz, af = wx * sn - wz * cs, as = wx * cs + wz * sn, ch = Math.cos(S.phi); S.aws = Math.hypot(af, as); S.awm = S.awm == null ? S.aws : S.awm + (S.aws - S.awm) * Math.min(1, dt / 12); S.awa = Math.atan2(-as * (S.cap ? 1 : ch), -af);
   const aw = Math.abs(S.awa), sd = Math.sign(S.awa) || 1; if (sd !== S.side && (aw < 90 * RAD || aw < 163 * RAD)) { S.side = sd; S.crossing = 1; S.peak = 0; }
@@ -221,7 +221,7 @@ function step(dt) {
   else { S.crew += ((B.crewM ? clamp(-Mh / (B.crewM * 1.3), -1, 1) : 0) - S.crew) * Math.min(1, dt * (B.dinghy ? 2.6 : 1.7)); const RM = B.Mr * GZ(S.phi) + (S.rm = appoint(S.phi)); S.p += ((Mh + Fw * .8) * Math.cos(S.phi) + (S.cap ? 0 : S.crew * B.crewM * (Math.cos(S.phi) - (B.dinghy ? .55 * Math.sin(Math.abs(S.phi)) : 0))) - RM - S.p * (B.dinghy ? 900 : Math.sqrt(B.Mr * B.Ix) * .95)) / B.Ix * dt; S.phi = B.multi ? clamp(S.phi + S.p * dt, -3.2, 3.2) : clamp(S.phi + S.p * dt, -1.75, 1.75); if (B.multi) S.ch = lerp(S.ch || 0, Math.abs(Mh) / B.multi.rm, Math.min(1, dt / .8)); if (!S.cap && Math.abs(S.phi) > (B.dinghy ? 1.2 : B.multi ? 1.05 : 9)) { S.cap = 1; S.capS = Math.sign(S.phi); } }
   const n1 = Math.sin(S.psi), n2 = Math.cos(S.psi); S.x += (S.u * n1 + S.v * n2 + cx) * dt; S.z += (-S.u * n2 + S.v * n1 + cz) * dt;
   // talonnage
-  const need = B.draft * (B.keelUp ? .3 : 1) * Math.cos(Math.min(1, Math.abs(S.phi)) * .8); if (S.depth < need) { const e = 4, hx = (H(S.x + e, S.z) - H(S.x - e, S.z)), hz = (H(S.x, S.z + e) - H(S.x, S.z - e)), m = Math.hypot(hx, hz) || 1, up = ((S.u * n1 + S.v * n2) * hx + (-S.u * n2 + S.v * n1) * hz) / m; const k = up > 0 ? 9 : 1.2; S.u *= Math.exp(-dt * k); S.v *= Math.exp(-dt * k); S.r *= Math.exp(-dt * 3); if (up > .4) S.hitG = up; S.aground = 1; if (S.depth < need - .25) { S.x -= hx / m * dt * .4; S.z -= hz / m * dt * .4; } } else S.aground = 0;
+  const need = B.draft * (B.keelUp ? .3 : 1) * Math.cos(Math.min(1, Math.abs(S.phi)) * .8); if (S.depth < need) { const e = 4, hx = (H(S.x + e, S.z) - H(S.x - e, S.z)), hz = (H(S.x, S.z + e) - H(S.x, S.z - e)), m = Math.hypot(hx, hz) || 1, up = ((S.u * n1 + S.v * n2) * hx + (-S.u * n2 + S.v * n1) * hz) / m; const k = up > 0 ? 9 : 1.2; S.u *= Math.exp(-dt * k); S.v *= Math.exp(-dt * k); S.r *= Math.exp(-dt * 3); if (up > .4) S.hitG = up; if (!S.aground) S.em = E.mar; S.aground = 1; if (S.depth + Math.max(0, S.em - E.mar) < need - .25) { S.x -= hx / m * dt * .4; S.z -= hz / m * dt * .4; } } else S.aground = 0;
   collide(cx, cz);
 }
 // ===== Pilotes =====

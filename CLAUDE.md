@@ -72,6 +72,7 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | `bord.js` | Simulation, l'état du bord : `GRE` (équipement de chaque bateau), `BD`, électricité, moteurs et carburant, amarres (`QUAIS`), mouillage |
 | `lieux.js` | Simulation, les places à bord et ce qu'on y fait : `lieuxBord`, `objetsDe(place)`, marche d'une place à l'autre, équipier, `majBord(dt)` |
 | `cadrans.js` | Instruments à aiguille : `CAD` (échelles), `cadran()`, `poserAiguilles` |
+| `meteo.js` | Simulation seulement : situation météo qui évolue (`SITU`, `majMeteo`), marée (`hauteurEau`), courants (`flux`), mer selon la distance à la terre (`fetchVent`), soleil et ciel selon l'heure (`ciel`), pluie, bulletin et annuaire |
 | `reel.js` | Simulation, l'écran : `embarquer(o)`, `quitterBord()`, places et objets, tableaux `PAN` (électrique, moteur, compartiment, table à cartes), son du moteur |
 | `game.js` | Leçons `LES`, conseils, interface, son, boucle |
 | `page.html` | Styles et structure |
@@ -125,6 +126,15 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 - Rien ne se calcule d'un coup en navigation : relief, fonds et feuilles de carte sont des générateurs avancés d'une tranche par image. `majTerres(true)` fait tout d'un coup : à appeler après un déplacement brusque (`put`), au chargement ou dans un essai.
 - `TPS.k` accélère le temps (×2, ×4, ×8) quand le pilote ou l'équipier barre. `guetter()` dit ce qui ramène au temps réel.
 - Le trafic de la simulation (`peupler`, `vieBord`) naît autour du bateau et ne va que là où il y a de l'eau.
+
+## La météo et la marée
+
+- L'eau reste à y = 0 : c'est la terre qui descend de `E.mar`. Tout maillage posé au sol va dans `FIXES` (ou `CAR`, `panoM`), tout ce qui flotte (pontons, passerelles) dans un maillage à part. Une nouvelle digue mise avec les pontons monterait avec la marée.
+- `E.mar` est la hauteur au-dessus du zéro des cartes, `S.depth = E.mar - H`. Les sondes de la carte restent au zéro des cartes. Hors simulation `E.mar` vaut 0 et `E.flux` est nul : les leçons ne changent pas.
+- `SITU` : chaque étape donne l'heure, le vent, la rotation, la pression, les nuages, la brume, la pluie, les rafales. Le bulletin lit la même suite. Une nouvelle situation s'ajoute là, `tests/monde.mjs meteo` vérifie qu'elle n'a pas de saut.
+- `setSea(vent, force de mer)` : la mer suit le vent avec retard. Quand il tourne, la phase est reprise au bateau, sinon les vagues sautent.
+- `poserAmb(a, nuit, false)` ne refait pas la photo des reflets, qui coûte cher : elle n'est refaite que si le soleil ou les nuages ont vraiment bougé.
+- Marnage, courants et situations sont inventés pour ce plan d'eau imaginaire, avec des ordres de grandeur de Bretagne sud.
 
 ## Simulation en conditions réelles
 
