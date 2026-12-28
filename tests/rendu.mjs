@@ -2,7 +2,7 @@
 // on lit donc la sonde elle-même, puis on regarde l'image et son coût.
 import { ouvrir } from './navigateur.mjs';
 const { nav, page, erreurs } = await ouvrir({ largeur: 900, hauteur: 600 }); let rates = 0;
-for (const b of (process.argv[2] || 'deriveur,quillard,croiseur,ketch,goelette,catamaran,imoca').split(',')) {
+for (const b of (process.argv[2] || 'deriveur,quillard,croiseur,ketch,goelette,catamaran,imoca,trimaran').split(',')) {
   const r = await page.evaluate(b => {
     const v = window.voile, R = v.R, gl = R.getContext(), c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = 90; c.height = 60;
     const av = n => { for (let i = 0; i < n; i++) v.frame(1 / 30); }, dessine = n => { for (let i = 0; i < n; i++) v.draw(); };
