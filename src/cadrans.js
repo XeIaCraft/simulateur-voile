@@ -38,21 +38,33 @@ let gAiguille; const _qi = new THREE.Quaternion(), _zi = new THREE.Vector3(0, 0,
 function poserAiguilles(dk, m, liste) {                                        // m : le support (déjà placé) ; liste : [clef, x, y, z, rayon] dans son repère
   gAiguille ||= gAig(); const st = styleB(), I = new THREE.InstancedMesh(gAiguille, new THREE.MeshBasicMaterial({ toneMapped: false }), liste.length); I.frustumCulled = false; m.add(I); (dk.aig ||= []).push({ I, liste, st, v: liste.map(() => 0) }); liste.forEach(([k], i) => I.setColorAt(i, new THREE.Color(k === 'anemo' ? '#f4f1e8' : k === 'vent' ? '#ffb52e' : st.aig))); return I;
 }
+// Le poste de barre de la goélette : l'habitacle vient de blender/voilier.py, le coffret des cadrans de barre.py.
+const PBG = { hy: .90, hz: .16, r: .53, comp: [0, 1.07, -.06], tab: [0, 1.36, -.26, .42, .004], thr: [[.24, .86, -.1]], pil: [-.22, 1.0, .02], frein: [.12, .85, .05], ecran: [-.46, 1.24, -.28, .42, .3] };
+const cadDe = k => k.replace(/\d$/, ''), mot1 = k => BD.mot[+k.at(-1)] || BD.mot[0], leve = k => Math.abs(clamp(S.gas + (B.twin ? (k.at(-1) === '1' ? -1 : 1) * S.gd : 0), -1, 1));
+// Tableau du moteur : les faces dans une seule image, derrière les lunettes polies du modèle ; les aiguilles en relief par-dessus.
+const disque = (P, U, I, x, y, z, r, u, du, n = 30) => { const k = P.length / 3; for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a); P.push(x + c * r, y + s * r, z); U.push(u + c * du, .5 + s * .5); if (i > 1) I.push(k, k + i - 1, k + i); } };   // face ronde : rien ne dépasse de la lunette
+function cadransMoteur(dk, pb, p) {
+  oublieEch(); const st = styleB(), n = 256, L = pb.cad, s = scr(n * L.length, n, 1, 1), g = s.g, P = [], U = [], I = [], e = (pb.tab[4] || 0) + .0022; g.fillStyle = '#05080a'; g.fillRect(0, 0, n * L.length, n);
+  L.forEach(([k, x, y, r], i) => { const o = CAD[cadDe(k)](); if (B.twin && /tours/.test(k)) o.nom = k === 'tours1' ? 'TRIBORD' : 'BÂBORD'; cadranFond(g, (i + .5) * n, n / 2, n * .492, o, st); disque(P, U, I, x, y, e, r * 1.02, (i + .5) / L.length, .5 / L.length); });
+  s.m.geometry = bg(P, U, I); s.m.material = matCadran(s.t); s.m.position.copy(p); s.m.rotation.x = -pb.tab[3]; s.t.needsUpdate = true; boat.add(s.m); dk.tmot = s; poserAiguilles(dk, s.m, L.map(([k, x, y, r]) => [k, x, y, e, r]));
+}
 const lireInst = () => !BD.on || inst0();                                      // instruments alimentés
-const valeurs = { loch: () => S.u * KN * (BD.on && BD.heliceSale ? 0 : 1), sondeur: () => S.depth > 50 ? 50 : Math.max(0, S.depth), vent: () => S.awa, anemo: () => S.aws * KN };
+// sous tension ? Les cadrans du moteur vivent avec la clé de contact, les autres avec le disjoncteur des instruments.
+const vivant = k => !/^(tours|temp|gazole)/.test(k) ? lireInst() : !BD.on || !!(mot1(k)?.cle > 0 && sousMot());
+const valeurs = { tours: k => BD.on ? mot1(k).tr / 100 : S.on ? 8.5 + leve(k) * 25 : 0, temp: k => BD.on ? mot1(k).T : S.on ? 82 : 40, gazole: () => BD.on ? BD.gaz / BD.cuve * 4 : 3, loch: () => S.u * KN * (BD.on && BD.heliceSale ? 0 : 1), sondeur: () => S.depth > 50 ? 50 : Math.max(0, S.depth), vent: () => S.awa, anemo: () => S.aws * KN };
 function majAiguilles(dk, dt) {
-  if (!dk.aig) return; const on = lireInst(); for (const A of dk.aig) {
-    A.liste.forEach(([k, x, y, z, r], i) => { const t = CAD[k]._e ||= CAD[k]().ech, w = k === 'vent' ? on ? S.awa : 0 : t(on ? Math.max(0, valeurs[k]()) : -9) - (on ? 0 : .06), kk = 1 - Math.exp(-dt * 5); A.v[i] += k === 'vent' ? wrap(w - A.v[i]) * kk : (w - A.v[i]) * kk; _qi.setFromAxisAngle(_zi, -A.v[i]); A.I.setMatrixAt(i, _m.compose(V3(x, y, z + .0016 + i * .0004), _qi, V3(r, r, r))); }); A.I.instanceMatrix.needsUpdate = true;
+  if (!dk.aig) return; for (const A of dk.aig) {
+    A.liste.forEach(([k, x, y, z, r], i) => { const c = cadDe(k), on = vivant(k), t = CAD[c]._e ||= CAD[c]().ech, w = k === 'vent' ? on ? S.awa : 0 : t(on ? Math.max(0, valeurs[c](k)) : -9) - (on ? 0 : .06), kk = 1 - Math.exp(-dt * 5); A.v[i] += k === 'vent' ? wrap(w - A.v[i]) * kk : (w - A.v[i]) * kk; _qi.setFromAxisAngle(_zi, -A.v[i]); A.I.setMatrixAt(i, _m.compose(V3(x, y, z + .0016 + i * .0004), _qi, V3(r, r, r))); }); A.I.instanceMatrix.needsUpdate = true;
   }
 }
 const oublieEch = () => { for (const k in CAD) delete CAD[k]._e; };
 // Trois cadrans dans les trois fenêtres de l'arceau. e : profondeur, pe : pas, le × he : fenêtre.
-function troisCadrans(dk, [x, y, z], e, pe, le, he, inc = 0) {
+function troisCadrans(dk, [x, y, z], e, pe, le, he, inc = 0, rond = false) {
   oublieEch(); const st = styleB(), n = 256, s = dk.inst = scr(n * 3, n, 1, 1), g = s.g, P = [], U = [], I = [], h = n * he / le; g.fillStyle = st === STYLES.noir ? '#0b0f11' : '#5b3a1e'; g.fillRect(0, 0, n * 3, n); const k = le / he;
   // l'image est étirée en largeur dans la fenêtre : on la dessine serrée pour que le cadran reste rond
   const pose1 = (i, f) => { g.save(); g.translate(i * n + n / 2, n / 2); g.scale(1 / k, 1); f(); g.restore(); }, R0 = n * .492;
   pose1(0, () => cadranFond(g, 0, 0, R0, CAD.loch(), st)); pose1(1, () => cadranFond(g, 0, 0, R0, CAD.sondeur(), st)); pose1(2, () => { const o = CAD.vent(); o.zones = []; cadranFond(g, 0, 0, R0, o, st); g.lineWidth = R0 * .06; for (const [a, b, c] of [[-60, -25, '#d6341d'], [25, 60, '#1c9a62']]) { g.strokeStyle = c; g.beginPath(); g.arc(0, 0, R0 * .815, (a - 90) * RAD, (b - 90) * RAD); g.stroke(); } cadranFond(g, 0, R0 * .30, R0 * .345, { ...CAD.anemo(), nom: '' }, st); g.fillStyle = st.encre; g.beginPath(); g.moveTo(0, -R0 * .64); g.lineTo(R0 * .05, -R0 * .50); g.lineTo(-R0 * .05, -R0 * .50); g.fill(); police(g, R0 * .1, 600); g.textAlign = 'center'; g.fillText('VENT APPARENT', 0, -R0 * .16); });
-  for (let i = 0; i < 3; i++) { for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { P.push((i - 1) * pe + (u - .5) * le, (v - .5) * he, e); U.push((i + u) / 3, v); } I.push(...[0, 1, 2, 0, 2, 3].map(q => q + i * 4)); }
+  for (let i = 0; i < 3; i++) if (rond) disque(P, U, I, (i - 1) * pe, 0, e, he * .5, (i + .5) / 3, 1 / 6); else { for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { P.push((i - 1) * pe + (u - .5) * le, (v - .5) * he, e); U.push((i + u) / 3, v); } I.push(...[0, 1, 2, 0, 2, 3].map(q => q + i * 4)); }
   s.m.geometry = bg(P, U, I); s.m.material = matCadran(s.t); s.m.position.set(x, y, z); s.m.rotation.x = -inc; s.t.needsUpdate = true; boat.add(s.m); const r = he * .492; poserAiguilles(dk, s.m, [['loch', -pe, 0, e, r], ['sondeur', 0, 0, e, r], ['vent', pe, 0, e, r], ['anemo', pe, -r * .30, e, r * .345]]); return s;
 }
 // Cadran éclairé par le jour, et rétroéclairé la nuit quand l'éclairage est allumé.
@@ -65,8 +77,3 @@ function deuxCadrans(dk, x, y, z, w, h) {
   const c = dk.rose = new THREE.Mesh(new THREE.CircleGeometry(r * .88, 40), new THREE.MeshStandardMaterial({ map: roseTex(), roughness: .5 })); c.position.set(w / 4, 0, .002); s.m.add(c); const l = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: '#ffd23c' })); l.scale.set(.003, r * .22, .001); l.position.set(w / 4, r * .78, .004); s.m.add(l); return s;
 }
 const roseTex = () => canvasTex(256, 256, (c, w) => { c.fillStyle = '#0c1216'; c.fillRect(0, 0, w, w); c.translate(w / 2, w / 2); for (let i = 0; i < 72; i++) { c.save(); c.rotate(i * 5 * RAD); c.fillStyle = '#f4f1e8'; c.fillRect(-1, -122, i % 6 ? 1.6 : 3, i % 6 ? 10 : 18); c.restore(); } c.fillStyle = '#f4f1e8'; c.textAlign = 'center'; for (let i = 0; i < 12; i++) { c.save(); c.rotate(i * 30 * RAD); c.fillStyle = i ? '#f4f1e8' : '#ff6a4d'; c.font = `700 ${i % 3 ? 26 : 40}px "Barlow Condensed",sans-serif`; c.fillText(i % 3 ? i * 3 : 'NESO'[i / 3], 0, i % 3 ? -76 : -70); c.restore(); } });
-// Tableau du moteur, devant la roue : compte-tours, eau, gazole, volts. Redessiné quatre fois par seconde.
-function dessineTableau(g, w, h) {
-  const st = styleB(), m = BD.mot[0]; g.fillStyle = st === STYLES.noir ? '#171d20' : '#5b3a1e'; g.fillRect(0, 0, w, h); if (!m) return; const on = m.cle > 0 && sousMot(), R1 = Math.min(h * .44, w * .29); if (BD.mot[1]) { [0, 1].forEach(i => { const q = BD.mot[i]; cadran(g, w * (.27 + .46 * i), h * .36, R1 * .72, { ...CAD.tours(), nom: i ? 'TRIBORD' : 'BÂBORD' }, q.cle > 0 ? q.tr / 100 : 0, st); cadran(g, w * (.27 + .46 * i), h * .80, R1 * .36, CAD.temp(), q.cle > 0 ? q.T : 0, st); }); return; }
-  cadran(g, w * .33, h * .5, R1, CAD.tours(), on ? m.tr / 100 : 0, st); const r = h * .215; cadran(g, w * .78, h * .26, r, CAD.temp(), on ? m.T : 40, st); cadran(g, w * .78, h * .74, r, CAD.gazole(), on ? BD.gaz / BD.cuve * 4 : 0, st);
-}

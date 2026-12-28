@@ -6,7 +6,7 @@ from accastillage import *
 ID = sys.argv[1]; GO = ID == 'goelette'; ARG = sys.argv[2:]; VERNIS = simple('vernis', (.20, .062, .020), .14, 1); CORDE = simple('corde', (.55, .50, .40), .85)
 D = dict(ketch=dict(b=2.12, tr=.34, L=14.2, fb=(1.42, 1.95), co=(.2, .4, .9, 1.36), cb=(.402, .77, .55, .36), ab=(.02, .17, .3), mats=[(-2.35, 18.6, 2.3, 18), (4.3, 12.7, 1.7, 12.7 * .93)], carz=-.95, win=(.56, 2.95), piano=(.5, .86, 1.25), tv=[('gv', .60, .75), ('art', 6.60, .6)]),
          goelette=dict(b=2.42, tr=.42, L=18.4, fb=(1.5, 2.3), co=(.08, .25, .95, 1.42), cb=(.29, .56, .42, .34), ab=None, mats=[(-3.9, 17.2, 2.2, 17.2 * .93), (1.35, 20.4, 2.0, 20.4 * .93)], carz=-4.1, win=(.56, 5.95), piano=(.62, 3.15, 1.25), tv=[('gv', 7.60, 1.0), ('mis', .15, .8)]))[ID]
-b, trr, L, (FB0, FB1), (c0, c1, FL, SE), (k0, k1, r0, r1) = D['b'], D['tr'], D['L'], D['fb'], D['co'], D['cb']; zs, zb = L * .484, L * .484 - L; T = lambda z: (zs - z) / L; Z = lambda t: zs - L * t; WZ = 6.42 if GO else 3.18
+b, trr, L, (FB0, FB1), (c0, c1, FL, SE), (k0, k1, r0, r1) = D['b'], D['tr'], D['L'], D['fb'], D['co'], D['cb']; zs, zb = L * .484, L * .484 - L; T = lambda z: (zs - z) / L; Z = lambda t: zs - L * t; WZ = 6.22 if GO else 3.18
 def B_(z): t = min(1, max(0, T(z))); return b * (max(0, 1 - ((t - .38) / .62) ** 2.2) ** .8 if t > .38 else 1 - trr * ((.38 - t) / .38) ** 2)
 H = lambda z: .985 * B_(z); SH = lambda z: FB0 + (FB1 - FB0) * T(z) ** 2
 def pont_y(x, z): h = max(.02, H(z)); return SH(z) + .043 * b * min(1, h / .8) * (1 - min(1, abs(x) / h) ** 2)

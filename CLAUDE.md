@@ -22,7 +22,7 @@ pip install bpy==5.3.1               # Blender en module Python (Python 3.13), a
 python3 blender/winch.py 640 400 24 /tmp/essai.jpg   # rendu de contrôle, environ 12 s
 python3 blender/winch_jeu.py 1024 && node scripts/ressources.mjs winch   # modèle du jeu : Blender, cuisson, puis ressources/winch.glb
 python3 blender/textures.py; python3 blender/cockpit.py /tmp/ck.jpg   # teck et antidérapant (à faire en premier), puis le cockpit du croiseur ; avec un nom d'image, quatre rendus en plus
-python3 blender/barre.py /tmp/ba.jpg   # console, arceau, table, roue, manette
+python3 blender/barre.py /tmp/ba.jpg   # les quatre postes de barre (croiseur, ketch, goélette, catamaran), roues, manettes, traceur sur son bras ; le plan (`plan` : place des cadrans, du compas, des manettes, du frein) voyage dans le modèle et se lit dans `K.pb`
 python3 blender/rouf.py /tmp/ro.jpg   # rouf, hublots, panneaux, bloqueurs, poulies, rail d'écoute, arceau des écrans, capote
 python3 blender/pont.py /tmp/po.jpg   # filières, balcons, taquets, guindeau, ancre, enrouleur, échelle, bouée
 python3 blender/loin.py   # version légère de tout cela pour les vues de loin : à refaire après chaque changement du cockpit, de la barre, du rouf ou du pont
@@ -173,6 +173,9 @@ Trimaran : 97 à 137 appels, 262 000 à 356 000 triangles (le pire : à la barre
 - Viser moins de 200 appels et 400 000 triangles par image. La VR dessine deux fois.
 - Textures compressées, 2048 px au plus pour les pièces proches. APK sous 150 Mo.
 - Garder la baisse automatique de définition (`pr`, `eco`).
+- Postes de barre refaits : 84 à 122 appels, 186 000 à 231 000 triangles à la barre des quatre bateaux à roue.
+- Un nœud de modèle porte sa propre transformation de compression : ne jamais changer sa position, le mettre dans un groupe et bouger le groupe.
+- Les essais ne mesurent pas le temps réel (les machines de GitHub sont lentes) : `CAR.t` compte les points de relief calculés par image.
 - La mer ne dessine que les secteurs regardés (`secteursMer`) : 27 000 triangles de moins à la barre. Simulation au port, croiseur : 175 appels et 393 000 triangles à la barre.
 
 ## Qualité visuelle

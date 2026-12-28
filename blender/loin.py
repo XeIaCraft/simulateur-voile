@@ -13,7 +13,7 @@ for f in ('cockpit', 'barre', 'rouf', 'pont'):
     avant = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(SORTIES, f + '.glb'))
     for o in set(bpy.data.objects) - avant:
         if o.type != 'MESH' or o.name.split('.')[0] not in garde: continue
-        o.data.transform(o.matrix_world); o.matrix_world = Matrix(); d = {'poste': (0, FL, WZ), 'table': (0, FL, WZ), 'roue': (0, FL + .945, WZ + .16), 'tambour': (0, 1.47, -5.09)}.get(o.name.split('.')[0]); d and o.data.transform(Matrix.Translation(P(*d)))
+        o.data.transform(o.matrix_world); o.matrix_world = Matrix(); d = {'poste': (0, FL, WZ), 'table': (0, FL, WZ), 'roue': (0, FL + .88, WZ + .16), 'tambour': (0, 1.47, -5.09)}.get(o.name.split('.')[0]); d and o.data.transform(Matrix.Translation(P(*d)))
         me = o.data; ao = me.color_attributes[0]; val = [c.color[0] for c in ao.data]; coins = ao.domain == 'CORNER'; new = me.color_attributes.new('Loin', 'FLOAT_COLOR', 'CORNER'); noms = [m.name.split('.')[0] for m in me.materials]
         for p in me.polygons:
             c = COUL[noms[p.material_index]]

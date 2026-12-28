@@ -94,7 +94,7 @@ enU('dossier', [(.262, .262, 3.68), (.285, .285, 3.695), (.330, .330, 3.675), (.
 JP = [j for j, (x, z) in enumerate(tf(.13, .13, .13)) if z < .95]; pb = [[tf(d, d, d)[j] for j in JP] for d in (.150, .235)]
 for q, nm in ((0, 'parebrise'),): o = anneaux(nm, [[P(*(pb[0][j][0], 3.726, pb[0][j][1])), P(pb[1][j][0], 3.726 + .26 * lis(1.0, .55, pb[0][j][1]) + .02, pb[1][j][1]), P(pb[1][j][0] - .006, 3.726 + .26 * lis(1.0, .55, pb[0][j][1]) + .02, pb[1][j][1] + .006), P(pb[0][j][0] - .006, 3.726, pb[0][j][1] + .006)] for j in range(len(JP))], FUME, 40); ad(o)
 ad(filet([(pb[1][j][0], 3.75 + .26 * lis(1.0, .55, pb[0][j][1]), pb[1][j][1]) for j in range(len(JP))], .008, INOX))
-XP, YP, le, he, pas_ = .62, 3.52, .165, .135, .18; ZE = ZF0 + .335; add(boite('boitier', XP - pas_ * 1.5 - .016, XP + pas_ * 1.5 + .016, YP - he / 2 - .020, YP + he / 2 + .020, ZE - .10, ZE - .004, NOIR, .014, 2)); [add(boite('ecran', XP + (i - 1) * pas_ - le / 2 - .006, XP + (i - 1) * pas_ + le / 2 + .006, YP - he / 2 - .006, YP + he / 2 + .006, ZE - .02, ZE - .001, NOIR, .004, 1)) for i in range(3)]
+XP, YP, le, he, pas_ = .62, 3.52, .165, .135, .18; ZE = ZF0 + .335                         # les cadrans sont dans le pupitre de barre.py
 # ---------- marches du passavant au toit, mains courantes, panneaux solaires ----------
 for k, (a, c) in enumerate(((3.12, 3.50), (2.74, 3.12), (2.36, 2.74))): y = dk(3, a) + .325 * (k + 1); ad(boite('marche', 2.66, 3.06, dk(3.05, c) - .03, y, a, c + .01, GEL, .03, 3)); ad(boite('nez', 2.74, 3.03, y - .001, y + .006, a + .04, c - .03, SKID, .002, 1))
 ad(tige('main', [(2.62, toit(2.62, 0) - .02, 3.30), (2.62, 3.72, 3.22), (2.62, 3.72, 2.42), (2.62, toit(2.62, 0) - .02, 2.30)], .0145, INOX, 9, .10, 6))
