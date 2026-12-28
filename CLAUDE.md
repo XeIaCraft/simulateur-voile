@@ -21,7 +21,8 @@ pip install bpy==5.3.1               # Blender en module Python (Python 3.13), a
 python3 blender/winch.py 640 400 24 /tmp/essai.jpg   # rendu de contrôle, environ 12 s
 python3 blender/winch_jeu.py 1024 && node scripts/ressources.mjs winch   # modèle du jeu : Blender, cuisson, puis ressources/winch.glb
 python3 blender/textures.py; python3 blender/cockpit.py /tmp/ck.jpg   # teck et antidérapant (à faire en premier), puis le cockpit du croiseur ; avec un nom d'image, quatre rendus en plus
-node scripts/ressources.mjs cockpit   # puis teck, antiderapant
+python3 blender/barre.py /tmp/ba.jpg   # console, arceau, table, roue, manette
+node scripts/ressources.mjs cockpit   # puis barre, teck, antiderapant, cuir
 ```
 
 Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible dans la session : c'est GitHub Actions (`.github/workflows/application.yml`) qui fabrique l'APK. Suis la construction avec `gh api repos/XeIaCraft/simulateur-voile/actions/runs` (les commandes `gh pr` et GraphQL sont bloquées, utilise l'API REST).
@@ -81,7 +82,7 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 
 ## Budget pour téléphone
 
-Mesuré avec le nouveau cockpit, image entière (vue, ombres et reflets) : 161 appels de dessin et 291 000 triangles à la barre, 185 et 407 000 au port. Au départ du projet : 182 et 214 000, 250 et 414 000. L'équipage se dessine en un seul appel (`lotCrew`), les bateaux amarrés ont un reflet simplifié, et le cockpit ne se redessine pas dans l'eau (calque 1).
+Mesuré avec le nouveau cockpit et la nouvelle barre, image entière (vue, ombres et reflets) : 160 appels de dessin et 305 000 triangles à la barre, 178 et 421 000 au port. Au départ du projet : 182 et 214 000, 250 et 414 000. L'équipage se dessine en un seul appel (`lotCrew`), les bateaux amarrés ont un reflet simplifié, et le cockpit ne se redessine pas dans l'eau (calque 1).
 
 - Les formes de `blender/cockpit.py` et de `deckProf` dans `src/scene.js` (hiloire : `cote`, `haut`) doivent rester les mêmes : winchs, écoutes et taquets se posent d'après `src/scene.js`.
 - Une paroi vue par la tranche juste derrière une autre perce en pointillés. La reculer ou l'évaser.

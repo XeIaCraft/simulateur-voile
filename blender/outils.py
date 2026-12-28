@@ -198,3 +198,45 @@ def exporter(objs, chemin):
     os.makedirs(os.path.dirname(chemin), exist_ok=True); choisir(objs)
     bpy.ops.export_scene.gltf(filepath=chemin, export_format='GLB', use_selection=True, export_yup=True, export_apply=True, export_tangents=False, export_animations=False, export_image_format='AUTO', export_extras=True, export_vertex_color='ACTIVE')
     print('export', chemin, os.path.getsize(chemin) // 1024, 'Ko', sum(len(p.vertices) - 2 for o in objs if o.type == 'MESH' for p in o.data.polygons), 'triangles')
+
+# ---------- pièces du pont : matières que le jeu reconnaît par leur nom, ombre des creux dans les sommets ----------
+SORTIES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sorties'); LAT, TV = .048, 1.536   # largeur d'une latte de teck, longueur d'une tuile
+P = lambda x, y, z: Vector((x, -z, y))                                          # repère du jeu -> Blender
+def simple(nom, c, r, coat=0): m = Matiere(nom, c, r); m.mettre('Coat Weight', coat); return m.m
+def texture(nom, coul, rel, rug, c=(.8, .8, .8), force=1.):
+    m = Matiere(nom, c, rug); nt = m.nt; uv = nt.nodes.new('ShaderNodeUVMap'); uv.uv_map = 'UVMap'
+    def im(f, data): t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(SORTIES, f)); t.image.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; nt.links.new(uv.outputs[0], t.inputs[0]); return t.outputs[0]
+    if coul: m.mettre('Base Color', im(coul, False))
+    n = nt.nodes.new('ShaderNodeNormalMap'); n.inputs['Strength'].default_value = force; nt.links.new(im(rel, True), n.inputs['Color']); m.mettre('Normal', n.outputs[0]); return m.m
+def tourner(o, juste):
+    """Met toutes les faces du même côté, puis les retourne si la face témoin n'est pas du bon. juste(face) -> positif quand elle l'est."""
+    m = bmesh.new(); m.from_mesh(o.data); bmesh.ops.recalc_face_normals(m, faces=m.faces)
+    if sum(juste(f) * f.calc_area() for f in m.faces) < 0: bmesh.ops.reverse_faces(m, faces=m.faces)
+    m.to_mesh(o.data); m.free(); return o
+def boite(nom, x0, x1, y0, y1, z0, z1, mat, r=.006, seg=2, u=2):
+    v = [P(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]; me = maille(nom, v, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]); o = objet(nom, me, mat, True, 40)
+    tourner(o, lambda f: f.normal.dot(f.calc_center_median() - P((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)))
+    if r: bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.bevel(bm, geom=[e for e in bm.edges], offset=r, segments=seg, profile=.5, affect='EDGES'); bm.to_mesh(me); bm.free(); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=math.radians(40))
+    lu = me.uv_layers.new(name='UVMap')
+    for p in me.polygons:
+        for li, vi in zip(p.loop_indices, p.vertices): q = me.vertices[vi].co; e = (-q.y - z0) / (z1 - z0) if x1 - x0 > .1 else (q.z - y0) / (y1 - y0) * .5 + (q.x - x0) / (x1 - x0) * .5; lu.data[li].uv = ((u + .16 + .68 * min(1, max(0, e))) / 8, (q.x if x1 - x0 > .1 else q.y) / TV)
+    return o
+def ombrer(o, dist=.7, ech=48, mini=.16, autres=()):
+    """Occlusion cuite dans la couleur des sommets. autres : objets qui font de l'ombre aussi."""
+    sc = cycles(ech); mo = sc.world or bpy.data.worlds.new('m'); sc.world = mo; mo.light_settings.distance = dist; at = o.data.color_attributes.new('Col', 'BYTE_COLOR', 'POINT'); o.data.color_attributes.active_color = at; o.data.attributes.active_color_name = 'Col'
+    sc.render.bake.target = 'VERTEX_COLORS'; sc.render.bake.use_selected_to_active = False
+    for x in bpy.context.scene.objects: x.hide_render = x is not o and x not in autres
+    choisir([o]); bpy.ops.object.bake(type='AO')
+    for x in bpy.context.scene.objects: x.hide_render = False
+    for q in at.data: a = max(mini, q.color[0]); q.color = (a, a, a, 1)
+def assembler(pieces, nom, poids=60):
+    for o in pieces:
+        if not o.data.uv_layers: o.data.uv_layers.new(name='UVMap')
+    choisir(pieces); bpy.ops.object.join(); o = pieces[0]; o.name = o.data.name = nom; b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.triangulate(b, faces=[p for p in b.faces if len(p.verts) > 4]); b.to_mesh(o.data); b.free()
+    if poids: w = o.modifiers.new('n', 'WEIGHTED_NORMAL'); w.keep_sharp = True; w.weight = poids; bpy.ops.object.modifier_apply(modifier='n')
+    return o
+def rendre(chemin, vues, taille=(900, 560), ech=24, focale=20):
+    """Rendus de contrôle au soleil. vues : [(œil, cible)] dans le repère du jeu."""
+    sc = bpy.context.scene; mo = sc.world or bpy.data.worlds.new('m'); sc.world = mo; mo.use_nodes = True; nt = mo.node_tree; ciel = nt.nodes.new('ShaderNodeTexSky'); ciel.sun_elevation = math.radians(42); ciel.sun_rotation = math.radians(230); ciel.sun_intensity = .5; nt.links.new(ciel.outputs[0], nt.nodes['Background'].inputs[0]); nt.nodes['Background'].inputs[1].default_value = .12
+    co = bpy.data.cameras.new('c'); co.lens = focale; ca = bpy.data.objects.new('c', co); sc.collection.objects.link(ca); sc.camera = ca; cycles(ech); sc.cycles.use_denoising = True; sc.render.resolution_x, sc.render.resolution_y = taille; sc.view_settings.view_transform = 'AgX'; sc.render.image_settings.file_format = 'JPEG'
+    for i, (o, c) in enumerate(vues): ca.location = P(*o); ca.rotation_euler = (P(*c) - P(*o)).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = chemin.replace('.jpg', f'{i}.jpg'); bpy.ops.render.render(write_still=True)

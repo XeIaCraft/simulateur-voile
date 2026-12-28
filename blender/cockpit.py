@@ -17,15 +17,8 @@ def H(z): t = T(z); return .985 * b * ((1 - ((t - .38) / .62) ** 2.2) ** .8 if t
 def SH(z): return fb0 + (fb1 - fb0) * T(z) ** 2
 def cote(z): return .42 + .165 * (1 - lis(1.93, 2.42, z)) - .04 * math.exp(-((z - 3.02) / .17) ** 4)   # pont latéral : l'hiloire naît du rouf, s'élargit sous le winch
 def haut(z): return .24 * (1 - .74 * lis(3.62, 4.42, z))                        # et s'abaisse vers l'arrière
-P = lambda x, y, z: Vector((x, -z, y))                                          # repère du jeu -> Blender
 
 # ---------- matières de rendu (le jeu a les siennes, du même nom) ----------
-def simple(nom, c, r, coat=0): m = Matiere(nom, c, r); m.mettre('Coat Weight', coat); return m.m
-def texture(nom, coul, rel, rug, c=(.8, .8, .8), force=1.):
-    m = Matiere(nom, c, rug); nt = m.nt; uv = nt.nodes.new('ShaderNodeUVMap'); uv.uv_map = 'UVMap'
-    def im(f, data): t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(SORTIE, f)); t.image.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; nt.links.new(uv.outputs[0], t.inputs[0]); return t.outputs[0]
-    if coul: m.mettre('Base Color', im(coul, False))
-    n = nt.nodes.new('ShaderNodeNormalMap'); n.inputs['Strength'].default_value = force; nt.links.new(im(rel, True), n.inputs['Color']); m.mettre('Normal', n.outputs[0]); return m.m
 GEL, SKID = simple('gelcoat', (.76, .745, .70), .24, .3), texture('antiderapant', None, 'antiderapant_relief.png', .5, (.70, .69, .655), .8)
 TECK, NOIR, PLEXI = texture('teck', 'teck_couleur.png', 'teck_relief.png', .72), simple('noir', (.012, .012, .013), .55), simple('plexi', (.006, .010, .013), .05, 1)
 
@@ -89,11 +82,6 @@ def cadre(nom, coins, larg, ep, rr, mat, n=6, normale=None):
     return objet(nom, maille(nom, v, f), mat, True, 40)
 pieces.append(cadre('cadre', [dev[0], dev[1], dev[2], dev[3]], .016, .005, .035, GEL, normale=(dev[3] - dev[0]).cross(dev[1] - dev[0]).normalized()))
 
-def tourner(o, juste):
-    """Met toutes les faces du même côté, puis les retourne si la face témoin n'est pas du bon. juste(face) -> positif quand elle l'est."""
-    m = bmesh.new(); m.from_mesh(o.data); bmesh.ops.recalc_face_normals(m, faces=m.faces)
-    if sum(juste(f) * f.calc_area() for f in m.faces) < 0: bmesh.ops.reverse_faces(m, faces=m.faces)
-    m.to_mesh(o.data); m.free(); return o
 cp = sum(dev + fond, Vector()) / 8; tourner(poche, lambda f: (cp - f.calc_center_median()).dot(f.normal)); tourner(pieces[-1], lambda f: f.normal.dot(P(-1, .2, 0)))
 
 # ---------- posé sur le moule : teck et antidérapant ----------
@@ -113,7 +101,7 @@ def plaque(nom, rangees, uvs, ep, mat, jupe=True):
     for p in me.polygons:
         for li, vi in zip(p.loop_indices, p.vertices): l.data[li].uv = u[vi]
     return tourner(objet(nom, me, mat, True, 35), lambda f: f.normal.z)
-LAT = .048; TU, TV = 8 * LAT, 1.536; pas = lambda a, c, p=.09: [lerp(a, c, i / max(1, round((c - a) / p))) for i in range(max(1, round((c - a) / p)) + 1)]
+TU = 8 * LAT; pas = lambda a, c, p=.09: [lerp(a, c, i / max(1, round((c - a) / p))) for i in range(max(1, round((c - a) / p)) + 1)]
 def lattes(nom, x_int, x_ext, z0, z1, d=0):
     """Tapis de teck : lattes en long, latte de rive tout autour. x_int, x_ext : bords selon z."""
     out, dec = [], random.Random(nom); o1, o2, o3 = dec.randrange(8) * LAT, dec.random(), dec.randrange(8) * LAT; zz = pas(z0 + LAT, z1 - LAT)
@@ -165,14 +153,6 @@ def barre(nom, a, c, l, e, mat, u=0):
         for li, vi in zip(p.loop_indices, p.vertices): x = v[vi]; lu.data[li].uv = ((u + .16 + .68 * ((x - a).dot(t) / l + .5)) / 8, (x - a).dot(d) / TV + u * .13)
     return tourner(objet(nom, me, mat, True, 30), lambda f: -f.normal.y)
 zf = Z1 + .001; yl = LINT(WO); pieces += [barre('mont', P(WO + .012, SEUIL - .03, zf), P(WO + .012, yl + .02, zf), .042, .018, TECK, 1), barre('seuil', P(-.02, SEUIL - .012, zf), P(WO + .033, SEUIL - .012, zf), .046, .024, TECK, 3), barre('lint', P(-.02, yl + .008, zf), P(WO + .033, yl + .008, zf), .040, .020, TECK, 5)]
-def boite(nom, x0, x1, y0, y1, z0, z1, mat, r=.006, seg=2, u=2):
-    v = [P(x, y, z) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]; me = maille(nom, v, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]); o = objet(nom, me, mat, True, 40)
-    tourner(o, lambda f: f.normal.dot(f.calc_center_median() - P((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)))
-    if r: bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.bevel(bm, geom=[e for e in bm.edges], offset=r, segments=seg, profile=.5, affect='EDGES'); bm.to_mesh(me); bm.free(); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=math.radians(40))
-    lu = me.uv_layers.new(name='UVMap')
-    for p in me.polygons:
-        for li, vi in zip(p.loop_indices, p.vertices): q = me.vertices[vi].co; e = (-q.y - z0) / (z1 - z0) if x1 - x0 > .1 else (q.z - y0) / (y1 - y0) * .5 + (q.x - x0) / (x1 - x0) * .5; lu.data[li].uv = ((u + .16 + .68 * min(1, max(0, e))) / 8, (q.x if x1 - x0 > .1 else q.y) / TV)
-    return o
 pieces += [boite('planche', -.06, WO - .006, SEUIL - .01, SEUIL + .27, Z1 - .022, Z1 - .010, PLEXI, .003, 1)]
 # l'intérieur s'évase derrière la cloison : une paroi vue par la tranche percerait en pointillés
 inter = objet('inter', maille('inter', [P(x, y, z) for z, l, h in ((Z1 - .012, WO + .02, LINT(0) + .02), (Z1 - .35, .62, 1.5), (Z1 - 1.5, .62, 1.5)) for x, y in ((0, -.35), (l, -.35), (l, h), (0, h))], [(k + i, k + 4 + i, k + 5 + i, k + 1 + i) for k in (0, 4) for i in range(3)] + [(9, 8, 11, 10)]), GEL, False); m = bmesh.new(); m.from_mesh(inter.data); bmesh.ops.subdivide_edges(m, edges=m.edges, cuts=3, use_grid_fill=True); m.to_mesh(inter.data); m.free(); tourner(inter, lambda f: (P(.1, .6, Z1 - .7) - f.calc_center_median()).dot(f.normal)); pieces.append(inter)
@@ -204,8 +184,7 @@ m = ck.modifiers.new('miroir', 'MIRROR'); m.use_axis = (True, False, False); m.u
 bm = bmesh.new(); bm.from_mesh(ck.data); bmesh.ops.triangulate(bm, faces=[p for p in bm.faces if len(p.verts) > 4]); bm.to_mesh(ck.data); bm.free()
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.object.mode_set(mode='OBJECT')
 w = ck.modifiers.new('n', 'WEIGHTED_NORMAL'); w.keep_sharp = True; w.weight = 60; bpy.ops.object.modifier_apply(modifier='n')
-sc = cycles(48); mo = bpy.data.worlds.new('m'); sc.world = mo; mo.light_settings.distance = .7; at = ck.data.color_attributes.new('Col', 'BYTE_COLOR', 'POINT'); ck.data.color_attributes.active_color = at; ck.data.attributes.active_color_name = 'Col'; sc.render.bake.target = 'VERTEX_COLORS'; sc.render.bake.use_selected_to_active = False
-choisir([ck]); bpy.ops.object.bake(type='AO')
+ombrer(ck, mini=0); at = ck.data.color_attributes['Col']
 for q, v in zip(at.data, ck.data.vertices):
     x, y, z = abs(v.co.x), v.co.z, -v.co.y; a = q.color[0]
     if z < Z1 - .003 and x < .63 and y < s1 + .53: a *= .5 * max(.12, 1 - (Z1 - z) / 1.7) * min(1, .45 + max(0, y) * .5)   # l'intérieur : la lumière n'entre que par la descente
@@ -213,9 +192,4 @@ for q, v in zip(at.data, ck.data.vertices):
     q.color = (a, a, a, 1)
 print('sommets', len(ck.data.vertices), 'faces', len(ck.data.polygons)); exporter([ck], os.path.join(SORTIE, 'cockpit.glb'))
 
-# ---------- rendu de contrôle ----------
-if len(sys.argv) > 1:
-    nt = mo.node_tree if mo.use_nodes else (setattr(mo, 'use_nodes', True) or mo.node_tree); ciel = nt.nodes.new('ShaderNodeTexSky'); ciel.sun_elevation = math.radians(42); ciel.sun_rotation = math.radians(230); ciel.sun_intensity = .5; nt.links.new(ciel.outputs[0], nt.nodes['Background'].inputs[0]); nt.nodes['Background'].inputs[1].default_value = .12
-    co = bpy.data.cameras.new('c'); co.lens = 20; ca = bpy.data.objects.new('c', co); bpy.context.scene.collection.objects.link(ca); sc.camera = ca; vues = [((.55, 2.35, 4.75), (-.25, .85, 2.3)), ((-1.9, 2.3, 4.6), (.1, .9, 2.6)), ((.05, 1.75, 3.5), (-.1, 1.1, 1.9)), ((.2, 1.9, 2.1), (-1.0, 1.1, 3.4))]
-    sc.cycles.samples = 24; sc.cycles.use_denoising = True; sc.render.resolution_x, sc.render.resolution_y = 900, 560; sc.view_settings.view_transform = 'AgX'; sc.render.image_settings.file_format = 'JPEG'
-    for i, (o, c) in enumerate(vues): ca.location = P(*o); ca.rotation_euler = (P(*c) - P(*o)).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = sys.argv[1].replace('.jpg', f'{i}.jpg'); bpy.ops.render.render(write_still=True)
+if len(sys.argv) > 1: rendre(sys.argv[1], [((.55, 2.35, 4.75), (-.25, .85, 2.3)), ((-1.9, 2.3, 4.6), (.1, .9, 2.6)), ((.05, 1.75, 3.5), (-.1, 1.1, 1.9)), ((.2, 1.9, 2.1), (-1.0, 1.1, 3.4))])

@@ -1,4 +1,4 @@
-"""Textures qui se répètent, calculées. python3 blender/textures.py -> blender/sorties/{teck,antiderapant}_*.png
+"""Textures qui se répètent, calculées. python3 blender/textures.py -> blender/sorties/{teck,antiderapant,cuir}_*.png
 teck : 8 lattes de 48 mm sur 1,536 m de long (u en travers, v le long). antiderapant : 8 x 8 pointes de diamant sur 48 mm."""
 import numpy as np, os
 from PIL import Image
@@ -29,3 +29,10 @@ Image.fromarray(u8(srgb(c))).save(D + '/teck_couleur.png'); r = relief(h, mx, my
 # ---------- antidérapant : pointes de diamant ----------
 n = 256; y, x = np.mgrid[0:n, 0:n] / n * 8; a, b = (x + y) % 1, (x - y) % 1; pt = 2 * np.minimum(np.minimum(a, 1 - a), np.minimum(b, 1 - b)); h = .0011 * np.clip(pt * 1.25 - .12, 0, .8); from_ = np.fft.fft2(h); f = np.exp(-(np.hypot(np.fft.fftfreq(n)[:, None], np.fft.fftfreq(n)[None, :]) * 9) ** 2); h = np.fft.ifft2(from_ * f).real
 Image.fromarray(u8(relief(h, .048 / n, .048 / n))).save(D + '/antiderapant_relief.png')
+
+# ---------- cuir de la roue : u le long de la jante (96 mm), v autour ; couture croisée à v = .5 ----------
+n = 512; m_ = .1 / n; g = bruit(n, n, 70, 70, 1.6); g2 = bruit(n, n, 26, 26, 2); h = .00009 * np.clip(g, -1.6, 1.1) + .00008 * g2; yy, xx = np.mgrid[0:n, 0:n] / n; d = np.abs(yy - .5) * .1; h -= .0011 * np.exp(-(d / .0011) ** 2); fil = np.zeros((n, n))
+for s in (1, -1):
+    ph = (xx * 14 + s * (yy - .5) * .1 / .0048 * .5 + (.0 if s > 0 else .5)) % 1; e = np.abs(ph - .5) * .096 / 14; r_ = .00062; tronc = np.clip((.0043 - d) / .0004, 0, 1); f_ = np.sqrt(np.maximum(0, 1 - (e / r_) ** 2)) * tronc; h = np.maximum(h, f_ * .00075 + h * .2); fil = np.maximum(fil, np.clip(f_ * 2, 0, 1))
+trou = np.exp(-((d - .0046) / .0007) ** 2) * (np.abs((xx * 14) % 1 - .5) < .2); us = np.clip(.5 + .22 * bruit(n, n, 4, 3), 0, 1)[..., None]; c = np.array([.020, .017, .015]) * (1 - us) + np.array([.052, .043, .036]) * us; c = c * (1 + .10 * np.clip(g, -2, 1.5)[..., None]) * (1 - .6 * trou[..., None]) * (1 - .5 * np.exp(-(d / .0014) ** 2)[..., None]); c = c * (1 - fil[..., None]) + np.array([.42, .38, .30]) * fil[..., None]
+Image.fromarray(u8(srgb(c))).save(D + '/cuir_couleur.png'); Image.fromarray(u8(relief(h, .096 / n, m_))).save(D + '/cuir_relief.png')
