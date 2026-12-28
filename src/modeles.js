@@ -3,10 +3,19 @@
 const RES = window.__ressources, enBlob = {}, gestion = new THREE.LoadingManager();
 if (RES) gestion.setURLModifier(u => { const k = Object.keys(RES).find(k => u.endsWith(k)); return k ? enBlob[k] ||= URL.createObjectURL(new Blob([Uint8Array.from(atob(RES[k]), c => c.charCodeAt(0))])) : u; });
 const ktx = new THREE.KTX2Loader(gestion).setTranscoderPath('basis/').detectSupport(R), glb = new THREE.GLTFLoader(gestion).setKTX2Loader(ktx).setMeshoptDecoder(THREE.MeshoptDecoder);
-const MOD = {}, [cordC, cordN] = await Promise.all([...['couleur', 'relief'].map(k => ktx.loadAsync(`ressources/cordage_${k}.ktx2`)), ...['winch'].map(async n => { MOD[n] = {}; (await glb.loadAsync(`ressources/${n}.glb`)).scene.traverse(o => { if (o.name) MOD[n][o.name] = o; if (o.isMesh) { o.receiveShadow = true; for (const t of [o.material.map, o.material.normalMap, o.material.roughnessMap]) if (t) t.anisotropy = 4; } }); })]);
-cordC.colorSpace = THREE.SRGBColorSpace; for (const t of [cordC, cordN]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
+const MOD = {}, [cordC, cordN, teckC, teckN, skidN] = await Promise.all([...['cordage_couleur', 'cordage_relief', 'teck_couleur', 'teck_relief', 'antiderapant_relief'].map(k => ktx.loadAsync(`ressources/${k}.ktx2`)), ...['winch', 'cockpit'].map(async n => { MOD[n] = {}; (await glb.loadAsync(`ressources/${n}.glb`)).scene.traverse(o => { if (o.name) MOD[n][o.name] = o; if (o.isMesh) { o.receiveShadow = o.geometry.userData.garde = o.material.userData.garde = true; for (const t of [o.material.map, o.material.normalMap, o.material.roughnessMap]) if (t) t.anisotropy = 4; } }); })]);
+cordC.colorSpace = teckC.colorSpace = THREE.SRGBColorSpace; for (const t of [cordC, cordN, teckC, teckN, skidN]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
 
 const mFantome = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });   // ne se voit pas, mais fait de l'ombre
+
+// ----- matières du pont -----
+// creux : le modèle porte l'ombre des creux dans la couleur de ses sommets. Elle éteint la lumière du ciel, pas celle du soleil, et retient un peu de sel.
+const MAT = { gelcoat: { c: '#dedbd1', r: .24 }, antiderapant: { c: '#cfccc2', r: .58, n: skidN, f: .7 }, teck: { c: '#ffffff', r: .74, m: teckC, n: teckN }, noir: { c: '#17181a', r: .55 }, plexi: { c: '#0a0f12', r: .06 } }, faites = {};
+function matiere(nom, creux) {
+  const k = nom + !!creux; if (faites[k]) return faites[k]; const d = MAT[nom], m = faites[k] = std(d.c, d.r, 0, { side: creux ? THREE.FrontSide : THREE.DoubleSide, vertexColors: !!creux }); if (d.m) m.map = d.m; if (d.n) { m.normalMap = d.n; m.normalScale.setScalar(d.f || 1); } m.userData.garde = true; m.name = nom;
+  if (creux) { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'float creux=vColor.r; diffuseColor.rgb*=mix(vec3(.74,.71,.66),vec3(1.),smoothstep(.05,.6,creux));').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=creux; reflectedLight.indirectSpecular*=computeSpecularOcclusion(saturate(dot(geometryNormal,geometryViewDir)),creux,material.roughness);'); }; m.customProgramCacheKey = () => 'creux'; } return m;
+}
+for (const o of Object.values(MOD.cockpit)) if (o.isMesh) o.material = matiere(o.material.name, true);
 
 // ----- cordages tressés -----
 // Le canal alpha de la texture est le fil traceur, qui garde sa couleur claire. libre : texture à part, pour faire défiler le bout.
@@ -21,7 +30,7 @@ function boutGeo(pts, r, K = 7, pas = .026) {                                   
 
 // ----- reflets du bateau dans le métal -----
 // Une photo à 360° prise au ras du winch (ciel, coque, pont, voiles) remplace le ciel seul. Elle tourne avec le bateau et se refait une face par image, sans à-coup.
-const metaux = [], metal = (m, bronze, tribord) => { const k = m.uuid + bronze + tribord; let q = metaux.find(q => q.k === k); if (!q) { q = { k, tribord, m: m.clone() }; if (bronze) q.m.color.set('#e0a95a'); if (sonde.rt) q.m.envMap = sonde.rt.texture; metaux.push(q); } return q.m; };
+const metaux = [], metal = (m, bronze, tribord) => { const k = m.uuid + bronze + tribord; let q = metaux.find(q => q.k === k); if (!q) { q = { k, tribord, m: m.clone() }; q.m.userData.garde = true; if (bronze) q.m.color.set('#e0a95a'); if (sonde.rt) q.m.envMap = sonde.rt.texture; metaux.push(q); } return q.m; };
 const sonde = { cube: new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType }), rt: null, face: 0, due: true, q: new THREE.Quaternion(), q1: new THREE.Quaternion(), demi: new THREE.Quaternion(0, 1, 0, 0) }; sonde.cam = new THREE.CubeCamera(.03, 5000, sonde.cube); sonde.cam.coordinateSystem = R.coordinateSystem; sonde.cam.updateCoordinateSystem(); for (const c of sonde.cam.children) c.layers.set(2); sun.layers.enable(2);   // calque 2 : le bateau seul
 function refleter() {
   const w = K.deck?.win?.gB, o = sonde, q = new THREE.Quaternion(); if (!w) return; if (!o.face && 2 * Math.acos(Math.min(1, Math.abs(o.q.dot(boat.quaternion)))) > .7) o.due = true;

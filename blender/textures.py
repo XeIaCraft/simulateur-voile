@@ -1,0 +1,31 @@
+"""Textures qui se répètent, calculées. python3 blender/textures.py -> blender/sorties/{teck,antiderapant}_*.png
+teck : 8 lattes de 48 mm sur 1,536 m de long (u en travers, v le long). antiderapant : 8 x 8 pointes de diamant sur 48 mm."""
+import numpy as np, os
+from PIL import Image
+D = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sorties'); os.makedirs(D, exist_ok=True); rng = np.random.default_rng(11)
+u8 = lambda a: (np.clip(a, 0, 1) * 255 + .5).astype(np.uint8); srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055)
+def bruit(h, w, fy, fx, p=1.6):
+    """Bruit périodique : fx, fy = nombre de détails par tuile dans chaque sens."""
+    ky, kx = np.fft.fftfreq(h) * h, np.fft.fftfreq(w) * w; r = np.hypot(ky[:, None] / fy, kx[None, :] / fx); f = np.fft.ifft2(np.fft.fft2(rng.standard_normal((h, w))) / (1 + r ** 2) ** p).real; return f / f.std()
+def relief(h, mx, my):
+    """Hauteur en mètres et taille du pixel -> relief OpenGL (y vers le haut de l'image)."""
+    gx, gy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / (2 * mx), -(np.roll(h, -1, 0) - np.roll(h, 1, 0)) / (2 * my); n = np.dstack([-gx, -gy, np.ones_like(h)]); return n / np.linalg.norm(n, axis=2, keepdims=True) * .5 + .5
+
+# ---------- teck ----------
+W, H, N = 1024, 2048, 8; L = W // N; mx, my = .048 / L, 1.536 / H; x = (np.arange(W) % L + .5) / L; k = np.arange(W) // L
+lent, fin, pores = bruit(H, W, 3, 22), bruit(H, W, 14, 330, 1.3), bruit(H, W, 40, 420, 1.1); cernes = np.zeros((H, W)); teinte = np.zeros((H, W)); g1 = np.zeros((H, W)); g2 = np.zeros((H, W))
+for i in range(N):                                                             # chaque latte vient d'une autre planche
+    s = slice(i * L, i * L + L); d = int(rng.integers(H)); e = int(rng.integers(W)); q = np.roll(np.roll(lent, d, 0), e, 1)[:, s]; a, b = rng.uniform(5, 13), rng.uniform(-.5, 1.5)
+    p = np.arange(L)[None, :] / L; v = np.arange(H)[:, None] / H; ph = (p - b) ** 2 * a * rng.uniform(.5, 1.) + q * .32 + .5 * np.sin(2 * np.pi * (v + rng.random()))
+    cernes[:, s] = (ph % 1) ** 3; teinte[:, s] = rng.normal(0, .075) + q * .025; g1[:, s] = np.roll(fin, d // 2, 0)[:, s]; g2[:, s] = np.roll(pores, d // 3, 0)[:, s]
+pore = np.clip((g2 - 1.15) / .9, 0, 1); usure = bruit(H, W, 5, 7)              # teck argenté par le soleil et le sel, par plaques
+clair, sombre, gris = np.array([.505, .315, .165]), np.array([.255, .140, .066]), np.array([.40, .335, .26])
+m = np.clip(.26 + .30 * cernes + .095 * g1 - teinte * 1.6 + .45 * pore, 0, 1)[..., None]; c = clair * (1 - m) + sombre * m; g = np.clip(.30 + .16 * usure - .2 * cernes, 0, .65)[..., None]; c = c * (1 - g) + gris * (1 + .09 * g1[..., None]) * g * (1 - .4 * pore[..., None])
+J = .0052 / .048 / 2; bord = np.minimum(x, 1 - x); joint = np.clip((J - bord) / (.7 / L) + .5, 0, 1)[None, :]; gomme = np.array([.017, .017, .018]) * (1 + .25 * bruit(H, W, 60, 200)[..., None] * .4)
+salir = 1 - .22 * np.exp(-np.maximum(0, bord - J) / .018)[None, :]; c = c * salir[..., None] * (1 - joint[..., None]) + gomme * joint[..., None]
+arete = np.clip((bord - J) / .035, 0, 1); h = (-.00022 * cernes + .00005 * g1 - .00022 * pore) * (1 - joint) + (-.0007 * (1 - np.sqrt(1 - (1 - arete) ** 2)))[None, :] * (1 - joint) - .0011 * joint
+Image.fromarray(u8(srgb(c))).save(D + '/teck_couleur.png'); r = relief(h, mx, my); Image.fromarray(u8(r)).resize((W // 2, H // 2), Image.LANCZOS).save(D + '/teck_relief.png')
+
+# ---------- antidérapant : pointes de diamant ----------
+n = 256; y, x = np.mgrid[0:n, 0:n] / n * 8; a, b = (x + y) % 1, (x - y) % 1; pt = 2 * np.minimum(np.minimum(a, 1 - a), np.minimum(b, 1 - b)); h = .0011 * np.clip(pt * 1.25 - .12, 0, .8); from_ = np.fft.fft2(h); f = np.exp(-(np.hypot(np.fft.fftfreq(n)[:, None], np.fft.fftfreq(n)[None, :]) * 9) ** 2); h = np.fft.ifft2(from_ * f).real
+Image.fromarray(u8(relief(h, .048 / n, .048 / n))).save(D + '/antiderapant_relief.png')

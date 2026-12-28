@@ -196,5 +196,5 @@ def matiere_jeu(m, fichiers):
     return m
 def exporter(objs, chemin):
     os.makedirs(os.path.dirname(chemin), exist_ok=True); choisir(objs)
-    bpy.ops.export_scene.gltf(filepath=chemin, export_format='GLB', use_selection=True, export_yup=True, export_apply=True, export_tangents=False, export_animations=False, export_image_format='AUTO', export_extras=True)
+    bpy.ops.export_scene.gltf(filepath=chemin, export_format='GLB', use_selection=True, export_yup=True, export_apply=True, export_tangents=False, export_animations=False, export_image_format='AUTO', export_extras=True, export_vertex_color='ACTIVE')
     print('export', chemin, os.path.getsize(chemin) // 1024, 'Ko', sum(len(p.vertices) - 2 for o in objs if o.type == 'MESH' for p in o.data.polygons), 'triangles')

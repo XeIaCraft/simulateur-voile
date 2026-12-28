@@ -2,7 +2,7 @@
 const DECK = {                                                               // winch : [x depuis le bord, z] ; piano ; barres d'écoute par voile [distance sur la bôme, demi-largeur]
   deriveur: { tv: { gv: [1.32, .05] }, carz: -.55 },
   quillard: { win: [.14, .95, .8], tv: { gv: [2.42, .42] }, carz: -.35 },
-  croiseur: { win: [.56, 3.02, 1.3], piano: [.42, 1.62, 1.05], tv: { gv: [2.35, .62] }, carz: .45 },
+  croiseur: { win: [.56, 3.02, 1.3], piano: [.62, 1.62, 1.05], tv: { gv: [2.35, .62] }, carz: .45 },
   ketch: { win: [.56, 2.95, 1.6], piano: [.5, .86, 1.25], tv: { gv: [2.95, .75], art: [2.3, .6] }, carz: -.95 },
   goelette: { win: [.56, 5.95, 1.6], piano: [.62, 3.15, 1.25], tv: { gv: [6.25, 1.0], mis: [4.05, .8] }, carz: -4.1 },
 };
