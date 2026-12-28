@@ -23,7 +23,7 @@ Chaque étape se termine par une version installable et des images comparées à
 
 La pédagogie et les graphismes viennent après.
 
-- Carte de 20 km sur 24 : côte, îles, plusieurs ports avec leur balisage, mouillages, dangers ; temps accéléré sous pilote
+- ~~Carte de 20 km sur 24 : côte, îles, cinq ports avec leur balisage, dangers, phares ; temps accéléré sous pilote~~ fait
 - Météo qui évolue, bulletin et baromètre, marée et courants qui tournent, houle selon la distance à la côte
 - Fatigue et froid, avaries (bout qui casse, voile déchirée, filet dans l'hélice)
 

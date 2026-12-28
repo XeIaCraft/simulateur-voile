@@ -144,7 +144,7 @@ function drawInst(dk) {
 }
 function drawPlot(dk) {
   const { c, g, t } = dk.plot, w = c.width, h = c.height; if (sansGps()) { g.fillStyle = '#0a1d24'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffb648'; police(g, w * .085); g.textAlign = 'center'; g.fillText('Pas de position GPS', w / 2, h / 2); return void (t.needsUpdate = true); }
-  carteSur(g, w, h, { x: S.x, z: S.z, k: .87 }, { bord: 1, e: w / 420, cy: h * .57 });
+  carteSur(g, w, h, { x: S.x, z: S.z, k: B.trk = -H(S.x, S.z) > (B.trk === .3 ? 24 : 34) ? .3 : .87 }, { bord: 1, e: w / 420, cy: h * .57 });
   g.fillStyle = 'rgba(8,36,45,.88)'; g.fillRect(0, 0, w, 58); g.fillStyle = '#fff'; g.font = '600 32px "Barlow Condensed",sans-serif'; g.textAlign = 'left'; g.fillText(`Fond ${fr(S.sog * KN, 1)} nds`, 14, 40); g.textAlign = 'right'; g.fillText(`Route ${fr((S.cog / RAD + 360) % 360)}°`, w - 14, 40); t.needsUpdate = true;
 }
 function updDeck(t) {

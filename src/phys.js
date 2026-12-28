@@ -77,7 +77,7 @@ const areaOf = s => s.d.A * s.up * (s.d.t === 'boom' ? 1 - .27 * s.reef : s.d.t 
 const PORT = { x: 640, z: 0, x0: 575, x1: 712, hz: 58 };
 const coastX = z => lerp(PORT.x1, 775 + 60 * Math.sin(z * .006) + 38 * Math.sin(z * .013 + 1), smooth(85, 190, Math.abs(z)));
 const ISL = { x: -480, z: -400, r: 105 }, SHO = { x: 330, z: 245 };
-function H(x, z) {
+function H0(x, z) {                                                          // le plan d'eau des leçons, inchangé
   const d = x - coastX(z); let h;
   if (d > 0) h = 2.4 + smooth(38, 330, d) * (18 + 95 * fbm(x * .0042 + 5, z * .0042)) + smooth(6, 40, d) * smooth(80, 200, Math.abs(z)) * 9 * fbm(x * .02, z * .02); else h = -Math.min(32, .4 - d * (d > -14 ? .16 : .034) + (d > -14 ? 0 : 1.76));
   const bas = smooth(PORT.hz + 14, PORT.hz - 6, Math.abs(z)) * smooth(PORT.x0 - 40, PORT.x0, x), ch = smooth(40, 26, Math.abs(z)) * smooth(380, 430, x) * smooth(PORT.x0 + 40, PORT.x0, x); if (d < -1) h = lerp(h, -5.6, Math.max(bas, ch * .9));
@@ -85,7 +85,42 @@ function H(x, z) {
   const rs = Math.hypot((x - SHO.x) / 1.35, z - SHO.z); if (rs < 130) h = Math.max(h, lerp(-.9, -24, smooth(12, 130, rs)));
   return h;
 }
-const inPort = (x, z) => smooth(PORT.x0 - 12, PORT.x0 + 14, x) * smooth(PORT.hz + 12, PORT.hz - 4, Math.abs(z));
+// ----- le monde : 20 km sur 24 autour du port de départ. Au-delà de 1,3 km, la côte, les îles, les dangers et les ports viennent d'ici -----
+const MONDE = { x0: -15000, z0: -12000, x1: 5000, z1: 12000 }, PRES = 1300;
+const TRAIT = [[-16000, 900], [-12600, -300], [-11400, -2300], [-10500, -2500], [-9300, -900], [-7900, 1700], [-6300, 2600], [-4700, 2000], [-3300, 650], [-2300, 120], [-PRES, 0], [PRES, 0], [2300, 260], [3500, 820], [4500, 950], [5600, 250], [6900, -1500], [8100, -3000], [8900, -3100], [9900, -2100], [11200, -300], [13000, 900], [16000, 1400]];   // écart de la côte vers l'est, selon z
+const COTE = (() => {                                                          // place de la côte et allongement (une côte en biais est plus proche qu'elle n'en a l'air), tous les 20 m
+  const n = 1601, X = new Float32Array(n), K = new Float32Array(n), f = z => { let i = 1; while (i < TRAIT.length - 1 && TRAIT[i][0] < z) i++; const [a, b] = TRAIT[i - 1], [c, d] = TRAIT[i], u = clamp((z - a) / (c - a), 0, 1), w = smooth(PRES, 2600, Math.abs(z)); return coastX(z) + b + (d - b) * u * u * (3 - 2 * u) + w * ((fbm(z * .0013 + 3, 7.3) - .5) * 900 + (vnoise(z * .0052, 5.1) - .5) * 240); };
+  for (let i = 0; i < n; i++) X[i] = f(i * 20 - 16000); const L = new Float32Array(n), moy = (A, i, r) => { let t = 0, m = 0; for (let j = i - r; j <= i + r; j += 4) { t += A[clamp(j, 0, n - 1)]; m++; } return t / m; }; for (let i = 0; i < n; i++) L[i] = moy(X, i, 32); for (let i = 0; i < n; i++) K[i] = 1 / Math.hypot(1, (L[Math.min(n - 1, i + 20)] - L[Math.max(0, i - 20)]) / 800); return { X, K, en: z => { const u = clamp((z + 16000) / 20, 0, n - 1.001), i = u | 0, k = u - i; return [X[i] + (X[i + 1] - X[i]) * k, K[i] + (K[i + 1] - K[i]) * k]; } };
+})();
+// Îles : centre, demi-axes, angle, hauteur, graine. Roches : centre, rayon, sommet (négatif : couverte d'autant d'eau).
+const ILES = [{ n: 'Grande Île', x: -4500, z: -2700, rx: 1350, rz: 640, a: .5, h: 150, s: 3 }, { n: 'Île aux Genêts', x: -5400, z: 4300, rx: 820, rz: 520, a: -.55, h: 72, s: 17 }, { n: 'Île Plate', x: -2500, z: 6000, rx: 340, rz: 210, a: .3, h: 13, s: 29 }, { n: 'Île du Corbeau', x: -4700, z: -9500, rx: 430, rz: 270, a: 1.1, h: 46, s: 41 }, { n: 'Grande Veuve', x: -11200, z: -1500, rx: 310, rz: 170, a: .2, h: 24, s: 53 }, { n: 'Petite Veuve', x: -11750, z: -1000, rx: 180, rz: 110, a: -.5, h: 14, s: 61 }, { n: 'La Sœur', x: -10800, z: -850, rx: 130, rz: 90, a: .9, h: 9, s: 71 }, { n: 'Île du Sud', x: -9700, z: 8200, rx: 540, rz: 320, a: -.2, h: 44, s: 83 }];
+const ROCHES = [{ n: 'Les Chiens', x: -2500, z: -1050, r: 150, t: 1.6 }, { n: 'Basse du Milieu', x: -1750, z: 2900, r: 170, t: -1.4 }, { n: 'Plateau des Veuves', x: -10350, z: -250, r: 460, t: -1.9 }, { n: 'Roche Torte', x: -250, z: -4600, r: 130, t: .9 }, { n: 'Basse des Genêts', x: -4300, z: 5250, r: 190, t: -1.6 }, { n: 'La Truie', x: -3300, z: -7300, r: 150, t: 1.3 }, { n: 'Haut-fond de l’Ancre', x: -7600, z: 900, r: 620, t: -7 }, { n: 'Les Moutons', x: -3450, z: 7050, r: 170, t: 1.1 }];
+const RIA = [[900, 4300, 230, 8], [1700, 4300, 170, 7], [2250, 4420, 130, 6.5], [2700, 4180, 110, 6], [3250, 4260, 90, 5], [3800, 3900, 70, 4], [4500, 3950, 40, 2.5]];   // la rivière : x, z, demi-largeur, profondeur
+function ile(o, x, z) {
+  const dx = x - o.x, dz = z - o.z; if (Math.abs(dx) > o.rx + 1500 || Math.abs(dz) > o.rx + 1500) return -99; o.c ??= Math.cos(o.a); o.sn ??= Math.sin(o.a); const r = o.rz, u = (dx * o.c + dz * o.sn) / o.rx, v = (-dx * o.sn + dz * o.c) / r, q = Math.sqrt(u * u + v * v); let d = q > .02 ? (q - 1) * Math.hypot(dx, dz) / q : -r; d += (vnoise(x * .9 / r + o.s, z * .9 / r + o.s) - .5) * r * 1.1 + (fbm(x * 2.3 / r + o.s, z * 2.3 / r) - .5) * r * .85 + (vnoise(x * .011 + o.s, z * .011) - .5) * 44;
+  if (d > 0) return -.4 - d * (d < 14 ? .16 : .042) - (d < 14 ? 0 : 1.65); return 1.6 + smooth(4, 46, -d) * (3 + o.h * .09) * (.5 + fbm(x * .02, z * .02)) + smooth(20, r * .8, -d) * o.h * (.28 + .95 * fbm(x * .0035 + o.s, z * .0035));
+}
+function terre(x, z) {                                                         // le terrain sans les ports
+  if (Math.abs(z) < PRES && x > -PRES) return H0(x, z); const w = smooth(PRES, 2700, Math.max(Math.abs(z), -x)), [cx, k] = COTE.en(z), fd = lerp(32, 24 + 44 * fbm(x * .00045 + 11, z * .00045), w); let d = (x - cx) * lerp(1, k, w), h; if (d > -900) d += w * ((fbm(x * .0021 + 31, z * .0021) - .5) * 330 * smooth(-900, -200, d) + (vnoise(x * .014, z * .014) - .5) * 26);
+  if (d > 0) h = 2.4 + smooth(38, 330, d) * (18 + 95 * fbm(x * .0042 + 5, z * .0042)) + smooth(6, 40, d) * 9 * fbm(x * .02, z * .02) + smooth(400, 3200, d) * 170 * fbm(x * .0008 + 3, z * .0008) * w; else h = -Math.min(fd, .4 - d * (d > -14 ? .16 : .034) + (d > -14 ? 0 : 1.76));
+  for (const o of ILES) h = Math.max(h, ile(o, x, z)); for (const o of ROCHES) { const r = Math.hypot(x - o.x, z - o.z); if (r < o.r) { const c = r + (vnoise(x * .05, z * .05) - .5) * 22 * (o.t > 0 ? 1 : .4); h = Math.max(h, lerp(o.t, -30, smooth(o.r * .06, o.r, c))); } }
+  if (x > 800 && z > 3300 && z < 5200) { let m = 9, W = 1, D = 1; for (let i = 1; i < RIA.length; i++) { const [ax, az, aw, ad] = RIA[i - 1], [bx, bz, bw, bd] = RIA[i], ux = bx - ax, uz = bz - az, t = clamp(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz), 0, 1), l = lerp(aw, bw, t), q = Math.hypot(x - ax - ux * t, z - az - uz * t) / l; if (q < m) { m = q; W = l; D = lerp(ad, bd, t); } } m += (vnoise(x * .012, z * .012) - .5) * .35; if (m < 2.4) h = Math.min(h, lerp(-D, lerp(2.2, 90, smooth(1.1, 2.4, m)), smooth(.35, 1.1, m))); }
+  return h;
+}
+// Ports : (x, z) centre du bassin, a : direction de la terre. hx, hz : demi-tailles du bassin ; ent : demi-ouverture de la passe. Le premier est celui des leçons, dessiné à part.
+const HAVRES = [{ n: 'Port-Émeraude', x: 641.5, z: 0, a: 0, hx: 70, hz: PORT.hz, ent: 16 }];
+const local = (o, x, z) => { const dx = x - o.x, dz = z - o.z; return [dx * o.c + dz * o.sn, -dx * o.sn + dz * o.c]; }, monde = (o, u, v) => [o.x + u * o.c - v * o.sn, o.z + u * o.sn + v * o.c];
+function H(x, z) {
+  let h = terre(x, z); for (let i = 1; i < HAVRES.length; i++) { const o = HAVRES[i], dx = x - o.x, dz = z - o.z; if (dx * dx + dz * dz > 490000) continue; const [u, v] = local(o, x, z), av = Math.abs(v);
+    const pl = smooth(o.hx - 2, o.hx + 3, u) * smooth(o.hx + 190, o.hx + 90, u) * smooth(o.hz + 100, o.hz + 34, av); if (pl > 0) h = lerp(h, 2.4 + smooth(o.hx + 30, o.hx + 190, u) * 9, pl); const ba = smooth(o.hz + 14, o.hz - 6, av) * smooth(-o.hx - 40, -o.hx, u) * smooth(o.hx + 3, o.hx - 1, u), ch = smooth(44, 28, av) * smooth(-o.hx - 520, -o.hx - 470, u) * smooth(-o.hx + 40, -o.hx, u), k = Math.max(ba, ch); if (k > 0) h = Math.min(h, lerp(h, -o.p, k)); else if (u < o.hx + 2 && u > -o.hx - 30 && h > -1) h = lerp(h, -1, smooth(-.5, .5, 1) * smooth(o.hz + 40, o.hz + 16, av)); }
+  return h;
+}
+{ // chaque port se pose là où la côte passe : on avance depuis le large jusqu'à la terre
+  const poser = (n, x, z, a, o) => { const c = Math.cos(a), sn = Math.sin(a); let t = 0; while (t < 6000 && terre(x + c * t, z + sn * t) < .5) t += 4; t -= o.hx - 6; HAVRES.push({ n, x: x + c * t, z: z + sn * t, a, c, sn, p: 4.6, ent: 15, ...o }); };
+  Object.assign(HAVRES[0], { c: 1, sn: 0, p: 5.6 }); const g = ILES[0], j = ILES[1];
+  poser('Port-Argent', g.x + 2300, g.z + 900, Math.PI + .38, { hx: 58, hz: 50, gaz: 1 }); poser('Les Genêts', j.x + 500, j.z - 1700, Math.PI / 2 + .12, { hx: 46, hz: 40, p: 3.8, ent: 13 }); poser('Le Corbeau', -900, -6500, .08, { hx: 64, hz: 54, p: 5, gaz: 1 }); poser('Port-Blanc', -5200, 7500, .35, { hx: 60, hz: 52, p: 5 });
+}
+const inPort = (x, z) => { const k = smooth(PORT.x0 - 12, PORT.x0 + 14, x) * smooth(PORT.hz + 12, PORT.hz - 4, Math.abs(z)); if (k > 0) return k; for (let i = 1; i < HAVRES.length; i++) { const o = HAVRES[i]; if (Math.abs(x - o.x) > 130 || Math.abs(z - o.z) > 130) continue; const [u, v] = local(o, x, z); if (u < o.hx + 8) return smooth(-o.hx - 12, -o.hx + 14, u) * smooth(o.hz + 12, o.hz - 4, Math.abs(v)); } return 0; };
 let shT = 0, shV = 1;
 function shelterWind(x, z) {                                                 // dévent sous une côte haute
   const ux = Math.sin(E.twd), uz = -Math.cos(E.twd); let m = 0; for (const d of [30, 70, 120, 190]) { const h = H(x + ux * d, z + uz * d); if (h > 3) m = Math.max(m, h / d); } return (1 - .6 * clamp(m * 1.7, 0, 1)) * (1 - .22 * inPort(x, z));
@@ -241,3 +276,11 @@ for (const [x, z, a, b] of MOLES) addOb(x, z, a, b, 0, 'digue'); addOb(740, 0, 2
 const COFF = [[470, -140], [505, -105], [510, -170], [545, -140], [430, -185]];   // le premier est libre
 const MARKS = [['bab', 505, -24], ['tri', 505, 24], ['bab', 425, -30], ['tri', 425, 30], ['cardN', SHO.x, SHO.z - 74], ['cardW', SHO.x - 100, SHO.z]]; for (const m of MARKS) addOb(m[1], m[2], .8, .8, 0, 'bouée');
 const ANSE = [610, 178];
+// Digues, quai, pontons et bateaux des autres ports, dans le repère de chacun : [u, v, demi-longueur, demi-largeur].
+for (const [i, o] of HAVRES.entries()) {
+  if (!i) continue; const { hx, hz, ent } = o, c = (hz - ent) / 2, ob = (L, k) => { for (const [u, v, a, b] of L) { const [x, z] = monde(o, u, v); addOb(x, z, a, b, o.a, k); } };
+  o.moles = [[0, -hz - 5, hx + 6, 5], [-hx - 1, -ent - c, 5, c], [-hx - 1, ent + c, 5, c], [0, hz + 5, hx + 6, 5]]; const l = hx - 12; o.pont = [[hx - l - 1, -hz * .42, l, 1.2], [hx - l - 1, hz * .22, l, 1.3]]; ob(o.moles, 'digue'); ob([[hx + 30, 0, 28, hz + 6]], 'digue'); ob(o.pont, 'ponton'); if (o.gaz) { o.pgaz = [hx - 18, hz - 4.6, 11, 1.2]; ob([o.pgaz], 'ponton'); }
+  let n = i * 40; for (const s of [-1, 1]) for (let u = hx - l * 2 + 4; u < hx - 6; u += 4.8) { n++; if (hsh(n, 3) < .3) continue; const L = 8 + hsh(n, 7) * 2.4, k = L / 10.4, [x, z] = monde(o, u, -hz * .42 + s * (1.5 + L / 2)); MOOR.push({ x, z, a: (s > 0 ? 0 : Math.PI) - o.a + (hsh(n, 5) < .3 ? Math.PI : 0), k, c: n % 5 }); addOb(x, z, 1.5 * k, L * .47, o.a, 'bateau'); }
+  for (const [d, k] of [[70, 26], [190, 32]]) for (const s of [-1, 1]) { const [x, z] = monde(o, -hx - d, s * k); MARKS.push([s < 0 ? 'bab' : 'tri', x, z, i]); addOb(x, z, .8, .8, 0, 'bouée'); }
+}
+for (const [k, x, z] of [['dan', -2500, -1050 + 95], ['cardW', -2660, -1050], ['cardN', -1750, 2740], ['cardS', -1750, 3070], ['cardE', -9850, -250], ['cardS', -10350, 260], ['cardW', -380, -4600], ['cardN', -4300, 5060], ['cardE', -4100, 5250], ['cardW', -3460, -7300], ['cardN', -3450, 6870], ['cardW', -3630, 7050], ['sai', -400, -6300], ['sai', 60, 4300], ['bab', 1150, 4215], ['tri', 1150, 4385]]) { MARKS.push([k, x, z, 9]); addOb(x, z, .8, .8, 0, 'bouée'); }

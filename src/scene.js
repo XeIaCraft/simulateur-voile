@@ -2,16 +2,16 @@
 const $ = i => document.getElementById(i), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), fr = (n, d = 0) => n.toFixed(d).replace('.', ',');
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const AMB = {
-  dore: { n: 'Fin de journée', az: -109, el: 10, sun: [1, .62, .3], si: 3.4, hor: [.86, .62, .43], zen: [.13, .25, .45], deep: [.006, .034, .046], scat: [.03, .13, .12], cov: .5, cl: [[.42, .36, .42], [1.25, .8, .52]], ws: 12, ex: .92, fog: .00042 },
-  clair: { n: 'Grand soleil', az: 28, el: 40, sun: [1, .95, .86], si: 3.7, hor: [.56, .74, .88], zen: [.055, .2, .5], deep: [.004, .042, .068], scat: [.015, .19, .2], cov: .56, cl: [[.6, .68, .78], [1.15, 1.13, 1.1]], ws: 11, ex: .86, fog: .0003 },
-  gros: { n: 'Gros temps', az: -128, el: 24, sun: [.8, .85, .88], si: 1.5, hor: [.5, .56, .58], zen: [.17, .22, .26], deep: [.008, .035, .04], scat: [.04, .15, .14], cov: .33, cl: [[.2, .235, .26], [.62, .66, .67]], ws: 23, ex: .95, fog: .0008 },
+  dore: { n: 'Fin de journée', az: -109, el: 10, sun: [1, .62, .3], si: 3.4, hor: [.86, .62, .43], zen: [.13, .25, .45], deep: [.006, .034, .046], scat: [.03, .13, .12], cov: .5, cl: [[.42, .36, .42], [1.25, .8, .52]], ws: 12, ex: .92, fog: .0002 },
+  clair: { n: 'Grand soleil', az: 28, el: 40, sun: [1, .95, .86], si: 3.7, hor: [.56, .74, .88], zen: [.055, .2, .5], deep: [.004, .042, .068], scat: [.015, .19, .2], cov: .56, cl: [[.6, .68, .78], [1.15, 1.13, 1.1]], ws: 11, ex: .86, fog: .00013 },
+  gros: { n: 'Gros temps', az: -128, el: 24, sun: [.8, .85, .88], si: 1.5, hor: [.5, .56, .58], zen: [.17, .22, .26], deep: [.008, .035, .04], scat: [.04, .15, .14], cov: .33, cl: [[.2, .235, .26], [.62, .66, .67]], ws: 23, ex: .95, fog: .0004 },
   brume: { n: 'Brume', az: 40, el: 34, sun: [.95, .97, 1], si: 1, hor: [.6, .645, .665], zen: [.55, .6, .63], deep: [.02, .05, .056], scat: [.05, .13, .13], cov: .3, cl: [[.58, .62, .64], [.68, .72, .74]], ws: 6, ex: .92, fog: .0105 },
-  nuit: { n: 'Clair de lune', az: -106, el: 19, sun: [.6, .74, 1], si: .75, hor: [.045, .075, .12], zen: [.006, .013, .032], deep: [.001, .006, .012], scat: [.002, .014, .02], cov: .52, cl: [[.02, .028, .045], [.12, .15, .2]], ws: 10, ex: 1.25, fog: .0005 },
+  nuit: { n: 'Clair de lune', az: -106, el: 19, sun: [.6, .74, 1], si: .75, hor: [.045, .075, .12], zen: [.006, .013, .032], deep: [.001, .006, .012], scat: [.002, .014, .02], cov: .52, cl: [[.02, .028, .045], [.12, .15, .2]], ws: 10, ex: 1.25, fog: .0002 },
 };
 const O = { amb: 'dore', guide: true, wind: true, coach: true, tiller: true, sound: false, real: false, realU: false, mini: false, traffic: true, gps: true, bouts: true, exa: false, cam: 0, boat: 'quillard' };
 const cv = $('c'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
 R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
-const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .15, 9000); scene.fog = new THREE.FogExp2(0xffffff, .0004);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .15, 20000); scene.fog = new THREE.FogExp2(0xffffff, .0004);
 let pr = Math.min(devicePixelRatio || 1, 1.75), fN = 0, eco = 0;
 const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.layers.enable(1); scene.add(sun, sun.target);
 
@@ -25,7 +25,7 @@ const texNoise = (() => {                                                    // 
   const cell = (x, y, p, A) => { const X = x * p, Y = y * p, i = X | 0, j = Y | 0; let a = 9, b = 9; for (let m = -1; m < 2; m++) for (let n = -1; n < 2; n++) { const q = A[((j + n + p) % p) * p + (i + m + p) % p], e = Math.hypot(i + m + q[0] - X, j + n + q[1] - Y); if (e < a) { b = a; a = e; } else if (e < b) b = e; } return b - a; };
   for (let y = 0, o = 0; y < TS; y++) for (let x = 0; x < TS; x++, o += 4) { const u = x / TS, v = y / TS, wx = (u + .03 * vn(u, v, 8)) % 1, wy = (v + .03 * vn(v, u, 8)) % 1; d[o] = 255 * clamp((vn(u, v, 4) * .48 + vn(u, v, 8) * .27 + vn(u, v, 16) * .16 + vn(u, v, 32) * .09 - .5) * 1.9 + .5, 0, 1); d[o + 1] = 255 * clamp(1 - Math.min(cell(wx, wy, 9, P1) * 2.1, cell(wx, wy, 21, P2) * 2.6), 0, 1); d[o + 2] = 255 * vn(u, v, 48); d[o + 3] = 255; } return mk(d);
 })();
-const DM = { x: -900, z: -1000, s: 2000 }, texDepth = (() => { const d = new Uint8Array(TS * TS * 4); for (let j = 0, o = 0; j < TS; j++) for (let i = 0; i < TS; i++, o += 4) { const h = H(DM.x + (i + .5) / TS * DM.s, DM.z + (j + .5) / TS * DM.s); d[o] = clamp(-h / 16 * 255, 0, 255); d[o + 3] = 255; } const t = new THREE.DataTexture(d, TS, TS, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
+const DM = { x: -900, z: -1000, s: 2000 }, texDepth = (() => { const d = new Uint8Array(TS * TS * 4); for (let j = 0, o = 0; j < TS; j++) for (let i = 0; i < TS; i++, o += 4) { const h = H(DM.x + (i + .5) / TS * DM.s, DM.z + (j + .5) / TS * DM.s); d[o] = clamp(-h / 16 * 255, 0, 255); d[o + 1] = 255 * inPort(DM.x + (i + .5) / TS * DM.s, DM.z + (j + .5) / TS * DM.s); d[o + 3] = 255; } const t = new THREE.DataTexture(d, TS, TS, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
 
 // ----- ciel -----
 // Le soleil dans une surface très lisse dépasse ce que la photo des reflets sait garder : l'infini gagnait ensuite tout l'éclairage, et l'image devenait noire.
@@ -92,9 +92,9 @@ const texGuide = (() => {
 })();
 // ----- eau -----
 const reflRT = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType }), reflM = new THREE.Matrix4();
-const wu = { ...U, uW: { value: uW }, uPh: { value: uPh }, uQ: { value: 1 }, uKn: { value: 12 }, uCam: { value: V3() }, uDeep: { value: V3() }, uScat: { value: V3() }, uT: { value: 0 }, uGx: { value: 0 }, uWd: { value: new THREE.Vector2(0, 1) }, uFog: { value: .0004 }, uVg: { value: texNoise }, uEc: { value: texNoise }, uTr: { value: trailRT.texture }, uRf: { value: reflRT.texture }, uZo: { value: 1 }, uRfM: { value: reflM }, uGd: { value: texGuide }, uGA: { value: 0 }, uGS: { value: 26 }, uBoat: { value: V3() }, uInv: { value: new THREE.Matrix4() }, uSp: { value: 0 }, uDp: { value: texDepth }, uHB: { value: new THREE.Vector4() }, uHK: { value: new THREE.Vector4() }, uHA: { value: 0 }, uXC: { value: 0 }, uFo: { value: V3(...FO) }, uWL: { value: new THREE.Vector2(0, 1) } };
-const SHEL = `uniform sampler2D uDp; float dep(vec2 p){ vec2 u=(p-vec2(${DM.x}.,${DM.z}.))/${DM.s}.; return u.x<0.||u.x>1.||u.y<0.||u.y>1.?1.:texture2D(uDp,u).r; }
- float shel(vec2 p){ float k=smoothstep(${PORT.x0 - 12}.,${PORT.x0 + 14}.,p.x)*smoothstep(${PORT.hz + 12}.,${PORT.hz - 4}.,abs(p.y)); return (1.-.9*k)*mix(.25,1.,smoothstep(0.,.3,dep(p))); }`;
+const wu = { ...U, uW: { value: uW }, uPh: { value: uPh }, uQ: { value: 1 }, uKn: { value: 12 }, uCam: { value: V3() }, uDeep: { value: V3() }, uScat: { value: V3() }, uT: { value: 0 }, uGx: { value: 0 }, uWd: { value: new THREE.Vector2(0, 1) }, uFog: { value: .0004 }, uVg: { value: texNoise }, uEc: { value: texNoise }, uTr: { value: trailRT.texture }, uRf: { value: reflRT.texture }, uZo: { value: 1 }, uRfM: { value: reflM }, uGd: { value: texGuide }, uGA: { value: 0 }, uGS: { value: 26 }, uBoat: { value: V3() }, uInv: { value: new THREE.Matrix4() }, uSp: { value: 0 }, uDp: { value: texDepth }, uDm: { value: V3(DM.x, DM.z, DM.s) }, uHB: { value: new THREE.Vector4() }, uHK: { value: new THREE.Vector4() }, uHA: { value: 0 }, uXC: { value: 0 }, uFo: { value: V3(...FO) }, uWL: { value: new THREE.Vector2(0, 1) } };
+const SHEL = `uniform sampler2D uDp; uniform vec3 uDm; vec2 dps(vec2 p){ vec2 u=(p-uDm.xy)/uDm.z; return u.x<0.||u.x>1.||u.y<0.||u.y>1.?vec2(1.,0.):texture2D(uDp,u).rg; } float dep(vec2 p){ return dps(p).x; }
+ float shel(vec2 p){ vec2 q=dps(p); return (1.-.9*q.y)*mix(.25,1.,smoothstep(0.,.3,q.x)); }`;
 const waterM = new THREE.ShaderMaterial({ uniforms: wu,
   vertexShader: `uniform vec4 uW[${NW}];uniform float uPh[${NW}];uniform float uQ;uniform vec3 uBoat;varying vec3 vP;varying vec2 v0;varying float vK;` + SHEL + `
   void main(){ vec2 p=position.xz+uBoat.xz; float r=length(position.xz); vec3 o=vec3(p.x,0.,p.y); vK=shel(p);
@@ -148,7 +148,7 @@ const waterM = new THREE.ShaderMaterial({ uniforms: wu,
    gl_FragColor=vec4(c,1.); ${OUT} }` });
 // Un disque de 40 m toujours dessiné, puis 24 secteurs jusqu'à l'horizon : on ne dessine que ceux que l'on regarde.
 const NSM = 24, water = (() => {
-  const na = 168, rs = [0]; let r = .35; while (r < 5200) { rs.push(r); r += Math.max(.2, r * .036); } const p = [], id = []; for (const q of rs) for (let a = 0; a < na; a++) p.push(Math.cos(a / na * 2 * Math.PI) * q, 0, Math.sin(a / na * 2 * Math.PI) * q);
+  const na = 168, rs = [0]; let r = .35; while (r < 12000) { rs.push(r); r += r > 1200 ? r * .085 : Math.max(.2, r * .036); } const p = [], id = []; for (const q of rs) for (let a = 0; a < na; a++) p.push(Math.cos(a / na * 2 * Math.PI) * q, 0, Math.sin(a / na * 2 * Math.PI) * q);
   const k0 = rs.findIndex(q => q > 40), cell = (i, a) => { const b = (a + 1) % na, o = i * na, n = o + na; id.push(o + a, o + b, n + a, o + b, n + b, n + a); }; for (let i = 0; i < k0; i++) for (let a = 0; a < na; a++) cell(i, a); const n0 = id.length, w = na / NSM;
   for (let k = 0; k < NSM * 2; k++) for (let i = k0; i < rs.length - 1; i++) for (let a = 0; a < w; a++) cell(i, (k % NSM) * w + a); const at = new THREE.Float32BufferAttribute(p, 3), ix = new THREE.Uint32BufferAttribute(id, 1), M = [0, 1].map(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', at); g.setIndex(ix); const m = new THREE.Mesh(g, waterM); m.frustumCulled = false; return m; });
   M[0].geometry.setDrawRange(0, n0); M[0].add(M[1]); M[0].userData = { loin: M[1].geometry, n0, ns: (id.length - n0) / NSM / 2 }; return M[0];

@@ -57,6 +57,7 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | `modeles.js` | Modèles Blender de `ressources/`, cordages tressés, reflets du bateau dans le métal |
 | `voiles.js` | `toile()` dessine chaque voile en mètres : laizes, renforts, lattes, ris, fenêtres, plis en relief, numéro lisible des deux côtés. `bomeDe()` : bôme et ses poulies |
 | `equipage.js` | Barreur et équipière : squelette et gestes calculés à chaque image : `barrer()` (roue passée main sur main), winch, traversée du cockpit, rappel, regards (`viser`), visage et doigts (`vivre`), pas (`pas`), vent dans les cheveux et la veste (`vMou`). `oeil()` donne la place de la caméra du barreur |
+| `terres.js` | Relief affiché : carreaux de 375 m près du bateau, panorama en secteurs au loin, texture des fonds qui suit le bateau, tout fabriqué par petites tranches (`majTerres`) |
 | `world.js` | Terres, port, balises, autres bateaux, ambiances `AMB`, caméras, reflet |
 | `deck.js` | Accastillage `DECK` (positions réelles), écrans en direct, postes `ST`, manœuvres `ROPES` |
 | `bouts.js` | Ce qui retient chaque bout : `BT[k]` (`f` fermé, `pr` part reprise par le winch, `vit` vitesse de fuite), `tenir()`, `haul()`, `op()` pour les démonstrations, écoutes vivantes `Vifs` |
@@ -67,7 +68,7 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | `figures.js` | Dessins du permis en SVG : `fig('b:cN')` |
 | `permis.js` | Écran du permis : entraînement, examen blanc, examinateur en navigation libre, `poser()` pour une question en mer |
 | `cas.js` | Cas concrets `CAS`, ajoutés à `LES` après les leçons (`pm: 1`), radio VHF |
-| `carte.js` | Carte marine (`carteSur`, partagée avec le traceur du bord), route `RT`, relèvements `REL`, jumelles `VS`, pilote sur la route |
+| `carte.js` | Carte marine à plusieurs échelles (`carteSur`, partagée avec le traceur du bord ; feuilles `CGEN`, carrés de 3 km, ports), route `RT`, relèvements `REL`, jumelles `VS`, pilote sur la route |
 | `bord.js` | Simulation, l'état du bord : `GRE` (équipement de chaque bateau), `BD`, électricité, moteurs et carburant, amarres (`QUAIS`), mouillage |
 | `lieux.js` | Simulation, les places à bord et ce qu'on y fait : `lieuxBord`, `objetsDe(place)`, marche d'une place à l'autre, équipier, `majBord(dt)` |
 | `cadrans.js` | Instruments à aiguille : `CAD` (échelles), `cadran()`, `poserAiguilles` |
@@ -115,6 +116,15 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 - L'identifiant d'une question vient de son énoncé et de son dessin : changer l'énoncé remet sa progression à zéro.
 - Un cas concret suit les règles d'une leçon (`st`, `ck`, `dm`), avec `q` (la question et quand elle tombe) et `vise` (ce que la caméra regarde). Il n'est validé que si la réponse **et** la manœuvre sont bonnes. Rien à l'écran ne doit donner la réponse avant.
 - Pendant une question, `tick` s'arrête sur `G.q` : la mer bouge, les bateaux attendent.
+
+## Le monde
+
+- `MONDE` : 20 km sur 24. `terre(x, z)` donne le relief sans les ports, `H(x, z)` avec. Dans la zone des leçons (|z| < `PRES` = 1300 et x > −1300), `H` est exactement `H0` : ne jamais y toucher, `tests/monde.mjs` le vérifie.
+- La côte suit `TRAIT` (écart selon z), les îles sont dans `ILES`, les dangers dans `ROCHES`, la rivière dans `RIA`. Les ports sont dans `HAVRES` : `poser()` avance depuis le large jusqu'à la terre. Chaque port a son repère (`local`, `monde` ; u vers la terre, v vers la droite en entrant).
+- Ajouter un port ajoute seul ses digues, pontons, bateaux, bouées, feux, maisons, quais (`QUAIS`), détail de carte et choix au départ. Vérifier qu'il reste sous le budget.
+- Rien ne se calcule d'un coup en navigation : relief, fonds et feuilles de carte sont des générateurs avancés d'une tranche par image. `majTerres(true)` fait tout d'un coup : à appeler après un déplacement brusque (`put`), au chargement ou dans un essai.
+- `TPS.k` accélère le temps (×2, ×4, ×8) quand le pilote ou l'équipier barre. `guetter()` dit ce qui ramène au temps réel.
+- Le trafic de la simulation (`peupler`, `vieBord`) naît autour du bateau et ne va que là où il y a de l'eau.
 
 ## Simulation en conditions réelles
 
