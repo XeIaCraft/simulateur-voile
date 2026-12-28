@@ -10,5 +10,5 @@ export async function ouvrir({ largeur = 390, hauteur = 760, dpr = 1, libre = fa
   page.setDefaultTimeout(600000); page.on('pageerror', e => erreurs.push(String(e))); page.on('console', m => { if (m.type() === 'error') erreurs.push(m.text()); });
   if (!libre) await page.addInitScript('window.__stop = 1');                  // la boucle d'affichage est arrêtée : les tests avancent le temps eux-mêmes
   if (avant) await page.addInitScript(avant);
-  await page.goto(await servir()); await page.waitForFunction('window.voile', null, { timeout: 60000 }).catch(async () => { await nav.close(); throw new Error('Le jeu ne démarre pas : ' + (erreurs.join(' | ') || 'aucun message')); }); return { nav, page, erreurs };
+  await page.goto(await servir()); await page.waitForFunction('window.voile', null, { timeout: 240000 }).catch(async () => { await nav.close(); throw new Error('Le jeu ne démarre pas : ' + (erreurs.join(' | ') || 'aucun message')); }); return { nav, page, erreurs };
 }

@@ -32,6 +32,7 @@ python3 blender/voilier.py ketch; python3 blender/voilier.py goelette   # ketch 
 python3 blender/catamaran.py; node scripts/ressources.mjs catamaran   # catamaran ; avec une image, `vite` et un numéro de vue (0 à 5), un seul rendu sans cuisson, 10 s
 python3 blender/imoca.py; node scripts/ressources.mjs imoca   # IMOCA ; mêmes options
 python3 blender/trimaran.py; node scripts/ressources.mjs trimaran   # trimaran de course ; mêmes options
+python3 blender/mer.py; node scripts/ressources.mjs mer   # pentes des petites vagues et écume de la mer
 node scripts/ressources.mjs cockpit   # puis barre, rouf, pont, loin, equipage, teck, antiderapant, cuir, toile
 ```
 
@@ -127,6 +128,7 @@ Trimaran : 97 à 137 appels, 262 000 à 356 000 triangles (le pire : à la barre
 - Multicoque (`b.multi`) : `coqueB` donne la demi-largeur d'une coque, `halfB` celle du bateau entier, `xq` et `zq` les points d'amarrage. `solCata` dans `src/scene.js` donne la hauteur du dessus partout et doit suivre `blender/catamaran.py`. Ses petites pièces (`detail`) disparaissent au-delà de 15 m.
 - Catamaran de croisière : il ne prévient pas par la gîte. `S.ch` est la part du couple de chavirage déjà utilisée, `risVoulu()` le nombre de ris d'après le vent apparent moyen. Retourné, il reste stable à l'envers.
 - IMOCA (`b.quille`) : `S.qT`, `S.blT`, `S.foT` sont les réglages voulus de la quille, des ballasts (-1 sous le vent, 1 au vent) et du foil (0 à 1) ; `S.qB`, `S.blB`, `S.foB` leurs positions réelles, plus lentes. `S.qM`, `S.blM`, `S.foM` valent vrai quand la personne tient la commande, sinon `conseilCourse()` règle. `solImoca` dans `src/scene.js` doit suivre `blender/imoca.py`. On y est seul : pas d'équipière.
+- Mer : huit houles calculées (physique et image), puis les petites vagues lues dans `mer_vagues`, dont la pente suit le vent (Cox et Munk). Ce que l'image ne peut plus montrer au loin est compté dans `un` : il élargit le reflet du ciel et du soleil et efface celui de la côte. `cv` est la part de surface couverte d'écume.
 - Trimaran (`b.multi.tri`) : `S.leve` (0 à 1) dit combien la coque centrale est sortie de l'eau ; `assiette()` dans `src/game.js` cherche la hauteur où les trois coques portent le poids. `solTri` dans `src/scene.js` doit suivre `blender/trimaran.py`. `K.mou` : les manivelles du moulin, qui tournent quand une écoute est bordée. `S.sl[0].dep` : planté face au vent, l'équipage choque la grand-voile pour abattre.
 - `b.race` : bateau de course (IMOCA et trimaran). Livrée, voiles moulées, carbone, bastaques, safrans peu freinants. `b.twin` : le catamaran seul (deux moteurs). `b.multi` : catamaran et trimaran.
 - Un reflet du soleil sur une surface très lisse dépasse ce que la sonde de reflets sait stocker : elle se remplit de « pas un nombre » et toute l'image noircit. La lumière est bornée dans `opaque_fragment`, au début de `src/scene.js` ; `tests/rendu.mjs` lit la sonde de chaque bateau.
