@@ -10,7 +10,8 @@ Chaque étape se termine par une version installable et des images comparées à
 
 - Cinq bateaux : dériveur, quillard, croiseur, ketch, goélette
 - Port, balisage, coffres, haut-fond, île, courant, trafic avec priorités
-- 24 leçons avec démonstrations, toutes jouées par le pilote automatique
+- 32 leçons avec démonstrations, toutes jouées par le pilote automatique
+- Navigation : table à cartes tactile (route, sondes, symboles), relèvements aux jumelles à compas, estime, courant, alignement, feux
 - Postes à bord : barre, winchs, piano, étrave (complets sur les trois grands bateaux)
 - VR sur téléphone, testée seulement avec des capteurs simulés
 - Fabrication automatique de l'APK
@@ -24,7 +25,7 @@ Chaque étape se termine par une version installable et des images comparées à
 - Export `.glb` compressé dans `ressources/`, chargement dans le jeu. Les pièces mobiles restent séparées : tambours, manivelles, roue, manette, bloqueurs, chariots.
 - Garder les positions de `DECK` et les postes actuels.
 
-Terminé quand : les vues barre, winch et piano ne laissent plus voir de forme brute, les 24 leçons passent, et le jeu reste fluide sur le téléphone.
+Terminé quand : les vues barre, winch et piano ne laissent plus voir de forme brute, les leçons passent toutes, et le jeu reste fluide sur le téléphone.
 
 ## 2. Lumière, ciel et mer
 
@@ -81,4 +82,4 @@ Fait : 179 questions sourcées, examen blanc, 12 cas concrets, examinateur en na
 
 - Une vedette à moteur pilotable, pour l'épreuve pratique : démarrer, tourner au moteur seul, accoster, mouiller. Les cas se jouent aujourd'hui avec le croiseur au moteur.
 - D'autres cas : ski et tractage, remorqueur et chalutier la nuit, dépassement dans un chenal avec les signaux sonores, avarie et PAN PAN, herbier de posidonies.
-- Panneaux et signaux de port, puis carte marine : tracer une route, lire une hauteur d'eau.
+- Panneaux et signaux de port, puis la marée : hauteur d'eau, règle des douzièmes, courants qui tournent. La carte marine et la route sont faites.

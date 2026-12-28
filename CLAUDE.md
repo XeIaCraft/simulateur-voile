@@ -14,7 +14,7 @@ Simulateur 3D réaliste pour apprendre la voile, en application Android, avec un
 ```bash
 npm ci                               # dépendances (Node 22)
 npm run build                        # src/ -> www/index.html (app) et dist/artefact.html (page web)
-npm test                             # physique, écran de mise à jour, 24 leçons sur 5 bateaux, permis
+npm test                             # physique, écran de mise à jour, 32 leçons sur 5 bateaux, carte et relèvements, permis
 node tests/lecons.mjs croiseur 14,20 # une partie seulement
 node tests/permis.mjs cas brume,nuit # permis : questions, cas ou fautes
 node tests/captures.mjs winch        # images dans captures/, à regarder avec Read
@@ -28,6 +28,7 @@ python3 blender/pont.py /tmp/po.jpg   # filières, balcons, taquets, guindeau, a
 python3 blender/loin.py   # version légère de tout cela pour les vues de loin : à refaire après chaque changement du cockpit, de la barre, du rouf ou du pont
 python3 blender/marins.py   # barreur et équipière (12 s) : humains Microsoft Rocketbox (licence MIT, avatars.py les télécharge), têtes et corps assemblés, vêtements reteints, gilets, cheveux ; puis `node scripts/ressources.mjs` pour equipage.glb, cheveux, skipper_couleur, skipper_matiere, equipiere_couleur, equipiere_matiere (un nom par appel ; les « matiere » prennent une minute)
 python3 blender/deriveur.py; python3 blender/quillard.py /tmp/qu.jpg   # dériveur et quillard, avec les outils communs d'accastillage.py (poulies, taquets, lattes, ridoirs, moulures) ; sans nom d'image pour cuire l'ombre des creux, sinon le modèle sort sans
+python3 blender/voilier.py ketch; python3 blender/voilier.py goelette   # ketch et goélette : un seul générateur, coques et plans de pont différents ; mêmes outils communs, puis node scripts/ressources.mjs ketch goelette
 node scripts/ressources.mjs cockpit   # puis barre, rouf, pont, loin, equipage, teck, antiderapant, cuir, toile
 ```
 
@@ -61,7 +62,8 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | `figures.js` | Dessins du permis en SVG : `fig('b:cN')` |
 | `permis.js` | Écran du permis : entraînement, examen blanc, examinateur en navigation libre, `poser()` pour une question en mer |
 | `cas.js` | Cas concrets `CAS`, ajoutés à `LES` après les leçons (`pm: 1`), radio VHF |
-| `game.js` | Leçons `LES`, conseils, interface, carte, son, boucle |
+| `carte.js` | Carte marine (`carteSur`, partagée avec le traceur du bord), route `RT`, relèvements `REL`, jumelles `VS`, pilote sur la route |
+| `game.js` | Leçons `LES`, conseils, interface, son, boucle |
 | `page.html` | Styles et structure |
 
 `window.voile` expose l'état pour les tests. Avec `window.__stop = 1`, la boucle est arrêtée et les tests appellent `tick`, `frame` et `draw`.
@@ -79,7 +81,7 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 
 - `setBoat()` recrée `S.sl`. Pour remettre le même bateau à zéro, passe par `refit()`, sinon les voiles 3D ne suivent plus les écoutes.
 - Dans un shader Three.js, `#include <...>` doit commencer une ligne.
-- Un `<canvas>` 2D visible par-dessus la 3D fait disparaître la scène dans Chrome sans écran : la carte est donc une image et un SVG.
+- La table à cartes et la rose des jumelles sont des `<canvas>` 2D posés sur la 3D. Une ancienne note disait que cela faisait disparaître la scène dans Chrome sans écran : ce n'est plus le cas avec la version installée ici, vérifié sur les captures.
 - Le bateau tourne par rapport au soleil. N'enregistre **pas** la lumière directe du soleil dans les textures : seulement l'occlusion ambiante, les couleurs, le relief et la rugosité. Le soleil et ses ombres restent calculés en direct.
 - Vent debout, la grand-voile bordée empêche d'abattre : `trims()` conseille donc de la soulager.
 - Les bornes de `tests/physique.mjs` sont des garde-fous, pas des mesures. Aucune polaire n'a encore été comparée à un vrai bateau.
@@ -96,6 +98,9 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 
 ## Permis bateau
 
+- Les amers (`AMERS`, dans `world.js`) servent à la fois au décor, à la carte et aux relèvements : une seule position. Le clocher et la marque du quai sont sur l'axe `z = 0`, l'alignement d'entrée au 090°. `G.sansGps` cache la position partout (carte, chiffres, traceur, repères), `G.cache` cache le repère du but.
+- Une leçon s'ajoute à la fin de `LES`, avant les cas du permis : la progression est gardée par numéro. `nav: 1` propose la carte, `nav: 2` ajoute les relèvements, `nav: 3` les jumelles.
+- `sail` et pilote : quand la route est à moins de 54° du vent, courant compris, `suitRoute` tire des bords. Corriger le courant sans ce contrôle plante le bateau face au vent.
 - Les questions sont écrites pour ce jeu à partir des textes officiels (RIPAM et Signalisation maritime du Shom, division 240, guide des loisirs nautiques, fiche VHF). Ne recopie pas les questions d'un site de bateau-école : elles lui appartiennent. Avant d'ajouter ou de changer une règle, vérifie-la dans le texte officiel et mets la source.
 - Site cité par la personne : loisirs-nautic.fr. Il refuse les visites automatiques (403), seuls ses thèmes ont servi de guide.
 - L'identifiant d'une question vient de son énoncé et de son dessin : changer l'énoncé remet sa progression à zéro.
@@ -107,6 +112,7 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 Depuis le permis : 122 appels et 344 000 triangles à la barre au large, 135 et 398 000 à la barre devant le port, 164 et 426 000 dans l'entrée du port (un peu au-dessus du budget, 490 000 avant). Les bateaux amarrés sont triés par distance (`placeMoored`), les rochers des digues et, depuis le pont, son propre bateau ne sont plus redessinés dans le reflet. Mesuré avec le nouveau pont, image entière (vue, ombres et reflets) : 162 appels de dessin et 383 000 triangles à la barre, 143 et 372 000 au winch, 130 et 366 000 au port. Il reste donc très peu de triangles : une nouvelle pièce doit en libérer ailleurs. Au départ du projet : 182 et 214 000 à la barre, 250 et 414 000 au port. L'équipage se dessine en un seul appel (`lotCrew`), tous les bouts du piano aussi (`cordages`), et les bateaux amarrés ont un reflet simplifié. Au-delà de 11 m, le cockpit, la barre, le rouf et le pont deviennent une seule pièce de 9 300 triangles, et les câbles des filières redeviennent des traits du jeu (`majPres`, `blender/loin.py`).
 
 Avec les nouveaux marins : 151 appels et 379 000 triangles à la barre du croiseur, 130 et 364 000 au winch, 138 et 285 000 devant le port ; dériveur et quillard entre 50 et 100 appels, moins de 270 000 triangles.
+Ketch et goélette refaits : entre 98 et 151 appels, 332 000 à 387 000 triangles. Leurs modèles comptent 72 000 et 78 000 triangles, équipage non compris.
 
 - Les formes de `blender/cockpit.py` et de `deckProf` dans `src/scene.js` (hiloire : `cote`, `haut`) doivent rester les mêmes : winchs, écoutes et taquets se posent d'après `src/scene.js`.
 - Un long tube n'a de sommets qu'à ses bouts : l'ombre cuite au pied s'étale sur toute sa longueur. `bouts` dans `outils.py` ajoute une section près de chaque bout.

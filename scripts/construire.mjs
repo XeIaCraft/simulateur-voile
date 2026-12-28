@@ -4,7 +4,7 @@
 //   dist/artefact.html       version à coller dans un artefact Claude : tout dans un seul fichier, polices en ligne
 import { readFileSync as lire, writeFileSync as ecrire, mkdirSync, copyFileSync, readdirSync, cpSync, rmSync } from 'node:fs';
 import { buildSync } from 'esbuild'; import { createHash } from 'node:crypto'; import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
-const ORDRE = ['scene', 'modeles', 'voiles', 'equipage', 'world', 'deck', 'vr', 'maj', 'feux', 'questions', 'figures', 'permis', 'cas', 'game'];                 // l'ordre compte : portée commune, game.js démarre le jeu
+const ORDRE = ['scene', 'modeles', 'voiles', 'equipage', 'world', 'deck', 'vr', 'maj', 'feux', 'questions', 'figures', 'permis', 'cas', 'carte', 'game'];                 // l'ordre compte : portée commune, game.js démarre le jeu
 const src = f => lire(new URL(`../src/${f}`, import.meta.url), 'utf8'), racine = p => new URL(`../${p}`, import.meta.url);
 const page = src('page.html'), code = `<script>\n${src('phys.js')}</script>\n<script>\n(async () => {\n${ORDRE.map(f => src(f + '.js')).join('')}})();\n</script>\n</body>\n</html>\n`;
 const LIB = '<script src="three.min.js"></script>', POL = /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]+>/;

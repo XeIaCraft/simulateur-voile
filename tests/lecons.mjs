@@ -1,4 +1,4 @@
-// Le pilote automatique joue les 24 leçons sur chaque bateau. Usage : node tests/lecons.mjs [croiseur,ketch] [0,14,20]
+// Le pilote automatique joue les 32 leçons sur chaque bateau. Usage : node tests/lecons.mjs [croiseur,ketch] [0,14,20]
 import { ouvrir } from './navigateur.mjs';
 const bateaux = (process.argv[2] || 'deriveur,quillard,croiseur,ketch,goelette').split(','), choix = process.argv[3]?.split(',').map(Number) || null; const { nav, page, erreurs } = await ouvrir(); let rates = 0;
 for (const b of bateaux) {

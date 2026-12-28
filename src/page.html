@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Simulateur de voile</title>
-<meta name="claude:search" content="Simulateur de voile 3D en français pour apprendre à naviguer. Cinq voiliers, du dériveur au ketch et à la goélette à deux mâts, sur un plan d'eau avec port, balisage, île et hauts-fonds. Vingt-quatre leçons avec démonstrations : allures, virements, ris, spi, cape, priorités, accostage, coffre, mouillage, homme à la mer. Vue à bord avec winchs à manivelle, piano, enrouleur et instruments, moteur, courant, carte marine, quatre météos. Jeu de bateau, sailing simulator.">
+<meta name="claude:search" content="Simulateur de voile 3D en français pour apprendre à naviguer. Cinq voiliers, du dériveur au ketch et à la goélette à deux mâts, sur un plan d'eau avec port, balisage, île et hauts-fonds. Trente-deux leçons avec démonstrations : allures, virements, ris, spi, cape, priorités, accostage, coffre, mouillage, homme à la mer. Vue à bord avec winchs à manivelle, piano, enrouleur et instruments, moteur, courant, carte marine, quatre météos. Jeu de bateau, sailing simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <style>
@@ -40,7 +40,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #task button{min-height:44px;min-width:44px;padding:0 11px;border-radius:22px;background:rgba(247,244,234,.16);font-weight:600;display:grid;place-items:center}
 #bredo{padding:0!important}#task svg{width:20px;height:20px}
 .mk{position:fixed;left:0;top:0;font:600 16px/1.1 var(--num);text-align:center;pointer-events:none;color:#fff;text-shadow:0 1px 4px #052028,0 0 2px #052028;max-width:110px}
-.mk::before{content:"";display:block;width:13px;height:13px;margin:0 auto 5px;background:var(--red);border:2px solid #fff;transform:rotate(45deg)}.mk.g::before{background:var(--green)}
+.mk::before{content:"";display:block;width:13px;height:13px;margin:0 auto 5px;background:var(--red);border:2px solid #fff;transform:rotate(45deg)}.mk.g::before{background:var(--green)}.mk.w::before{background:#1c6fae;border-radius:50%}
 #low{display:grid;gap:8px;min-width:0}
 #act{display:flex;flex-wrap:wrap;gap:8px;pointer-events:auto;padding-right:84px}
 #post,#ropes{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;pointer-events:auto;margin-inline:-12px;padding-inline:12px}#post:empty,#act:empty{display:none}
@@ -113,7 +113,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
       <span id="l1">Border</span></div>
   </div>
 </div>
-<div id="marks"><div class="mk" hidden></div><div class="mk" hidden></div><div class="mk" hidden></div></div>
+<div id="marks"><div class="mk" hidden></div><div class="mk" hidden></div><div class="mk" hidden></div><div class="mk" hidden></div></div>
 
 <style>
 .sheet{position:fixed;inset:auto 0 0;max-height:60%;overflow:auto;background:var(--sail);color:var(--ink);padding:18px 20px 0;border-radius:22px 22px 0 0}
@@ -142,7 +142,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .row button::before{content:"";position:absolute;inset:-6px}
 .row button::after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff}
 .row button[aria-pressed=true]{background:#0e7a58}.row button[aria-pressed=true]::after{left:28px}
-#mc{position:relative;overflow:hidden;width:100%;max-width:min(560px,40vh);aspect-ratio:1;border-radius:10px;margin-inline:auto}#mi,#ms{position:absolute;inset:0;width:100%;height:100%}
+#map:not([hidden]){height:92%;max-height:92%;padding:12px 12px 0;display:flex;flex-direction:column;gap:9px;overflow:hidden}#map>*{width:100%}#mc{position:relative;flex:1;min-height:0;border-radius:12px;overflow:hidden;background:#e4eaeb}#mi{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#mz{position:absolute;right:24px;bottom:26px;display:grid;gap:7px}#mz button{width:46px;height:46px;border-radius:50%;background:var(--ink);color:var(--sail);display:grid;place-items:center}#mz svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#mw{position:absolute;left:24px;right:90px;top:24px;margin:0;background:#b32c17;color:#fff;border-radius:12px;padding:8px 12px;font-size:15px}#mt{margin:7px 2px;height:66px;overflow:auto;font-size:15.5px;line-height:1.36}#mt b{font-weight:600}#mt i{display:block;font-style:normal;color:#37545c;margin-bottom:3px}#mt u{text-decoration:none;color:#b32c17;font-weight:600}#mb:empty{display:none}#mb{margin-bottom:2px}
+#map .stick{padding-top:7px}@media(max-height:520px){#map:not([hidden]){height:97%;max-height:97%;flex-direction:row;padding-bottom:12px}#ml{flex:0 0 min(330px,42%);display:flex;flex-direction:column}#mt{flex:1;height:auto}}
+#vis{position:fixed;inset:0;touch-action:none;cursor:grab;background:radial-gradient(circle at 50% 50%,transparent 0 min(47vw,44vh),rgba(3,10,13,.97) min(49.4vw,46.2vh))}#vis i{position:absolute;left:50%;top:calc(50% - 74px);height:148px;width:2px;margin-left:-1px;background:linear-gradient(#ffb648 0 40%,transparent 40% 60%,#ffb648 60%)}
+#vis canvas{position:absolute;left:0;width:100%;height:66px;top:calc(50% + min(24vw,22vh));pointer-events:none;-webkit-mask:linear-gradient(90deg,transparent 12%,#000 30% 70%,transparent 88%);mask:linear-gradient(90deg,transparent 12%,#000 30% 70%,transparent 88%)}#vn{position:absolute;left:0;right:0;top:calc(50% + min(24vw,22vh) - 58px);text-align:center;font:600 46px/1 var(--num);color:#ffd99a;text-shadow:0 1px 6px #000;font-variant-numeric:tabular-nums;pointer-events:none}
+#vis p{position:absolute;left:18px;right:18px;top:max(18px,env(safe-area-inset-top,0px));margin:0 auto;max-width:440px;font-size:17px;line-height:1.35;text-align:center;pointer-events:none}#vb{position:absolute;left:18px;right:18px;bottom:max(20px,env(safe-area-inset-bottom,0px));display:flex;gap:10px;max-width:440px;margin-inline:auto}#vb button{flex:1;min-height:58px;border-radius:29px;background:var(--plate);font:600 20px/1 var(--num)}#vsr{flex:2!important;background:#0e6b4e!important}
+.vise>*{visibility:hidden}@media(max-height:520px){#vis p{right:auto;left:20px;width:calc(50vw - 46vh);max-width:none;text-align:left}#vb{left:auto;right:20px;bottom:20px;width:calc(50vw - 50vh);min-width:130px;flex-direction:column}#vsr{flex:1!important}}
 #bpm,#bvr{display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:center;width:100%;text-align:left;min-height:56px;padding:8px 14px;margin-top:9px;border-radius:14px;background:#dfeaea}#bpm svg,#bvr svg{grid-row:1/3;width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}#bpm b,#bvr b{font:600 19px/1.1 var(--num)}#bpm span,#bvr span{font-size:14px;line-height:1.25;color:#37545c}
 #permis{max-height:90%;min-height:60%}#qz{max-height:74%}#permis h3{margin-top:22px;font-size:25px}#permis li.h{font-size:19px;color:#37545c;padding-top:14px}#qz .qf svg{width:auto;max-width:100%;height:19vh}#permis .go{display:block;width:100%;margin-top:10px}#permis .stick .go{margin:0}#permis .stick,#qz .stick{z-index:1}.sheet .pn{font-size:13px;color:#37545c;margin-top:18px}
 #permis i{display:block;height:6px;border-radius:3px;background:rgba(8,36,45,.16);overflow:hidden}#permis u{display:block;height:100%;background:#0e7a58}#permis i.f u{background:#d93720}
@@ -158,7 +165,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .vhf{display:grid;grid-template-columns:1.1fr 1fr;gap:10px;background:#20282c;border-radius:14px;padding:12px}.ve{background:#ffb648;color:#2b1b04;border-radius:8px;padding:6px 14px;display:grid;align-content:center}.ve b{font:700 58px/.95 var(--num);font-variant-numeric:tabular-nums}.ve span{font-size:14px;font-weight:600}.vb{display:grid;grid-template-columns:1fr 1fr;gap:8px}.vb button{min-height:50px;border-radius:10px;background:#46545b;color:#fff;font:600 21px/1 var(--num)}
 .vm{margin:8px 0;padding-left:22px;font-size:15px;line-height:1.35}.attend #msg,.attend #ctl,.attend #low,.attend #crank,.attend #nav,.attend #task{visibility:hidden}
 #vr .go{display:block;width:100%;margin-bottom:10px}#vr .stick .go{margin:0}.go.o{background:none;color:var(--ink);border:1.5px solid rgba(8,36,45,.4)}
-#vrx{position:fixed;left:50%;top:4px;margin-left:-22px;width:44px;height:44px;display:none;place-items:center;opacity:.55}#vrx svg{width:22px;height:22px;stroke:#fff;stroke-width:2.4;fill:none;stroke-linecap:round}.vr #vrx{display:grid}.vr #hud,.vr #marks,.vr .sheet{display:none!important}
+#vrx{position:fixed;left:50%;top:4px;margin-left:-22px;width:44px;height:44px;display:none;place-items:center;opacity:.55}#vrx svg{width:22px;height:22px;stroke:#fff;stroke-width:2.4;fill:none;stroke-linecap:round}.vr #vrx{display:grid}.vr #hud,.vr #marks,.vr #vis,.vr .sheet{display:none!important}
 #vrt{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:30px;background:var(--ink);font:600 28px/1.2 var(--num)}
 #mj{display:block;width:100%;text-align:left;min-height:44px;margin:-6px 0 4px;font-size:14.5px;line-height:1.25;color:#37545c}#mj b{color:var(--ink);font-weight:600}#mj.go{margin:0 0 10px;color:#fff;text-align:center;font-size:16.5px}
 #mj.v{background:#dfeaea;border-radius:14px;padding:10px 14px;margin:0 0 10px}#mj i{display:block;height:6px;border-radius:3px;background:rgba(8,36,45,.16);margin-top:7px;overflow:hidden}#mj u{display:block;height:100%;background:#0e7a58}
@@ -190,7 +197,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 <button id="vrx" aria-label="Quitter la VR"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="vrt" hidden>Tourne le téléphone à l’horizontale</div>
 <section id="voil" class="sheet" hidden><h2>Voilure</h2><div id="vl"></div><div class="stick"><button class="go close">Reprendre</button></div></section>
 <section id="set" class="sheet" hidden><h2>Météo et réglages</h2><div id="sl"></div><div class="stick"><button class="go close">Reprendre</button></div></section>
-<section id="map" class="sheet" hidden><h2>Carte marine</h2><div id="mc" role="img" aria-label="Carte du plan d'eau"><img id="mi" alt=""><svg id="ms" viewBox="0 0 680 680"></svg></div><p>Profondeurs en mètres. Le trait rouge montre ta route sur le fond pendant la prochaine minute.</p><div class="stick"><button class="go close">Fermer</button></div></section>
+<section id="map" class="sheet" hidden>
+  <div id="mc" role="application" aria-label="Carte du plan d’eau"><canvas id="mi"></canvas><p id="mw" hidden></p><div id="mz"><button data-z="1" aria-label="Agrandir"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button data-z="-1" aria-label="Réduire"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button data-z="0" aria-label="Recentrer"><svg viewBox="0 0 24 24"><path d="M12 4C16 9 16 14 15 19H9C8 14 8 9 12 4z"/></svg></button></div></div>
+  <div id="ml"><div id="mm" class="seg"><button data-m="lire" aria-pressed="true">Lire</button><button data-m="route" aria-pressed="false">Tracer ma route</button><button data-m="point" aria-pressed="false">Faire le point</button></div><p id="mt" role="status"></p><div id="mb" class="seg"></div>
+  <div class="stick"><button class="go b" id="mr">Relever un amer</button><button class="go close">Fermer</button></div></div>
+</section>
+<div id="vis" hidden><p id="vt" role="status"></p><i></i><b id="vn"></b><canvas id="vc"></canvas><div id="vb"><button id="vsr">Relever</button><button id="vsc">Fini</button></div></div>
 <div id="load">Mise à l'eau…</div>
 
 <script src="three.min.js"></script>

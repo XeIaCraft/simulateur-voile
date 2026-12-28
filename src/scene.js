@@ -8,7 +8,7 @@ const AMB = {
   brume: { n: 'Brume', az: 40, el: 34, sun: [.95, .97, 1], si: 1, hor: [.6, .645, .665], zen: [.55, .6, .63], deep: [.02, .05, .056], scat: [.05, .13, .13], cov: .3, cl: [[.58, .62, .64], [.68, .72, .74]], ws: 6, ex: .92, fog: .0105 },
   nuit: { n: 'Clair de lune', az: -106, el: 19, sun: [.6, .74, 1], si: .75, hor: [.045, .075, .12], zen: [.006, .013, .032], deep: [.001, .006, .012], scat: [.002, .014, .02], cov: .52, cl: [[.02, .028, .045], [.12, .15, .2]], ws: 10, ex: 1.25, fog: .0005 },
 };
-const O = { amb: 'dore', guide: true, wind: true, coach: true, tiller: true, sound: false, real: false, realU: false, mini: false, traffic: true, exa: false, cam: 0, boat: 'quillard' };
+const O = { amb: 'dore', guide: true, wind: true, coach: true, tiller: true, sound: false, real: false, realU: false, mini: false, traffic: true, gps: true, exa: false, cam: 0, boat: 'quillard' };
 const cv = $('c'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
 R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .15, 9000); scene.fog = new THREE.FogExp2(0xffffff, .0004);
@@ -95,7 +95,7 @@ const texGuide = (() => {
 })();
 // ----- eau -----
 const reflRT = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType }), reflM = new THREE.Matrix4();
-const wu = { ...U, uW: { value: uW }, uPh: { value: uPh }, uQ: { value: 1 }, uKn: { value: 12 }, uCam: { value: V3() }, uDeep: { value: V3() }, uScat: { value: V3() }, uT: { value: 0 }, uGx: { value: 0 }, uWd: { value: new THREE.Vector2(0, 1) }, uFog: { value: .0004 }, uNm: { value: texNormal }, uTr: { value: trailRT.texture }, uRf: { value: reflRT.texture }, uRfM: { value: reflM }, uGd: { value: texGuide }, uGA: { value: 0 }, uGS: { value: 26 }, uBoat: { value: V3() }, uInv: { value: new THREE.Matrix4() }, uSp: { value: 0 }, uDp: { value: texDepth }, uHB: { value: new THREE.Vector4() }, uHK: { value: new THREE.Vector4() }, uHA: { value: 0 }, uWL: { value: new THREE.Vector2(0, 1) } };
+const wu = { ...U, uW: { value: uW }, uPh: { value: uPh }, uQ: { value: 1 }, uKn: { value: 12 }, uCam: { value: V3() }, uDeep: { value: V3() }, uScat: { value: V3() }, uT: { value: 0 }, uGx: { value: 0 }, uWd: { value: new THREE.Vector2(0, 1) }, uFog: { value: .0004 }, uNm: { value: texNormal }, uTr: { value: trailRT.texture }, uRf: { value: reflRT.texture }, uZo: { value: 1 }, uRfM: { value: reflM }, uGd: { value: texGuide }, uGA: { value: 0 }, uGS: { value: 26 }, uBoat: { value: V3() }, uInv: { value: new THREE.Matrix4() }, uSp: { value: 0 }, uDp: { value: texDepth }, uHB: { value: new THREE.Vector4() }, uHK: { value: new THREE.Vector4() }, uHA: { value: 0 }, uWL: { value: new THREE.Vector2(0, 1) } };
 const SHEL = `uniform sampler2D uDp; float dep(vec2 p){ vec2 u=(p-vec2(${DM.x}.,${DM.z}.))/${DM.s}.; return u.x<0.||u.x>1.||u.y<0.||u.y>1.?1.:texture2D(uDp,u).r; }
  float shel(vec2 p){ float k=smoothstep(${PORT.x0 - 12}.,${PORT.x0 + 14}.,p.x)*smoothstep(${PORT.hz + 12}.,${PORT.hz - 4}.,abs(p.y)); return (1.-.9*k)*mix(.25,1.,smoothstep(0.,.3,dep(p))); }`;
 const waterM = new THREE.ShaderMaterial({ uniforms: wu,
@@ -104,7 +104,7 @@ const waterM = new THREE.ShaderMaterial({ uniforms: wu,
    for(int i=0;i<${NW};i++){ vec4 w=uW[i]; float l=6.2832/w.z,f=(1.-smoothstep(l*5.,l*11.,r))*vK,a=w.z*dot(w.xy,p)-uPh[i]; o.xz+=w.xy*cos(a)*w.w*uQ*f; o.y+=w.w*sin(a)*f; }
    vP=o; v0=p; gl_Position=projectionMatrix*viewMatrix*vec4(o,1.); }`,
   fragmentShader: `precision highp float;` + SKY + HB + SHEL + `
-  uniform vec4 uW[${NW}];uniform float uPh[${NW}];uniform float uQ,uT,uGx,uKn,uFog,uGA,uGS,uSp;uniform vec3 uCam,uDeep,uScat,uBoat;uniform vec2 uWd;uniform sampler2D uNm,uTr,uRf,uGd;uniform mat4 uRfM,uInv;
+  uniform vec4 uW[${NW}];uniform float uPh[${NW}];uniform float uQ,uT,uGx,uKn,uFog,uGA,uGS,uSp,uZo;uniform vec3 uCam,uDeep,uScat,uBoat;uniform vec2 uWd;uniform sampler2D uNm,uTr,uRf,uGd;uniform mat4 uRfM,uInv;
   varying vec3 vP;varying vec2 v0;varying float vK;
   float gust(vec2 q){ float a=dot(q,uWd)-uGx,b=dot(q,vec2(-uWd.y,uWd.x)); float n=sin(a*.031+1.9*sin(b*.023+.7))*sin(b*.037+1.4*sin(a*.019+2.1)),m=sin(a*.083+2.3*sin(b*.061))*sin(b*.097+1.7*sin(a*.047+1.)); return clamp(n*.8+m*.35,-1.,1.); }
   vec2 nm(vec2 p){ return texture2D(uNm,p).xy*2.-1.; }
@@ -124,7 +124,9 @@ const waterM = new THREE.ShaderMaterial({ uniforms: wu,
    vec3 Rf=reflect(-V,N); Rf.y=abs(Rf.y)+.015*smoothstep(40.,600.,dist); Rf=normalize(Rf);
    float F=.02+.98*pow(1.-nv,5.); F*=mix(1.,.62,smoothstep(20.,900.,dist)); F*=1.-.16*max(g,0.);
    vec3 rc=clouds(skyBase(Rf),Rf,0.);
-   vec4 rp=uRfM*vec4(vP.x,0.,vP.z,1.); vec2 ruv=rp.xy/rp.w+N.xz*vec2(.32,.5)*clamp(6./dist,.03,.6); if(rp.w>0.&&ruv.x>.0&&ruv.x<1.&&ruv.y>0.&&ruv.y<1.){ vec4 b=texture2D(uRf,ruv); rc=mix(rc,b.rgb/max(b.a,.01),clamp(b.a,0.,1.)); }
+   // Au loin, chaque rayon touche des centaines de vaguelettes : le reflet s'étale de haut en bas et pâlit avec le vent.
+   vec4 rp=uRfM*vec4(vP.x,0.,vP.z,1.); float loin=smoothstep(40.,420.,dist)*smoothstep(1.,10.,uKn)*(.3+.7*vK); vec2 gr=nm(q*vec2(.021,.075)+vec2(uT*.017,-uT*.03))+nm(q*vec2(.055,.19)-vec2(uT*.04,uT*.05))*.8;
+   vec2 ruv=rp.xy/rp.w+(N.xz*vec2(.32,.5)*clamp(6./dist,.03,.6)+gr.yx*vec2(.004,.03)*loin)*uZo; if(rp.w>0.&&ruv.x>.0&&ruv.x<1.&&ruv.y>0.&&ruv.y<1.){ vec4 b=texture2D(uRf,ruv); rc=mix(rc,b.rgb/max(b.a,.01),clamp(b.a,0.,1.)*(1.-.45*loin)); }
    vec3 sh=normalize(vec3(uSun.x,.0,uSun.z)); float th=max(dot(-V,sh),0.),up=clamp(hh*1.1+.35,0.,1.6);
    float dp=dep(vP.xz),shal=1.-smoothstep(.02,.5,dp+(texture2D(uNoise,vP.xz*.012).r-.5)*.09); vec3 dc=mix(uDeep,uScat*1.15+uDeep,shal*.75);
    vec3 body=dc+uScat*(.10+.42*up*pow(th,3.)*max(1.-N.y+.3,0.)*uSun.y*2.4+.28*up*nv*.6+.20*max(dot(N,uSun),0.));
