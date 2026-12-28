@@ -292,4 +292,8 @@ def coude(pts, r, n=6):
         u, w = (a - b).normalized(), (c - b).normalized(); t = math.tan((math.pi - u.angle(w)) / 2) * r; p, q = b + u * t, b + w * t; m = b + (u + w).normalized() * (r / math.sin(u.angle(w) / 2)); e0, e1 = p - m, q - m; an = e0.angle(e1)
         out += [m + (e0 * math.sin((1 - i / n) * an) + e1 * math.sin(i / n * an)) / math.sin(an) for i in range(n + 1)]
     return out + [pts[-1]]
-def tige(nom, pts, r, mat, K=12, coins=.06, n=6): C = [P(*p) for p in (coude(pts, coins, n) if len(pts) > 2 else pts)]; o = objet(nom, tube(nom, C, r, K, .1), mat, True, 50); b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5); b.to_mesh(o.data); b.free(); return tourner(o, lambda q: q.normal.dot(q.calc_center_median() - min(C, key=lambda p: (p - q.calc_center_median()).length)))
+def bouts(C, d=.035):                                                             # une section près de chaque bout : l'ombre du raccord ne s'étale pas sur tout le tube
+    if (C[1] - C[0]).length > 3 * d: C = [C[0], C[0] + (C[1] - C[0]).normalized() * d] + C[1:]
+    if (C[-1] - C[-2]).length > 3 * d: C = C[:-1] + [C[-1] + (C[-2] - C[-1]).normalized() * d, C[-1]]
+    return C
+def tige(nom, pts, r, mat, K=12, coins=.06, n=6): C = bouts([Vector(P(*p)) for p in (coude(pts, coins, n) if len(pts) > 2 else pts)]); o = objet(nom, tube(nom, C, r, K, .1), mat, True, 50); b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5); b.to_mesh(o.data); b.free(); return tourner(o, lambda q: q.normal.dot(q.calc_center_median() - min(C, key=lambda p: (p - q.calc_center_median()).length)))

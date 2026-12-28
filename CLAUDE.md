@@ -23,8 +23,9 @@ python3 blender/winch_jeu.py 1024 && node scripts/ressources.mjs winch   # modè
 python3 blender/textures.py; python3 blender/cockpit.py /tmp/ck.jpg   # teck et antidérapant (à faire en premier), puis le cockpit du croiseur ; avec un nom d'image, quatre rendus en plus
 python3 blender/barre.py /tmp/ba.jpg   # console, arceau, table, roue, manette
 python3 blender/rouf.py /tmp/ro.jpg   # rouf, hublots, panneaux, bloqueurs, poulies, rail d'écoute, arceau des écrans, capote
-python3 blender/loin.py   # version légère de tout cela pour les vues de loin : à refaire après chaque changement du cockpit, de la barre ou du rouf
-node scripts/ressources.mjs cockpit   # puis barre, rouf, loin, teck, antiderapant, cuir, toile
+python3 blender/pont.py /tmp/po.jpg   # filières, balcons, taquets, guindeau, ancre, enrouleur, échelle, bouée
+python3 blender/loin.py   # version légère de tout cela pour les vues de loin : à refaire après chaque changement du cockpit, de la barre, du rouf ou du pont
+node scripts/ressources.mjs cockpit   # puis barre, rouf, pont, loin, teck, antiderapant, cuir, toile
 ```
 
 Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible dans la session : c'est GitHub Actions (`.github/workflows/application.yml`) qui fabrique l'APK. Suis la construction avec `gh api repos/XeIaCraft/simulateur-voile/actions/runs` (les commandes `gh pr` et GraphQL sont bloquées, utilise l'API REST).
@@ -84,9 +85,10 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 
 ## Budget pour téléphone
 
-Mesuré avec le nouveau rouf, image entière (vue, ombres et reflets) : 168 appels de dessin et 364 000 triangles à la barre, 152 et 353 000 au winch, 142 et 365 000 au port. Au départ du projet : 182 et 214 000 à la barre, 250 et 414 000 au port. L'équipage se dessine en un seul appel (`lotCrew`), tous les bouts du piano aussi (`cordages`), et les bateaux amarrés ont un reflet simplifié. Au-delà de 11 m, le cockpit, la barre et le rouf deviennent une seule pièce de 7 000 triangles (`majPres`, `blender/loin.py`).
+Mesuré avec le nouveau pont, image entière (vue, ombres et reflets) : 162 appels de dessin et 383 000 triangles à la barre, 143 et 372 000 au winch, 130 et 366 000 au port. Il reste donc très peu de triangles : une nouvelle pièce doit en libérer ailleurs. Au départ du projet : 182 et 214 000 à la barre, 250 et 414 000 au port. L'équipage se dessine en un seul appel (`lotCrew`), tous les bouts du piano aussi (`cordages`), et les bateaux amarrés ont un reflet simplifié. Au-delà de 11 m, le cockpit, la barre, le rouf et le pont deviennent une seule pièce de 9 300 triangles, et les câbles des filières redeviennent des traits du jeu (`majPres`, `blender/loin.py`).
 
 - Les formes de `blender/cockpit.py` et de `deckProf` dans `src/scene.js` (hiloire : `cote`, `haut`) doivent rester les mêmes : winchs, écoutes et taquets se posent d'après `src/scene.js`.
+- Un long tube n'a de sommets qu'à ses bouts : l'ombre cuite au pied s'étale sur toute sa longueur. `bouts` dans `outils.py` ajoute une section près de chaque bout.
 - Les formules de coque partagées par les scripts Blender sont dans `blender/coque.py`. Les mesures dont le jeu a besoin (place des bloqueurs, des écrans, du rail) voyagent dans le modèle, en propriétés lues par `userData` : ne pas les recopier dans `src/`.
 - L'ombre cuite d'une petite pièce s'étale sur les grandes faces qu'elle touche et les salit. Cuire l'ombre du support sans ses pièces.
 - Une paroi vue par la tranche juste derrière une autre perce en pointillés. La reculer ou l'évaser.
