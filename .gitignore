@@ -8,3 +8,4 @@ maj.json
 *.log
 .DS_Store
 blender/sorties/
+__pycache__/

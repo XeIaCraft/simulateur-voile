@@ -1,5 +1,9 @@
 # Plan
 
+**L'idée, dans les mots de la personne** : l'équivalent de Microsoft Flight Simulator, mais pour la voile, et sur mobile. À côté des leçons, on est un personnage au port : on s'y promène, on prépare son bateau, et on part en mer depuis le ponton.
+
+L'ordre ci-dessous peut changer : la chaîne « modèle Blender, textures, jeu » du cockpit sert ensuite à tout le reste.
+
 Chaque étape se termine par une version installable et des images comparées à `images/objectif-qualite.jpg`.
 
 ## Déjà fait
@@ -10,10 +14,11 @@ Chaque étape se termine par une version installable et des images comparées à
 - Postes à bord : barre, winchs, piano, étrave (complets sur les trois grands bateaux)
 - VR sur téléphone, testée seulement avec des capteurs simulés
 - Fabrication automatique de l'APK
+- Mises à jour automatiques à l'ouverture de l'application, avec retour en arrière si une version ne démarre pas
 
 ## 1. Le cockpit du croiseur à la qualité du winch
 
-- Passer `src/` en modules et à une version récente de Three.js, pour charger des modèles glTF. Les tests doivent rester verts.
+- Three.js récent et chargement de modèles glTF (fait). Les tests doivent rester verts.
 - Scripts Blender dans `blender/` : winchs, hiloires, bancs et plancher en teck, roue et console, compas, piano et bloqueurs, descente, filières, rouf.
 - Dépliage, puis textures : couleur, relief, rugosité et métal, occlusion ambiante. Pas de soleil enregistré.
 - Export `.glb` compressé dans `ressources/`, chargement dans le jeu. Les pièces mobiles restent séparées : tambours, manivelles, roue, manette, bloqueurs, chariots.
@@ -37,22 +42,35 @@ Terminé quand : les vues barre, winch et piano ne laissent plus voir de forme b
 - Équipier crédible, ou absent si le résultat n'est pas bon
 - Intérieur : descente, carré, table à cartes, cuisine
 
-## 5. Les autres bateaux
+## 5. Les bateaux
 
 - Même qualité pour le quillard, le ketch, la goélette et le dériveur
 - Postes manquants : artimon, misaine, piano du quillard, tous les postes du dériveur
+- **Catamaran habitable** : deux coques, presque pas de gîte, dérives ou ailerons, poste de barre surélevé, deux moteurs, vire mal et doit être relancé
+- **IMOCA** (60 pieds, course au large en solitaire) : quille pivotante, foils, ballasts, cockpit couvert, plusieurs voiles d'avant sur enrouleur, matossage
+- **Trimaran de course** : flotteurs, foils, mât basculant, coque centrale qui vole, risque de chavirer
+- La physique ne connaît aujourd'hui que des monocoques sans foils : elle doit d'abord apprendre la stabilité à plusieurs coques, la portance des foils, la quille pivotante et les ballasts. Comparer à des polaires publiées.
 
-## 6. Comportement
+## 6. Le port à pied
+
+- Un personnage à la première personne : marcher sur les quais, les pontons et les passerelles, monter à bord et en descendre
+- Choisir son bateau au ponton, à la place d'un menu
+- Préparer le bateau : consulter la météo et la carte, ouvrir les vannes, vérifier moteur et batteries, ôter les housses, gréer et passer les écoutes, régler les défenses, puis larguer les amarres dans le bon ordre selon le vent
+- Au retour : accoster, amarrer, ranger
+- Les leçons restent accessibles directement
+
+## 7. Comportement
 
 - Comparer les vitesses et la gîte à des polaires publiées pour des bateaux proches, et citer les sources
 - Vagues qui freinent et font enfourner, départ au lof, écoutes qui filent, vrilles et creux réglables
 
-## 7. VR
+## 8. Manette, VR et gants
 
+- **Manette Bluetooth**, avec et sans casque : barre au joystick, gâchettes pour border et choquer, rotation du stick droit pour la manivelle, croix pour changer de poste. C'est la réponse au manque de commandes en VR.
 - Réglage de l'écart des lentilles et du recentrage, essais sur le téléphone
-- Manette Bluetooth
+- **Gants faits maison à base d'ESP32**, après la manette : flexion des doigts, position du poignet (centrale inertielle), vibration. Se présenter au téléphone comme une manette Bluetooth (BLE HID) pour marcher avec le même code, puis un mode plus riche en Bluetooth LE pour la main complète. Prévoir le code de l'ESP32 et la liste des pièces dans le dépôt.
 - Plus tard, version pour casque Quest, avec les mains sur la roue et la manivelle
 
-## 8. Sons
+## 9. Sons
 
 - Winch, écoute qui file, voile qui claque, eau sur la coque, moteur, gréement dans le vent

@@ -8,6 +8,7 @@ const { nav, page, erreurs } = await ouvrir({ dpr: image ? 2 : 1, avant: () => {
 } });
 let rates = 0; const pause = ms => new Promise(r => setTimeout(r, ms)), lit = async t => { await page.waitForFunction(t => document.getElementById('mj').textContent.includes(t), t, { timeout: 5000 }).catch(() => {}); return mj(); }, regle = o => page.evaluate(o => Object.assign(window.__e, o), o), actes = () => page.evaluate(() => window.__a.splice(0)), mj = () => page.evaluate(() => document.getElementById('mj').textContent);
 const veut = (nom, ok, vu = '') => { if (!ok) rates++; console.log(`  ${ok ? 'OK   ' : 'ÉCHEC'} ${nom}${ok ? '' : ' : ' + JSON.stringify(vu)}`); }, photo = async n => { if (image) { await page.evaluate(() => { voile.frame(1 / 30); voile.draw(); }); await page.screenshot({ path: `captures/maj-${n}.jpg`, type: 'jpeg', quality: 88 }); } };
+if (!image) await page.evaluate(() => { window.voile.R.setPixelRatio(.1); }); page.setDefaultTimeout(30000);   // image minuscule : seul l'écran compte
 console.log('\nÉcran de mise à jour');
 await pause(300); veut('pas déclaré prêt tant que rien ne s’affiche', !(await actes()).includes('pret'));
 await page.evaluate(() => { for (let i = 0; i < 25; i++) voile.draw(); }); await pause(400); veut('déclaré prêt après 20 images', (await actes()).includes('pret'));

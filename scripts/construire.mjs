@@ -1,21 +1,23 @@
 // Assemble src/ en une page unique.
 //   www/index.html           application Android : bibliothèque et polices embarquées, aucun réseau
 //   www/version.json         numéro, nouveautés et empreinte de chaque fichier, pour les mises à jour
-//   dist/artefact.html       version à coller dans un artefact Claude : bibliothèque et polices en ligne
+//   dist/artefact.html       version à coller dans un artefact Claude : tout dans un seul fichier, polices en ligne
 import { readFileSync as lire, writeFileSync as ecrire, mkdirSync, copyFileSync, readdirSync, existsSync, cpSync, rmSync } from 'node:fs';
-import { createHash } from 'node:crypto'; import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+import { buildSync } from 'esbuild'; import { createHash } from 'node:crypto'; import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const ORDRE = ['scene', 'world', 'deck', 'vr', 'maj', 'game'];                 // l'ordre compte : portée commune, game.js démarre le jeu
 const src = f => lire(new URL(`../src/${f}`, import.meta.url), 'utf8'), racine = p => new URL(`../${p}`, import.meta.url);
-const page = src('page.html'), code = `<script>\n${src('phys.js')}</script>\n<script>\n{\n${ORDRE.map(f => src(f + '.js')).join('')}}\n</script>\n</body>\n</html>\n`;
-const LIB = '<script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>', POL = /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]+>/;
+const page = src('page.html'), code = `<script>\n${src('phys.js')}</script>\n<script>\n(async () => {\n${ORDRE.map(f => src(f + '.js')).join('')}})();\n</script>\n</body>\n</html>\n`;
+const LIB = '<script src="three.min.js"></script>', POL = /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]+>/;
 if (!page.includes(LIB) || !POL.test(page)) throw new Error('page.html : balise three.js ou polices introuvable, le script de construction doit être adapté');
 rmSync(racine('www'), { recursive: true, force: true }); for (const d of ['www/polices', 'dist']) mkdirSync(racine(d), { recursive: true });
-ecrire(racine('dist/artefact.html'), page + code);
+const lib = buildSync({ entryPoints: [fileURLToPath(new URL('bibliotheque.js', import.meta.url))], bundle: true, minify: true, format: 'iife', target: 'chrome100', define: { 'import.meta.url': 'document.baseURI' }, legalComments: 'none', write: false }).outputFiles[0].text; ecrire(racine('www/three.min.js'), lib);
 let css = ''; for (const [fam, nom, poids] of [['barlow', 'Barlow', [500, 600]], ['barlow-condensed', 'Barlow Condensed', [500, 600, 700]]]) for (const p of poids) { const f = `${fam}-latin-${p}-normal.woff2`; copyFileSync(racine(`node_modules/@fontsource/${fam}/files/${f}`), racine(`www/polices/${f}`)); css += `@font-face{font-family:"${nom}";font-weight:${p};font-display:swap;src:url(polices/${f}) format("woff2")}\n`; }
-copyFileSync(racine('lib/three-0.160.1.min.js'), racine('www/three.min.js')); if (existsSync(racine('ressources'))) cpSync(racine('ressources'), racine('www/ressources'), { recursive: true });
+if (existsSync(racine('ressources'))) cpSync(racine('ressources'), racine('www/ressources'), { recursive: true });
 // Une erreur avant le premier affichage est signalée tout de suite à Android, qui remet la version précédente.
-const garde = `<script>addEventListener('error', e => { if (window.__prêt || window.__planté) return; window.__planté = true; window.Capacitor?.Plugins?.Maj?.echec({ message: String(e.message) }); });</script>\n`;
+const garde = `<script>for (const n of ['error', 'unhandledrejection']) addEventListener(n, e => { if (window.__prêt || window.__planté) return; window.__planté = true; window.Capacitor?.Plugins?.Maj?.echec({ message: String(e.message || e.reason) }); });</script>\n`;
 const app = page.replace('user-scalable=no"', 'user-scalable=no,viewport-fit=cover"').replace(LIB, garde + '<script src="three.min.js"></script>').replace(POL, `<style>\n${css}</style>`) + code; ecrire(racine('www/index.html'), app);
+const seul = {}; if (existsSync(racine('www/ressources'))) for (const f of readdirSync(racine('www/ressources'))) seul['ressources/' + f] = lire(racine('www/ressources/' + f)).toString('base64');
+ecrire(racine('dist/artefact.html'), page.replace(LIB, () => `<script>${lib.replace(/<\/script/g, '<\\/script')}</script>\n<script>window.__ressources = ${JSON.stringify(seul)}</script>`) + code);
 
 // ----- fiche de version -----
 const sha = d => createHash('sha256').update(d).digest('hex'), git = (...a) => execFileSync('git', a, { cwd: fileURLToPath(racine('.')), encoding: 'utf8' }).trim();

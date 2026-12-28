@@ -10,7 +10,9 @@
     "captures": "npm run build && node tests/captures.mjs",
     "android": "npm run build && npx cap sync android"
   },
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
     "@capacitor/android": "8.7.2",
     "@capacitor/core": "8.7.2",
@@ -20,6 +22,8 @@
     "@capacitor/cli": "8.7.2",
     "@fontsource/barlow": "6.0.1",
     "@fontsource/barlow-condensed": "6.0.1",
-    "playwright-core": "^1.50.0"
+    "esbuild": "0.28.2",
+    "playwright-core": "^1.50.0",
+    "three": "0.188.0"
   }
 }

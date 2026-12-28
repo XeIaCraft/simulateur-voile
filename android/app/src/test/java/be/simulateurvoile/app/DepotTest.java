@@ -2,9 +2,8 @@ package be.simulateurvoile.app;
 
 import static org.junit.Assert.*;
 
-import com.sun.net.httpserver.HttpServer;
 import java.io.*;
-import java.net.InetSocketAddress;
+import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.MessageDigest;
@@ -17,27 +16,33 @@ import org.junit.rules.TemporaryFolder;
 public class DepotTest {
 
     @Rule public TemporaryFolder tmp = new TemporaryFolder();
-    final Map<String, byte[]> site = new HashMap<>();
-    final List<String> demandes = new ArrayList<>();
-    HttpServer serveur;
+    final Map<String, byte[]> site = Collections.synchronizedMap(new HashMap<>());
+    final List<String> demandes = Collections.synchronizedList(new ArrayList<>());
+    ServerSocket serveur;
     String url;
     Map<String, String> livre = jeu("index.html", "jeu 10", "three.js", "bibliothèque", "ressources/winch.glb", "winch");
 
     @Before public void ouvrir() throws Exception {
-        serveur = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        serveur.createContext("/", x -> {
-            String p = x.getRequestURI().getPath();
-            demandes.add(p);
-            byte[] b = site.get(p);
-            x.sendResponseHeaders(b == null ? 404 : 200, b == null ? -1 : b.length);
-            if (b != null) x.getResponseBody().write(b);
-            x.close();
-        });
-        serveur.start();
-        url = "http://127.0.0.1:" + serveur.getAddress().getPort() + "/";
+        serveur = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
+        new Thread(() -> {
+            while (!serveur.isClosed()) {
+                try (Socket c = serveur.accept()) {
+                    BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
+                    String p = r.readLine().split(" ")[1];
+                    while (!r.readLine().isEmpty()) { /* en-têtes */ }
+                    demandes.add(p);
+                    byte[] b = site.get(p);
+                    OutputStream o = c.getOutputStream();
+                    o.write(((b == null ? "HTTP/1.1 404 Absent" : "HTTP/1.1 200 OK") + "\r\nContent-Length: " + (b == null ? 0 : b.length) + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+                    if (b != null) o.write(b);
+                    o.flush();
+                } catch (IOException e) { /* fermé */ }
+            }
+        }).start();
+        url = "http://127.0.0.1:" + serveur.getLocalPort() + "/";
     }
 
-    @After public void fermer() { serveur.stop(0); }
+    @After public void fermer() throws Exception { serveur.close(); }
 
     static Map<String, String> jeu(String... s) {
         Map<String, String> m = new LinkedHashMap<>();
@@ -218,7 +223,7 @@ public class DepotTest {
     @Test public void sansReseau() throws Exception {
         Depot d = depot(10, "stable", "n1");
         d.demarrer();
-        serveur.stop(0);
+        serveur.close();
         try { d.chercher(); fail(); } catch (IOException e) { /* le jeu continue avec sa version */ }
         assertNull(d.dossierActuel());
     }
