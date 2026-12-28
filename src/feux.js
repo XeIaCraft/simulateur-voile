@@ -17,7 +17,7 @@ function majFeux(t) {
   for (const f of floats) if (f.m.visible && MK[f.type]) pt(f.m.position.x, f.m.position.y + HF[f.type], f.m.position.z, allume(MK[f.type], t + f.i * .7), 1);
   pt(ISL.x, PHARE_Y, ISL.z, allume('phare', t), 2.6); pt(571, 8.9, -19, allume('bab', t + 1), 1.3); pt(571, 8.9, 19, allume('tri', t + 1), 1.3);
   const nav = (a, y) => { const ang = wrap(Math.atan2(cam.position.x - a.x, -(cam.position.z - a.z)) - a.psi) / RAD, sn = Math.sin(a.psi), cs = Math.cos(a.psi); for (const [c, x, h, z] of feuxDe(a, ang)) pt(a.x + x * cs - z * sn, y + h, a.z + x * sn + z * cs, c, a.big ? 1.3 : 1); };
-  for (const a of AIS) nav(a, a.y || 0); if (O.cam !== 1) nav({ x: S.x, z: S.z, psi: S.psi, L: B.L, b: B.b, motor: S.on }, pose.y);
+  for (const a of AIS) nav(a, a.y || 0); if (O.cam !== 1 && (!BD.on || BD.dj.feux && sousV())) nav({ x: S.x, z: S.z, psi: S.psi, L: B.L, b: B.b, motor: S.on }, pose.y);
   fG.setDrawRange(0, n); for (const k of ['position', 'color', 's']) fG.attributes[k].needsUpdate = true;
 }
 

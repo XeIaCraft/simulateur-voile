@@ -163,7 +163,7 @@ function step(dt) {
   const qa = .5 * 1.225 * S.aws * S.aws; Fx += -qa * B.wind * Math.cos(S.awa); const Fw = -qa * B.wind * 1.7 * Math.sin(S.awa); Fs += Fw; N += Fw * B.L * .055;           // fardage : l'étrave tombe sous le vent
   // moteur
   S.gas += clamp((S.on ? S.gasT : 0) - S.gas, -dt * .9, dt * .9); const pousse = (g, m) => m * g * (g < 0 ? .62 : 1) * Math.max(.12, 1 - Math.sign(g) * S.u / (B.vh / KN * 1.35)); let T;
-  if (B.twin) { S.gd += clamp((S.on ? S.gdT : 0) - S.gd, -dt * .9, dt * .9); const tb = pousse(clamp(S.gas + S.gd, -1, 1), B.motor / 2), tt = pousse(clamp(S.gas - S.gd, -1, 1), B.motor / 2); T = tb + tt; Fx += T; N += (tb - tt) * B.multi.x; }        // deux moteurs écartés : l'un en avant, l'autre en arrière, le bateau pivote sur place
+  if (B.twin) { S.gd += clamp((S.on ? S.gdT : 0) - S.gd, -dt * .9, dt * .9); const tb = pousse(clamp(S.gas + S.gd, -1, 1), B.motor / 2) * (S.mk ? S.mk[0] : 1), tt = pousse(clamp(S.gas - S.gd, -1, 1), B.motor / 2) * (S.mk ? S.mk[1] : 1); T = tb + tt; Fx += T; N += (tb - tt) * B.multi.x; }        // deux moteurs écartés : l'un en avant, l'autre en arrière, le bateau pivote sur place
   else { T = pousse(S.gas, B.motor); Fx += T; if (S.gas < 0) { N += -T * B.L * .035; Fs += T * .1; } }          // marche arrière : le pas d'hélice chasse l'arrière à bâbord
   // quille pivotante, ballasts, foil
   let Df = 0; const mt = B.m + (B.bal ? Math.abs(S.bl) * B.bal.m : 0); if (B.quille) S.q += clamp(S.qT - S.q, -dt * 2 / B.quille.t, dt * 2 / B.quille.t); if (B.bal) S.bl += clamp(S.blT - S.bl, -dt / B.bal.t, dt / B.bal.t);
@@ -236,7 +236,7 @@ function traffic(dt) {
 }
 // ===== Port : quais, pontons, digues =====
 const MOLES = [[641.5, -63, 70.5, 5], [571, -39.5, 5, 23.5], [571, 39.5, 5, 23.5], [641.5, 63, 70.5, 5]], PONT = [[671.5, -24, 39.5, 1.2], [675.5, 14, 35.5, 1.3], [675.5, 46, 35.5, 1.2]], MOOR = [], VIS = { z: 14, hz: 1.3, x0: 640, x1: 711 };
-for (const [x, z, a, b] of MOLES) addOb(x, z, a, b, 0, 'digue'); addOb(740, 0, 28, 64); for (const [x, z, a, b] of PONT) addOb(x, z, a, b, 0, 'ponton');
+for (const [x, z, a, b] of MOLES) addOb(x, z, a, b, 0, 'digue'); addOb(740, 0, 28, 64); const PGAZ = [610, 51.8, 13, 1.2]; addOb(...PGAZ, 0, 'ponton'); for (const [x, z, a, b] of PONT) addOb(x, z, a, b, 0, 'ponton');
 { let n = 0; for (const [zc, sides] of [[-24, [-1, 1]], [46, [-1, 1]]]) for (const s of sides) for (let x = zc < 0 ? 637 : 645; x < 706; x += 4.7) { n++; if (hsh(n, 3) < .16) continue; const L = 8.4 + hsh(n, 7) * 2.2, k = L / 10.4; const m = { x, z: zc + s * (1.6 + L / 2), a: s > 0 ? 0 : Math.PI, k, c: n % 5 }; if (hsh(n, 5) < .3) m.a += Math.PI; MOOR.push(m); addOb(m.x, m.z, 1.5 * k, L * .47, 0, 'bateau'); } }
 const COFF = [[470, -140], [505, -105], [510, -170], [545, -140], [430, -185]];   // le premier est libre
 const MARKS = [['bab', 505, -24], ['tri', 505, 24], ['bab', 425, -30], ['tri', 425, 30], ['cardN', SHO.x, SHO.z - 74], ['cardW', SHO.x - 100, SHO.z]]; for (const m of MARKS) addOb(m[1], m[2], .8, .8, 0, 'bouée');

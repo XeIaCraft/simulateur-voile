@@ -98,7 +98,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     <div id="task"><div><strong id="tt"></strong><span id="tg"></span></div><button id="bdemo">Montre-moi</button><button id="bredo" aria-label="Recommencer la leçon"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 1 2.2 5.1M5 5v5h5"/></svg></button><div id="bar"><i></i></div></div>
   </div>
   <div></div>
-  <div id="low"><div id="post"></div><div id="act"></div></div>
+  <div id="low"><div id="fiche" hidden></div><div id="post"></div><div id="act"></div></div>
   <div id="crank" hidden>
     <div id="ropes"></div>
     <div id="rope"><b id="rn"></b><span id="rl"></span><div id="rt"><u id="rz"></u><i id="rf"></i></div><p id="rs"></p></div>
@@ -118,6 +118,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
       <span id="l1">Border</span></div>
   </div>
 </div>
+<div id="pts" aria-hidden="true"></div>
+<div id="pan" hidden><div id="pw"><div class="ph"><b id="pt"></b><button id="px" class="go b">Refermer</button></div><div id="pf"><canvas id="pc"></canvas><div id="pz"></div></div><p id="pd" role="status"></p><div id="pa"></div></div></div>
 <div id="marks"><div class="mk" hidden></div><div class="mk" hidden></div><div class="mk" hidden></div><div class="mk" hidden></div></div>
 
 <style>
@@ -175,6 +177,16 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #mj{display:block;width:100%;text-align:left;min-height:44px;margin:-6px 0 4px;font-size:14.5px;line-height:1.25;color:#37545c}#mj b{color:var(--ink);font-weight:600}#mj.go{margin:0 0 10px;color:#fff;text-align:center;font-size:16.5px}
 #mj.v{background:#dfeaea;border-radius:14px;padding:10px 14px;margin:0 0 10px}#mj i{display:block;height:6px;border-radius:3px;background:rgba(8,36,45,.16);margin-top:7px;overflow:hidden}#mj u{display:block;height:100%;background:#0e7a58}
 #load{position:fixed;inset:0;display:grid;place-content:center;font:600 26px var(--num);background:var(--ink)}
+#fiche{background:var(--plate);border-radius:15px;padding:10px 13px 11px;text-shadow:none;pointer-events:auto;max-width:460px;width:100%;margin-inline:auto}#fiche b{font:600 21px/1.05 var(--num)}#fiche p{margin:3px 0 0;font-size:15.5px;line-height:1.3;color:#d6e2e1}
+.ft{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.ft:empty{display:none}.ft button,#pa>button,.enc button{min-height:46px;padding:7px 15px;border-radius:23px;background:var(--sail);color:var(--ink);font-weight:600;font-size:15px;line-height:1.15;text-align:left}
+.enc{display:grid;grid-template-columns:1fr auto;gap:5px 12px;align-items:center;margin-top:8px;font-size:15px;width:100%}.enc i{display:block;height:8px;border-radius:4px;background:rgba(247,244,234,.2);overflow:hidden;grid-column:1}.enc u{display:block;height:100%;width:0;background:var(--sail)}.enc button{grid-column:2;grid-row:1/3}
+.reel #top{visibility:hidden;height:0;overflow:hidden}.reel #bvoil,.reel #bmap,.reel #bset,.reel #dial,.reel #rt,.reel #task{display:none!important}.reel #act{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-12px;padding-inline:12px;order:-1}.reel #act button{flex:none;min-height:44px;padding:0 14px;border-radius:12px;background:rgba(247,244,234,.17);color:var(--sail);font-size:15px}.reel #act button[aria-pressed=true]{background:var(--sail);color:var(--ink)}.reel #fiche{order:-2}
+.reel #low{order:9}.reel #ctl #sh{height:190px}.reel #post .qui{background:#7a4b12}.reel.bord #mid{grid-template-columns:minmax(0,1fr)}.reel #rope{grid-template-columns:1fr auto}.reel #rl{font-size:18px;color:#ffe0a3}.reel #coach{border-radius:15px}.reel.pan>*{visibility:hidden}
+#pts{position:fixed;inset:0;pointer-events:none;overflow:hidden}#pts i{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.92);box-shadow:0 0 0 1.5px rgba(8,36,45,.55),inset 0 0 0 1.5px rgba(8,36,45,.4);transition:opacity .2s}#pts i::after{content:"";position:absolute;inset:8px;border-radius:50%;background:#fff}#pts i.on{border-color:#ffd36a}#pts i.on::after{background:#ffd36a}
+#pan:not([hidden]){position:fixed;inset:0;display:grid;place-items:center;background:rgba(4,12,16,.82);padding:max(10px,env(safe-area-inset-top,0px)) 10px max(10px,env(safe-area-inset-bottom,0px));overflow:auto}#pw{width:min(100%,460px,calc((100vh - 190px)*var(--r)));min-width:min(100%,300px)}.ph{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}#pt{font:600 23px/1.05 var(--num)}#px{flex:none;min-height:44px;padding:0 18px;border-radius:22px;background:rgba(247,244,234,.18)}
+#pf{position:relative;border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.6)}#pc{display:block;width:100%;height:auto}#pz button{position:absolute;touch-action:none;border-radius:10px}#pz button:active{background:rgba(255,255,255,.08)}#pd{white-space:pre-line;font-size:16px;line-height:1.35;margin:10px 2px 0;min-height:22px}#pa{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.sheet .hl{margin-top:20px}.gd button{flex-basis:140px;min-height:50px}.lien{min-height:44px;font-weight:600;text-decoration:underline;color:#37545c;font-size:15px}
+@media(max-height:520px){.reel #low{max-width:56vw}#pan:not([hidden]){place-items:start center}#pw{width:min(100%,460px)}}
 </style>
 <section id="home" class="sheet" hidden>
   <div id="ht"><h1>Prends la barre</h1><claude-share></claude-share></div>
@@ -184,8 +196,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   <button id="bpm"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM6 15h6M6 9h3v3H6z"/><path d="M13 12l2.4 2.4L19 9.5" stroke-linecap="round"/></svg><b>Permis bateau</b><span>Questions, examen blanc et cas concrets en mer</span></button>
   <button id="bvr"><svg viewBox="0 0 24 24"><path d="M3 7h18v10h-5.5l-2-3h-3l-2 3H3z"/><circle cx="7.5" cy="11.5" r="1.6"/><circle cx="16.5" cy="11.5" r="1.6"/></svg><b>VR sur téléphone</b><span>Avec un casque en carton, ou en bougeant le téléphone</span></button>
   <ul id="list"></ul>
-  <div class="stick"><button class="go" id="bfree">Naviguer au large</button><button class="go b" id="bport">Partir du port</button></div>
+  <h3 class="hl">Navigation guidée</h3><div class="seg gd"><button id="bfree">Directement au large</button><button id="bport">Au moteur, depuis le port</button></div>
+  <div class="stick"><button class="go" id="bsim">Embarquer</button></div>
 </section>
+<section id="brief" class="sheet" hidden><h2>Conditions réelles</h2><div id="br"></div><div class="stick"><button class="go b" id="brb">Retour</button><button class="go" id="brgo">Monter à bord</button></div></section>
 <section id="permis" class="sheet" hidden></section>
 <section id="qz" class="sheet" hidden></section>
 <section id="maj" class="sheet" hidden><h2>Version du jeu</h2><div id="mjl"></div><div class="stick"><button class="go o" id="mjr">Vérifier maintenant</button><button class="go b" id="mjb">Retour</button></div></section>

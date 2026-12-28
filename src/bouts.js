@@ -33,7 +33,7 @@ function bouts(dt) {
     const e = BT[k], r = ROPES[k], m = tenue(r); if (r.side && r.side !== leeW()) { e.vit = 0; continue; }
     if (e.f || (m === 'bloqueur' && surWinch(k)) || (e.t -= dt) > 0) { e.vit = 0; continue; }      // tenu : mâchoires, tambour, ou main sur le bout
     const v = r.get(), veut = v > 0 ? file(r) : 0; e.vit += (veut - e.vit) * Math.min(1, dt * 5); if (v <= 0 || e.vit < .002) { e.vit = 0; continue; }
-    if (e.vit > .05 && ST.rope?.k !== k && G.msgT <= 0) say(`${r.n} : plus rien ne retient ce bout, il file ! Reprends-le vite.`, '', 2.5);
+    if (e.vit > .05 && ST.rope?.k !== k && G.msgT <= 0) say(BD.on ? `${r.n} : le bout file tout seul.` : `${r.n} : plus rien ne retient ce bout, il file ! Reprends-le vite.`, '', 2.5);
     r.set(Math.max(0, v - e.vit * dt)); const w = K.deck.win?.[ST.rope?.k === k ? ST.w : r.w]; if (w) w.a += e.vit * dt * 14; if ((clT -= dt) < 0) { clT = .05; if (e.vit > .08) { bruit(90 + e.vit * 160, .05); if (ST.id) navigator.vibrate?.(4); } }
   }
   // dériveur et quillard : l'écoute est dans la main, ou coincée au taquet
