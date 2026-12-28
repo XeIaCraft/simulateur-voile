@@ -6,7 +6,7 @@ const { nav, page, erreurs } = await ouvrir({ dpr: image ? 2 : 1, avant: () => {
   const m = (n, f = () => {}) => async o => { a.push(n); return f(o); };
   localStorage.setItem('voile-version', '0.1.12'); window.Capacitor = { Plugins: { Maj: { etat: async () => ({ ...e }), pret: m('pret'), appliquer: m('appliquer', () => { e.phase = 'a-jour'; }), chercher: m('chercher'), installer: m('installer'), echec: m('echec'), canal: m('canal', o => { e.canal = o.canal; }) } } };
 } });
-let rates = 0; const pause = ms => new Promise(r => setTimeout(r, ms)), lit = async t => { await page.waitForFunction(t => document.getElementById('mj').textContent.includes(t), t, { timeout: 5000 }).catch(() => {}); return mj(); }, regle = o => page.evaluate(o => Object.assign(window.__e, o), o), actes = () => page.evaluate(() => window.__a.splice(0)), mj = () => page.evaluate(() => document.getElementById('mj').textContent);
+let rates = 0; const clic = s => page.evaluate(s => document.querySelector(s).click(), s); const pause = ms => new Promise(r => setTimeout(r, ms)), lit = async t => { await page.waitForFunction(t => document.getElementById('mj').textContent.includes(t), t, { timeout: 5000 }).catch(() => {}); return mj(); }, regle = o => page.evaluate(o => Object.assign(window.__e, o), o), actes = () => page.evaluate(() => window.__a.splice(0)), mj = () => page.evaluate(() => document.getElementById('mj').textContent);
 const veut = (nom, ok, vu = '') => { if (!ok) rates++; console.log(`  ${ok ? 'OK   ' : 'ÉCHEC'} ${nom}${ok ? '' : ' : ' + JSON.stringify(vu)}`); }, photo = async n => { if (image) { await page.evaluate(() => { voile.frame(1 / 30); voile.draw(); }); await page.screenshot({ path: `captures/maj-${n}.jpg`, type: 'jpeg', quality: 88 }); } };
 if (!image) await page.evaluate(() => { window.voile.R.setPixelRatio(.1); }); page.setDefaultTimeout(30000);   // image minuscule : seul l'écran compte
 console.log('\nÉcran de mise à jour');
@@ -17,8 +17,8 @@ await regle({ phase: 'telechargement', nom: '0.1.13', fait: 1400000, total: 3200
 await page.evaluate(() => voile.free(false)); await regle({ phase: 'prete' }); await actes(); await pause(1500); veut('ne coupe pas la navigation', !(await actes()).includes('appliquer'));
 await page.evaluate(() => voile.home()); await pause(1500); veut('appliquée au retour à l’accueil', (await actes()).includes('appliquer'));
 await regle({ phase: 'apk-prete', nom: '0.1.14', notes: 'Vibreur au winch.' }); veut('application à installer', (await lit('0.1.14')) === 'Installer la version 0.1.14', await mj()); await photo('installer');
-await page.click('#mj'); await pause(200); await photo('page'); await page.click('#mji'); veut('ouvre l’installateur', (await actes()).includes('installer'));
-await page.click('[data-s=canal][data-v=stable]'); await pause(200); veut('change de canal', await page.evaluate(() => document.querySelector('[data-v=stable]').getAttribute('aria-pressed') === 'true')); await page.click('#mjb');
+await clic('#mj'); await pause(200); await photo('page'); await clic('#mji'); veut('ouvre l’installateur', (await actes()).includes('installer'));
+await clic('[data-s=canal][data-v=stable]'); await pause(200); veut('change de canal', await page.evaluate(() => document.querySelector('[data-v=stable]').getAttribute('aria-pressed') === 'true')); await clic('#mjb');
 await regle({ phase: 'a-jour', refus: 13 }); veut('annonce un retour en arrière', (await lit('la 0.1.13 ne démarrait pas')).includes('la 0.1.13 ne démarrait pas'), await mj()); await photo('refus');
 await nav.close(); const nu = await ouvrir(); veut('invisible hors de l’application', await nu.page.evaluate(() => document.getElementById('mj').hidden)); await nu.nav.close();
 erreurs.push(...nu.erreurs); if (erreurs.length) console.log('Erreurs de page :\n' + erreurs.slice(0, 5).join('\n')); process.exit(rates || erreurs.length ? 1 : 0);

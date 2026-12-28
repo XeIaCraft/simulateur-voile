@@ -26,13 +26,14 @@ import org.json.JSONObject;
 public class MajPlugin extends Plugin {
 
     private static final String LOG = "VoileMaj";
-    private static final long REPOS = 10 * 60 * 1000, PATIENCE = 45 * 1000;
+    private static final long REPOS = 10 * 60 * 1000;
+    private static final long PATIENCE = (BuildConfig.DEBUG ? 300 : 90) * 1000;   // le téléphone virtuel des essais dessine sans carte graphique
 
     private final ExecutorService fil = Executors.newSingleThreadExecutor();
     private final Handler ecran = new Handler(Looper.getMainLooper());
     private Depot depot;
     private File apk;
-    private long derniere;
+    private long derniere, depart = SystemClock.elapsedRealtime();
     private int refus;
     private volatile boolean visible = true, enCours;
     private volatile String phase = "recherche", nom = "", notes = "", message = "";
@@ -127,6 +128,7 @@ public class MajPlugin extends Plugin {
     }
 
     private void servir(File d) {
+        depart = SystemClock.elapsedRealtime();
         if (d == null) getBridge().setServerAssetPath("public");
         else getBridge().setServerBasePath(d.getPath());
     }
@@ -175,7 +177,7 @@ public class MajPlugin extends Plugin {
     public void pret(PluginCall appel) {
         try {
             depot.confirmer();
-            Log.i(LOG, "affiché " + depot.actuelle().optString("nom"));
+            Log.i(LOG, "affiché " + depot.actuelle().optString("nom") + ", " + (SystemClock.elapsedRealtime() - depart) / 1000 + " s");
             appel.resolve();
         } catch (Exception e) {
             appel.reject(e.getMessage(), e);

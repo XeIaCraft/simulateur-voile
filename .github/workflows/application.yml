@@ -20,10 +20,8 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21, cache: gradle }
       - run: npm ci
-      - name: Construire la page et vérifier la physique
-        run: npm run build && node tests/physique.mjs && node tests/maj.mjs
-      - name: Jouer les leçons
-        run: node tests/lecons.mjs quillard,croiseur,ketch
+      - name: Construire la page, vérifier la physique, jouer les 24 leçons
+        run: npm test
       - name: Construire l'application
         run: |
           npx cap sync android
