@@ -238,6 +238,7 @@ const add = (g, m, p = boat) => { const o = new THREE.Mesh(g, m); o.castShadow =
 const mRope = std('#f1ead9', .85), mRed = std('#e23c22', .85), mCar = std('#23292d', .34, .35), mAlu = std('#c4c9ca', .35, .4), mWood = std('#a8763e', .5); let K = null;
 const lamp = (c, x, y, z, r = .04) => { const m = add(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ color: c })); m.position.set(x, y, z); m.castShadow = false; };
 function buildBoat() {
+  sonde.due = true;
   boat.traverse(o => { if (o.geometry && ![cyl, cylT, cylH, box, sph].includes(o.geometry)) o.geometry.dispose(); if (o.material?.map && o.material.map !== teak && o.material.map !== grip) { o.material.map.dispose(); o.material.dispose(); } }); boat.clear(); const b = B; K = { b, sails: [], booms: [] }; const spar = b.id === 'goelette' ? mWood : b.L > 8 ? mAlu : mCar;
   add(hullGeo(b, 56, 18), new THREE.MeshPhysicalMaterial({ map: hullTex(b), roughness: .28, clearcoat: .8, clearcoatRoughness: .12, side: THREE.DoubleSide }));
   const wf = woodF(b); if (!b.dinghy) add(crease(deckGeo(b, wf)), std('#ffffff', .62, 0, { map: teak, side: THREE.DoubleSide })); add(crease(deckGeo(b, (t, k) => !wf(t, k))), std(b.dinghy ? '#eef2f4' : '#f3efe5', .5, 0, { side: THREE.DoubleSide, map: grip })); if (b.cb) add(winGeo(b, b.cb), std('#0d1a20', .12, .2, { side: THREE.DoubleSide }));

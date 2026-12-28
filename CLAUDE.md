@@ -19,6 +19,7 @@ node tests/lecons.mjs croiseur 14,20 # une partie seulement
 node tests/captures.mjs winch        # images dans captures/, à regarder avec Read
 pip install bpy==5.3.1               # Blender en module Python (Python 3.13), aucun GPU
 python3 blender/winch.py 640 400 24 /tmp/essai.jpg   # rendu de contrôle, environ 12 s
+python3 blender/winch_jeu.py 1024 && node scripts/ressources.mjs winch   # modèle du jeu : Blender, cuisson, puis ressources/winch.glb
 ```
 
 Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible dans la session : c'est GitHub Actions (`.github/workflows/application.yml`) qui fabrique l'APK. Suis la construction avec `gh api repos/XeIaCraft/simulateur-voile/actions/runs` (les commandes `gh pr` et GraphQL sont bloquées, utilise l'API REST).
@@ -72,7 +73,7 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 - `www/version.json` (fait par `construire.mjs`) donne le numéro, l'empreinte de chaque fichier et `natif`, l'empreinte de la partie Android.
 - GitHub Actions range les fichiers dans la branche `publication` (un seul commit, remplacé) et joint `maj.json` aux versions `stable` et `essai`. Le dépôt doit rester public, sinon les téléphones n'y ont pas accès.
 - À l'ouverture, `MajPlugin.java` cherche une version plus récente. Même `natif` : seuls les fichiers changés sont téléchargés et la page redémarre. Autre `natif` : l'APK est téléchargé et l'installateur d'Android s'ouvre.
-- Une version qui plante ou ne s'affiche pas en 45 s est retirée et la précédente revient (`Depot.java`, testé par `DepotTest.java`).
+- Une version qui plante ou ne s'affiche pas en 90 s est retirée et la précédente revient (`Depot.java`, testé par `DepotTest.java`).
 - Toucher à `android/` ou aux paquets Capacitor oblige donc la personne à confirmer une installation. Évite-le quand ce n'est pas utile.
 
 ## Budget pour téléphone

@@ -66,7 +66,7 @@ function setAmb(k, keep) {
   O.amb = k; const a = AMB[k], az = a.az * RAD, el = a.el * RAD; U.uSun.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
   U.uSunC.value.set(...a.sun).multiplyScalar(a.si / 3.4); U.uHor.value.set(...a.hor); U.uZen.value.set(...a.zen); U.uCl0.value.set(...a.cl[0]); U.uCl1.value.set(...a.cl[1]); U.uCov.value = a.cov; wu.uDeep.value.set(...a.deep); wu.uScat.value.set(...a.scat); wu.uFog.value = scene.fog.density = a.fog;
   const hz = V3(...a.hor).addScaledVector(V3(...a.sun), .03); scene.fog.color.setRGB(hz.x, hz.y, hz.z); sun.color.setRGB(...a.sun); sun.intensity = a.si; R.toneMappingExposure = a.ex; sprM.uniforms.c.value.set(...a.hor).multiplyScalar(1.1); flow.material.opacity = k === 'nuit' ? .2 : .4;
-  skyM.uniforms.uSea.value.set(...a.deep).addScaledVector(V3(...a.scat), .3); skyM.uniforms.uEnv.value = 1; skyM.uniforms.uDisk.value = .06; skyM.uniforms.uStar.value = k === 'nuit' ? .9 : 0; envRT?.dispose(); envRT = pm.fromScene(envS, .02, .1, 100); scene.environment = envRT.texture; skyM.uniforms.uDisk.value = 1; skyM.uniforms.uEnv.value = 0; if (!keep) setWind(a.ws);
+  skyM.uniforms.uSea.value.set(...a.deep).addScaledVector(V3(...a.scat), .3); skyM.uniforms.uEnv.value = 1; skyM.uniforms.uDisk.value = .06; skyM.uniforms.uStar.value = k === 'nuit' ? .9 : 0; envRT?.dispose(); envRT = pm.fromScene(envS, .02, .1, 100); scene.environment = envRT.texture; skyM.uniforms.uDisk.value = 1; skyM.uniforms.uEnv.value = 0; sonde.due = true; if (!keep) setWind(a.ws);
 }
 // ===== Caméras =====
 const C = { az: -.62, el: .16, d: 1, hx: 0, look: V3(), init: false, psi: 0 }, NAMES = ['Vue extérieure', 'À la barre', 'Vue du ciel']; let W = 1, Hh = 1;

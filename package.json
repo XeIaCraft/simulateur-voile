@@ -5,7 +5,7 @@
   "description": "Simulateur de voile 3D réaliste pour Android et VR",
   "scripts": {
     "build": "node scripts/construire.mjs",
-    "test": "npm run build && node tests/physique.mjs && node tests/maj.mjs && node tests/lecons.mjs",
+    "test": "npm run build && node tests/tout.mjs",
     "test:lecons": "npm run build && node tests/lecons.mjs",
     "captures": "npm run build && node tests/captures.mjs",
     "android": "npm run build && npx cap sync android"
@@ -22,8 +22,14 @@
     "@capacitor/cli": "8.7.2",
     "@fontsource/barlow": "6.0.1",
     "@fontsource/barlow-condensed": "6.0.1",
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
     "esbuild": "0.28.2",
+    "ktx2-encoder": "0.6.0",
+    "meshoptimizer": "1.3.0",
     "playwright-core": "^1.50.0",
+    "pngjs": "7.0.0",
     "three": "0.188.0"
   }
 }
