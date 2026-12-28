@@ -2,10 +2,9 @@
 Corps, peaux, veste, pantalon et chaussures : MakeHuman (CC0, voir humain.py). Casquette, lunettes, gilet gonflable et queue de cheval : faits ici.
 Les deux personnes ont les mêmes vêtements, taillés à leur corps, et partagent la même texture. Le jeu les teinte par zone et pose le squelette lui-même."""
 import sys, os, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from outils import *; from humain import *
+from outils import *; from humain import *; from corps_equipage import corps_de, J
 from PIL import Image, ImageDraw, ImageFilter
 vide(); RND = np.random.default_rng(7); TA_ = 2048
-J = lambda q: np.stack([-q[..., 0], q[..., 1], -q[..., 2]], -1) * .1                                       # repère MakeHuman (dm, z vers l'avant) -> jeu (m, -z vers l'avant)
 # ---------- squelette du jeu : 5 os au centre, 10 par côté ----------
 COTE = [('epaule', ['clavicle', 'shoulder01']), ('bras1', ['upperarm01']), ('bras2', ['upperarm02']), ('avant1', ['lowerarm01']), ('avant2', ['lowerarm02']), ('main', ['wrist', 'metacarpal', 'finger']), ('cuisse1', ['upperleg01']), ('cuisse2', ['upperleg02']), ('jambe', ['lowerleg']), ('pied', ['foot', 'toe'])]
 NOMS = ['bassin', 'rein', 'torse', 'cou', 'tete'] + [n + s for s in 'GD' for n, _ in COTE]; TETE_OS = ['root', 'spine05', 'spine03', 'neck01', 'head'] + [p[0] + s for s in ('.L', '.R') for _, p in COTE]; TETE_OS = [t if t in OS else {'lowerleg.L': 'lowerleg01.L', 'lowerleg.R': 'lowerleg01.R'}[t] for t in TETE_OS]
@@ -15,25 +14,7 @@ def groupe(o):
         if any(b.startswith(q) for q in p): return 5 + i + (10 if s == 'R' else 0)
     return 0 if b in ('root', 'pelvis') else 1 if b in ('spine05', 'spine04') else 2 if b.startswith(('spine', 'breast')) else 3 if b.startswith('neck') else 4
 REG = np.zeros((len(OS), 25), np.float32); REG[np.arange(len(OS)), [groupe(o) for o in OS]] = 1; GP = lambda p=None: poids(p) @ REG
-# ---------- mains fermées sur un bout ou une jante ----------
-def rot(axe, a): return np.array(Matrix.Rotation(a, 3, Vector(axe)))
-def serrer_mains(V):
-    W = V.copy(); V0 = V.copy()
-    for s in 'LR':
-        h = lambda n: joint(V0, n)
-        for f in range(1, 6):
-            b = [f'finger{f}-{k}.{s}' for k in (1, 2, 3)]; p = [h(q + '____head') for q in b] + [h(b[2] + '____tail')]; d = (p[1] - p[0]) / np.linalg.norm(p[1] - p[0])
-            i0, i3 = h(f'finger3-1.{s}____head'), h(f'finger3-3.{s}____tail'); di = h(f'finger3-2.{s}____head') - i0; di /= np.linalg.norm(di); pa = (i3 - i0) - di * np.dot(i3 - i0, di); pa /= np.linalg.norm(pa)   # côté paume
-            if f == 1: vers = h(f'finger3-1.{s}____head') - p[0]; pa = pa * .8 + vers / np.linalg.norm(vers) * .7
-            ax = np.cross(d, pa); ax /= np.linalg.norm(ax); R = np.eye(3); o = p[0]; orig = p[0]
-            for k, a in enumerate((18, 28, 32) if f == 1 else (52, 62, 38)):
-                if k: o = o + R @ (p[k] - p[k - 1])
-                R = R @ rot(ax, math.radians(a)); w = POIDS[:, OS.index(b[k])][:, None]; W += w * ((V0 - p[k]) @ R.T + o - V0)
-    return W
-def personne(k, **a): V = serrer_mains(corps(**a)); return (V - [0, V[:13380, 1].min(), 0]) * k
-A_ = personne(1.075, genre='male', age={'young': .45, 'old': .55}, muscle=.3, poids=.12, taille=.15, plus=[('head/head-square', .3)] if 'head/head-square' in TM['targets'] else [])
-B_ = personne(1.02, genre='female', age='young', muscle=.15, poids=-.15, taille=.1)
-
+A_, B_ = corps_de('A'), corps_de('B')
 # ---------- maillages : positions, uv d'origine, zone, matière ----------
 IMG = {}
 def matiere(nom, coul, rel=None):
@@ -74,12 +55,16 @@ PLIS = np.asarray(Image.open(T_ + 'outfit_male_casualsuit05_normal.jpg').convert
 def grain(c, k): l = c.mean(-1); f = lambda r: np.asarray(Image.fromarray((np.clip(l, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r)), np.float32) / 255; return relief(f(1) - f(9), k)   # pores, rides et cheveux : le détail de la couleur devient du relief
 PA_, PB_ = srgb(chevelure('old_caucasian_male', (.46, .44, .42), .55)), srgb(chevelure('young_caucasian_female2', (.42, .27, .15), .9))
 MAT = {'tenue': matiere('tenue', T_ + 'outfit_male_casualsuit05_dye.jpg', image('plis', PLIS, True)), 'soulier': matiere('soulier', T_ + 'outfit_shoes01.jpg'), 'peauA': matiere('peauA', image('pA', PA_), image('pAn', grain(PA_, 3), True)), 'peauB': matiere('peauB', image('pB', PB_), image('pBn', grain(PB_, 2), True)),
-       'casquette': matiere('casquette', image('cq', CASQ[0]), image('cqn', CASQ[1], True)), 'gilet': matiere('gilet', image('gi', GIL[0]), image('gin', GIL[1], True)), 'lunettes': matiere('lunettes', image('un', UNI)), 'queue': matiere('queue', image('qu', srgb(QUE[0])), image('qun', QUE[1], True))}
+       'casquette': matiere('casquette', image('cq', CASQ[0]), image('cqn', CASQ[1], True)), 'gilet': matiere('gilet', image('gi', GIL[0]), image('gin', GIL[1], True)), 'lunettes': matiere('lunettes', image('un', UNI)), 'uni': matiere('uni', image('un2', UNI)), 'queue': matiere('queue', image('qu', srgb(QUE[0])), image('qun', QUE[1], True))}
 # zone : ce que le jeu teinte ; rug : rugosité
+# 10 : doublure fluo du col
 ZONE = dict(peau=(0, .52), veste=(1, .62), pantalon=(2, .82), chemise=(3, .85), casquette=(4, .85), gilet=(5, .58), lunettes=(6, .06), soulier=(7, .45), sangle=(8, .7), queue=(0, .5), boucle=(9, .3))
-def piece_(nom, v, F, UV, mat, zones, W, autre=None):
+GANT = 1 - np.clip(poids(None)[:, [i for i, n in enumerate(OS) if n.startswith('finger') and (n[-3] == '3' or n[-3] == '2' and not n.startswith('finger1'))]].sum(1), 0, 1)
+def piece_(nom, v, F, UV, mat, zones, W, autre=None, gant=None):
     """v : sommets (jeu) ; F : faces ; UV : par coin ; zones : par face ; W : poids des 25 os ; autre : les mêmes sommets sur l'autre personne."""
     me = maille(nom, [P(*q) for q in v], F); lu = me.uv_layers.new(name='src'); lu.data.foreach_set('uv', np.asarray(UV, np.float32).ravel()); o = objet(nom, me, MAT[mat]); at = me.attributes.new('zone', 'INT', 'FACE'); at.data.foreach_set('value', [int(z) for z in zones])
+    ag = me.attributes.new('gant', 'FLOAT', 'POINT'); ag.data.foreach_set('value', np.float32(gant) if gant is not None else np.zeros(len(v), np.float32))
+    for n in ('mou', 'tissu'): me.attributes.new(n, 'FLOAT', 'POINT')                              # souplesse au vent : cheveux, puis vêtements
     for i, n in enumerate(NOMS):
         g = o.vertex_groups.new(name=n)
         for j in np.nonzero(W[:, i] > .004)[0]: g.add([int(j)], float(W[j, i]), 'REPLACE')
@@ -106,12 +91,14 @@ def zone_tenue(u): m = u.mean(0); return 3 if dans(m, CHEM) else 2 if m[0] < .6 
 BVH = {}
 def commun(nom, d, mat, zf, n):
     us, F, U = coins(d[0]); a, b = J(d[0]['v'][us]), J(d[1]['v'][us]); o = piece_(nom, a, F, np.concatenate(U), mat, [zf(u) for u in U], GP(d[0])[us], b)
-    if nom == 'tenue': BVH['vA'], BVH['vB'] = [(BVHTree.FromPolygons([tuple(q) for q in v], F), v, F, GP(d[0])[us]) for v in (a, b)]
+    if nom == 'tenue':
+        BVH['vA'], BVH['vB'] = [(BVHTree.FromPolygons([tuple(q) for q in v], F), v, F, GP(d[0])[us]) for v in (a, b)]
+        b = bmesh.new(); b.from_mesh(o.data); zc = b.faces.layers.int['zone']; bmesh.ops.delete(b, geom=[f for f in b.faces if f[zc] == 3], context='FACES'); b.to_mesh(o.data); b.free()      # la chemise est cachée par le plastron
     return alleger_(o, n)
-L_ = [commun('tenue', TEN, 'tenue', zone_tenue, 3100), commun('soulier', SOU, 'soulier', lambda u: 7, 460)]
+L_ = [commun('tenue', TEN, 'tenue', zone_tenue, 2700), commun('soulier', SOU, 'soulier', lambda u: 7, 460)]
 vis = np.zeros(len(A_), bool); vis[:13380] = BA['regions'][:13380] != 255; vis[TEN[0]['cache']] = False; vis[SOU[0]['cache']] = False; G0 = GP(); fa = faces(BA); EXT = vis & (BA['regions'] != 9)
 mains = EXT & (G0[:, [10, 20]].sum(1) + G0[:, [8, 9, 18, 19]].sum(1) > .5); tete = EXT & (G0[:, 4] + G0[:, 3] + G0[:, 2] > .5) & ~mains
-us, F, U = coins(fa, mains); L_.append(alleger_(piece_('mains', J(A_[us]), F, np.concatenate(U), 'peauA', [0] * len(F), G0[us], J(B_[us])), 1000))
+us, F, U = coins(fa, mains); L_.append(alleger_(piece_('mains', J(A_[us]), F, np.concatenate(U), 'peauA', [0] * len(F), G0[us], J(B_[us]), GANT[us]), 1000))
 DEC = 3.; seuls = {}                                                              # la tête de l'équipière est à part, à 3 m, avec sa propre texture
 def tete_(nom, V, mat):
     us, F, U = coins(fa, tete); v = J(V[us]); BVH[nom] = (BVHTree.FromPolygons([tuple(q) for q in v], F), v, F, None); return piece_('tete' + nom, v, F, np.concatenate(U), mat, [0] * len(F), G0[us])
@@ -166,23 +153,51 @@ def balayer(nom, C, Nn, larg, ep, mat, zones, W, uv, K=10):
     v, F, U = grille(R, uv, True); F += [list(range(K))[::-1], [(len(C) - 1) * K + k for k in range(K)]]; U += [[(.5, .01)] * K, [(.5, .99)] * K]; o = piece_(nom, np.array(v), F, np.concatenate(U), mat, zones(len(F)), W(np.array(v))); ce = [Vector(P(*(c + n * .01))) for c, n in zip(C, Nn)]
     return tourner(o, lambda f: f.normal.dot(f.calc_center_median() - min(ce, key=lambda p: (p - f.calc_center_median()).length)))
 TRACE = {}
-def plaquer(o, q):                                                                # la veste et son col passent sous le gilet
+def plaquer(o, q, haut=9):                                                                # la veste et son col passent sous le gilet
     pt, no, la = TRACE[q]; N0 = np.array([(v.co.x, v.co.z, -v.co.y) for v in o.data.vertices]); M = N0.copy(); C = np.concatenate([lerp(pt[:-1], pt[1:], t) for t in (0, .25, .5, .75)]); Nn = np.concatenate([lerp(no[:-1], no[1:], t) for t in (0, .25, .5, .75)]); L = np.concatenate([lerp(np.array(la[:-1]), np.array(la[1:]), t) for t in (0, .25, .5, .75)])
     fond = np.full(len(N0), .010)
     for f, z in zip(o.data.polygons, o.data.attributes['zone'].data):
         if z.value == 3: fond[list(f.vertices)] = .024                          # la chemise reste sous la veste
     for i, v in enumerate(N0):
+        if v[1] > haut: continue
         d = v - C; h = (d * Nn).sum(1); lat = np.linalg.norm(d - h[:, None] * Nn, axis=1); j = np.argmin(lat + abs(h) * .5)
         if lat[j] < L[j] + (.034 if fond[i] > .02 else .016) and -fond[i] < h[j] < .07: M[i] = v - Nn[j] * (h[j] + fond[i]) * min(1, (L[j] + (.034 if fond[i] > .02 else .016) - lat[j]) / .012)
     o.data.vertices.foreach_set('co', np.array([P(*x) for x in M], np.float32).ravel()); o.data.update()
-def gilet(q, V):
-    t = BVH['v' + q]; hi, W = t[1], t[3]; ye, yc = J(joint(V, 'upperarm01.L____head'))[1], J(joint(V, 'neck01____head')); tail = J(joint(V, 'spine04____head'))[1] + .045; ax = J(joint(V, 'spine03____head'))[2]
+def buste(q):
+    t = BVH['v' + q]; hi, W = t[1], t[3]
     def pds(v):                                                                   # suit le buste, jamais les bras
         d = np.linalg.norm(hi[None] - v[:, None], axis=-1).argsort(1)[:, :6]; w = W[d].mean(1); w[:, 5:] *= 0; w[:, 3:5] = 0; w[:, 1] += 1e-4; return w / w.sum(1, keepdims=True)
+    return t, pds
+def fermer(q, V):                                                                 # devant de la veste, d'un pan à l'autre, puis col montant
+    t, pds = buste(q); yc = J(joint(V, 'neck01____head')); ax = J(joint(V, 'spine03____head'))[2]; hem = t[1][(t[3][:, 6:15].sum(1) + t[3][:, 16:25].sum(1) < .3) & (abs(t[1][:, 0]) < .1), 1]; y0, y1 = J(joint(V, 'upperleg01.L____head'))[1] - .045, yc[1] - .012; K, M = 12, 15; Z = np.zeros((M, K + 1)); xs = np.linspace(-.098, .098, K + 1); ys = np.linspace(y0, y1, M)
+    for i, y in enumerate(ys):
+        for k, x in enumerate(xs): h = rayon(t, (x, y, ax - .6), (0, 0, 1)); Z[i, k] = h[0][2] if h and h[0][2] < ax else np.nan
+        g = Z[i]; ok = ~np.isnan(g); Z[i] = np.interp(xs, xs[ok], g[ok]) if ok.sum() > 2 else np.nan
+    for i in range(M):
+        if np.isnan(Z[i]).any(): Z[i] = Z[min(range(M), key=lambda j: abs(i - j) + 99 * np.isnan(Z[j]).any())]
+    Z[-1] = np.maximum(Z[-1], yc[2] - .085); plat = Z.copy()
+    for _ in range(5): P_ = np.pad(plat, 1, 'edge'); plat = np.minimum((P_[:-2, 1:-1] + P_[2:, 1:-1] + P_[1:-1, :-2] + P_[1:-1, 2:]) / 4, plat + .001)
+    bordure = np.minimum(1, (1 - abs(np.linspace(-1, 1, K + 1))) * 5)                    # rejoint la veste sur les côtés
+    R = [[np.array([xs[k], ys[i], plat[i, k] - .004 - .003 * bordure[k] + .012 * (1 - bordure[k])]) for k in range(K + 1)] for i in range(M)]; v, F, U = grille(R, lambda a, k: (k / K, a / (M - 1))); v = np.array(v)
+    o = [tourner(piece_('plastron', v, F, np.concatenate(U), 'uni', [1] * len(F), pds(v)), lambda f: -f.normal.dot(P(0, 0, 1)))]
+    N = 22; tc = BVH[q]; R = []; c = yc + np.array([0, 0, .006]); rn = []
+    for k in range(N): a = 2 * math.pi * k / N; d = np.array([math.sin(a), 0, math.cos(a)]); hs = [rayon(tc, c + np.array([0, dy, 0]) + d * .3, -d) for dy in (.012, .035)]; rn.append(max([np.linalg.norm((h[0] - c)[[0, 2]]) for h in hs if h] or [.065]))
+    for _ in range(3): rn = [(rn[k - 1] + rn[k] * 2 + rn[(k + 1) % N]) / 4 for k in range(N)]
+    for dy, e in ((-.050, .060), (-.022, .034), (.012, .024), (.044, .021), (.068, .024), (.074, .020), (.070, .015), (.044, .011), (.005, .010)):
+        L = []
+        for k in range(N): a = 2 * math.pi * k / N; f = max(0, -math.cos(a)); av = f ** 3; h = dy * (1 - .30 * av) - .010 * av; r = rn[k] + e + .012 * av * (dy > .03) + .0015 * math.sin(5 * a + dy * 60); g = rayon(t, c + np.array([0, h - .012 * f, 0]) + np.array([math.sin(a), 0, math.cos(a)]) * .5, (-math.sin(a), 0, -math.cos(a))) if dy < 0 else None; r = min(r, np.linalg.norm((g[0] - c)[[0, 2]]) + .003) if g else r; L.append(c + np.array([r * math.sin(a), h - .012 * f, r * math.cos(a)]))
+        R.append(L)
+    v, F, U = grille(R, lambda a, k: (k / N, a / 8), True); v = np.array(v); hau = np.repeat([.0, .1, .35, .55, .7, .7, .7, .6, .4], N); w = pds(v) * (1 - hau[:, None]); w[:, 3] += hau; cz = c[2]
+    zo = [1] * (5 * N) + [10] * (3 * N); col = piece_('col', v, F, np.concatenate(U), 'uni', zo, w); choisir([col]); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
+    f0 = max(col.data.polygons, key=lambda f: f.center.y); 
+    if f0.normal.y < 0: col.data.flip_normals()
+    return o + [col]
+def gilet(q, V):
+    t, pds = buste(q); ye, yc = J(joint(V, 'upperarm01.L____head'))[1], J(joint(V, 'neck01____head')); tail = J(joint(V, 'spine04____head'))[1] + .045; ax = J(joint(V, 'spine03____head'))[2]
     front = lambda x, y: rayon(t, (x, y, ax - .6), (0, 0, 1)); des = lambda x, z: rayon(t, (x, ye + .4, z), (0, -1, 0)); dos = lambda x, y: rayon(t, (x, y, ax + .6), (0, 0, -1)); C = []
     for k in range(9): s = k / 8; C.append(front(lerp(.074, .088, s), lerp(tail - .010, ye - .035, s)))
-    for z in (-.052, -.022, .010, .040): C.append(des(.092 - .10 * max(0, z), yc[2] + z))
-    for x in (.062, .032, 0): C.append(dos(x, yc[1] - .048 - .010 * (1 - x / .062)))
+    for z in (-.052, -.022, .010, .040): C.append(des((.092, .104, .108, .100)[(-.052, -.022, .010, .040).index(z)], yc[2] + z))
+    for x in (.068, .036, 0): C.append(dos(x, yc[1] - .050 - .012 * (1 - x / .068)))
     C = [c for c in C if c]; pt = np.array([c[0] for c in C]); no = np.array([c[1] for c in C]); mi = np.array([-1, 1, 1]); pt = np.concatenate([pt, (pt[:-1] * mi)[::-1]]); no = np.concatenate([no, (no[:-1] * mi)[::-1]])
     for _ in range(3): no[1:-1] = no[1:-1] * .4 + (no[:-2] + no[2:]) * .3
     for _ in range(2): pt[1:-1] = pt[1:-1] * .5 + (pt[:-2] + pt[2:]) * .25
@@ -201,42 +216,61 @@ def gilet(q, V):
 def lis(a, c, x): t = min(1, max(0, (x - a) / (c - a))); return t * t * (3 - 2 * t)
 def queue(q, V):
     oe = J(joint(V, 'eye.L____head')); t = BVH[q]; h = rayon(t, (0, oe[1] + .035, .6), (0, 0, -1))[0]; C = [h + np.array(p) for p in ((0, -.002, -.012), (0, .006, .018), (.002, -.004, .042), (.004, -.040, .056), (.005, -.090, .054), (.004, -.140, .044), (.002, -.182, .036), (0, -.212, .034))]; w = [.020, .030, .040, .046, .044, .036, .024, .006]
-    return [balayer('queue', C, [np.array([0, 1., .2])] * 3 + [np.array([0, .3, 1.])] * 5, lambda i: w[i], lambda i: w[i] * .8, 'queue', lambda k: [0] * k, lambda v: UN(len(v)), lambda a, k: (k / 8, a / 7), 8)]
+    o = balayer('queue', C, [np.array([0, 1., .2])] * 3 + [np.array([0, .3, 1.])] * 5, lambda i: w[i], lambda i: w[i] * .8, 'queue', lambda k: [0] * k, lambda v: UN(len(v)), lambda a, k: (k / 8, a / 7), 8); o.data.attributes['mou'].data.foreach_set('value', np.float32([min(1, max(0, (C[1][1] - v.co.z) / .20)) for v in o.data.vertices])); return [o]
 def bouche(V):                                                                    # un fond sombre derrière les lèvres
     a, b = J(joint(V, 'oris04.L____head')), J(joint(V, 'oris01____tail')); y, z = (a[1] + b[1]) / 2, max(a[2], b[2]) + .012; v = np.array([(x, y + e, z + d) for e in (-.010, .010) for x, d in ((-.037, .020), (-.018, 0), (.018, 0), (.037, .020))]); return [tourner(piece_('bouche', v, [(k, k + 1, k + 5, k + 4) for k in range(3)], [(.5, .5)] * 12, 'lunettes', [8] * 3, UN(8)), lambda f: -f.normal.dot(P(0, 0, 1)))]
-tA, tB = tete_('A', A_, 'peauA'), tete_('B', B_, 'peauB'); acc = {q: coiffe(q, V) + lunettes(q, V) + bouche(V) + gilet(q, V) for q, V in (('A', A_), ('B', B_))}; qB = queue('B', B_); alleger_(tA, 1150); alleger_(tB, 1150)
+tA, tB = tete_('A', A_, 'peauA'), tete_('B', B_, 'peauB'); acc = {q: coiffe(q, V) + lunettes(q, V) + bouche(V) + gilet(q, V) + fermer(q, V) for q, V in (('A', A_), ('B', B_))}; qB = queue('B', B_); alleger_(tA, 1150); alleger_(tB, 1150)
 L_ += [tA, tB]; COM = L_[:3]                                                      # vêtements, souliers et mains sont communs aux deux
 def rendre2(ch):
     for o in B_objs: o.location.x += 1.2
     rendre(ch, [((-.8, 1.5, -2.2), (.6, 1.05, 0)), ((1.6, 1.75, -1.0), (1.2, 1.5, 0)), ((.45, 1.75, -.75), (0, 1.62, 0)), ((2.2, 1.5, 2.0), (.6, 1.1, 0))], (1000, 760), 16, 38)
     for o in B_objs: o.location.x -= 1.2
+def poids_o(o): g = {v.index: v.name for v in o.vertex_groups}; W = np.zeros((len(o.data.vertices), 28), np.float32); ix = {n: i for i, n in enumerate(NOMS + ['d0', 'd1', 'd2'])}; [W.__setitem__((v.index, ix[g[e.group]]), e.weight) for v in o.data.vertices for e in v.groups]; return W
+def vers_B(o):
+    q = o.copy(); q.data = o.data.copy(); bpy.context.scene.collection.objects.link(q); d = (poids_o(o)[:, 25:] - .5) * .8; v = np.empty(len(q.data.vertices) * 3, np.float32); q.data.vertices.foreach_get('co', v); v = v.reshape(-1, 3) + np.stack([d[:, 0], -d[:, 2], d[:, 1]], 1); q.data.vertices.foreach_set('co', v.ravel()); q.data.update(); return q
+def sous_gilet(L, q): [plaquer(o, q, J(joint({'A': A_, 'B': B_}[q], 'neck01____head'))[1] - .015 if o.name.startswith('col') else 9) for o in L if o.name.split('.')[0] in ('tenue', 'plastron', 'col')]
+if '--forme' in sys.argv:
+    TEINT = ['#f6dfcd', '#b3231a', '#1c2836', '#dfe6ec', '#c2ad86', '#20262b', '#08090b', '#2a2d30', '#16191c', '#8f959a', '#d8f000']
+    for nt, e, b, s_ in IMG.values():
+        l = b.inputs['Base Color'].links[0].from_socket; at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'teinte'; mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1; nt.links.new(l, mx.inputs[6]); nt.links.new(at.outputs[0], mx.inputs[7]); nt.links.new(mx.outputs[2], b.inputs['Base Color'])
+    B_objs = [vers_B(o) for o in COM] + [tB] + acc['B'] + qB; sous_gilet(COM + acc['A'], 'A'); sous_gilet(B_objs, 'B')
+    for o in COM + [tA] + acc['A'] + B_objs: z = [q.value for q in o.data.attributes['zone'].data]; c = o.data.color_attributes.new('teinte', 'BYTE_COLOR', 'CORNER'); c.data.foreach_set('color_srgb', np.float32([[int(TEINT[z[p.index]][i:i + 2], 16) / 255 for i in (1, 3, 5)] + [1] for p in o.data.polygons for _ in p.loop_indices]).ravel())
+    rendre2(sys.argv[1]); sys.exit()
 # ---------- une seule image pour tout : couleur et relief ----------
 SOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sorties'); TOUT = L_ + acc['A'] + qB; dedans = {o.name: 1. for o in TOUT}   # les accessoires de l'équipière reprennent la place de ceux du barreur
 for o in TOUT + acc['B']: me = o.data; at = me.uv_layers.new(name='atlas'); b_ = np.empty(len(me.loops) * 2, np.float32); me.uv_layers['src'].data.foreach_get('uv', b_); at.data.foreach_set('uv', b_); me.uv_layers.active = at; at.active_render = True
 choisir(TOUT); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
-FIN = {'teteA': 2.1, 'teteB': 2.1, 'mains': 1.5, 'coiffe': 1.25, 'visiere': 1.1, 'boudin': 1.15, 'lunettes': .5, 'boucle': .5, 'bouche': .3, 'ceinture': .7, 'queue': 1., 'soulier': .95}
+FIN = {'teteA': 2.1, 'teteB': 2.1, 'mains': 1.5, 'coiffe': 1.25, 'visiere': 1.1, 'boudin': 1.15, 'lunettes': .5, 'boucle': .5, 'bouche': .3, 'plastron': 1.3, 'col': 1., 'ceinture': .7, 'queue': 1., 'soulier': .95}
 def uvs(o, n='atlas'): b_ = np.empty(len(o.data.loops) * 2, np.float32); o.data.uv_layers[n].data.foreach_get('uv', b_); return b_.reshape(-1, 2)
 for o in TOUT: o.data.uv_layers['atlas'].data.foreach_set('uv', (uvs(o) * FIN.get(o.name.split('.')[0], 1)).ravel())
 choisir(TOUT); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(margin=.004, rotate=True, shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT')
 for a, b in zip(acc['A'], acc['B']): assert len(a.data.loops) == len(b.data.loops), a.name; b.data.uv_layers['atlas'].data.foreach_set('uv', uvs(a).ravel())
 if '--cuit' not in sys.argv:
     sc = cycles(4); sc.render.bake.use_selected_to_active = False; un = np.ones((TA_, TA_, 1), np.float32); lin = lambda x: np.where(x <= .0031308, x * 12.92, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055)
-    for cle, sorte, fond in (('couleur', 'EMIT', (.5, .5, .5, 1)), ('relief', 'NORMAL', (.5, .5, 1, 1))):
-        im = bpy.data.images.new('b_' + cle, TA_, TA_, float_buffer=True, is_data=cle == 'relief'); im.generated_color = fond
-        for nt, e, b, s in IMG.values(): t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; nt.nodes.active = t; nt.links.new((e if sorte == 'EMIT' else b).outputs[0], s.inputs[0])
-        choisir(TOUT); bpy.ops.object.bake(type=sorte, margin=10, use_clear=False); p = np.empty(TA_ * TA_ * 4, np.float32); im.pixels.foreach_get(p); p = p.reshape(TA_, TA_, 4)[::-1, :, :3]; p = lin(np.clip(p, 0, 1)) if cle == 'couleur' else p
-        if cle == 'relief': q = p.reshape(TA_ // 2, 2, TA_ // 2, 2, 3).mean((1, 3)) * 2 - 1; p = q / np.maximum(np.linalg.norm(q, axis=-1, keepdims=True), .1) * .5 + .5      # les plis n'ont pas besoin de plus
-        Image.fromarray((np.clip(p, 0, 1) * 255 + .5).astype(np.uint8)).convert('RGBA').save(f'{SOR}/equipage_{cle}.png')
+    CU = {}
+    for cle, sorte, fond in (('relief', 'NORMAL', (.5, .5, 1, 1)), ('couleur', 'EMIT', (.5, .5, .5, 1)), ('position', 'EMIT', (0, 0, 0, 1)), ('divers', 'EMIT', (.94, 0, 0, 1))):
+        im = bpy.data.images.new('b_' + cle, TA_, TA_, float_buffer=True, is_data=cle != 'couleur'); im.generated_color = fond
+        for nt, e, b, s in IMG.values():
+            t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; nt.nodes.active = t; nt.links.new((e if sorte == 'EMIT' else b).outputs[0], s.inputs[0])
+            if cle == 'position': g = nt.nodes.new('ShaderNodeNewGeometry'); m = nt.nodes.new('ShaderNodeVectorMath'); m.operation = 'MULTIPLY_ADD'; m.inputs[1].default_value = (.25,) * 3; m.inputs[2].default_value = (.5,) * 3; nt.links.new(g.outputs['Position'], m.inputs[0]); nt.links.new(m.outputs[0], e.inputs[0])
+            if cle == 'divers': c = nt.nodes.new('ShaderNodeCombineColor'); [nt.links.new((lambda a: (setattr(a, 'attribute_name', n), a)[1])(nt.nodes.new('ShaderNodeAttribute')).outputs['Fac'], c.inputs[k]) for k, n in enumerate(('zone', 'gant'))]; nt.links.new(c.outputs[0], e.inputs[0])
+        choisir(TOUT); bpy.ops.object.bake(type=sorte, margin=10, use_clear=False); p = np.empty(TA_ * TA_ * 4, np.float32); im.pixels.foreach_get(p); CU[cle] = p.reshape(TA_, TA_, 4)[::-1, :, :3]
+    q = CU['position'] * 4 - 2; pos = np.stack([q[..., 0], q[..., 2], -q[..., 1]], -1).astype(np.float32); jt = lambda n: [float(x) for x in J(joint(A_, n))]; la = np.mean([jt('oris04.L____head'), jt('oris01____tail')], 0); mb = np.zeros((TA_, TA_), bool); bb = np.full((TA_, TA_), False)
+    # la tête du barreur : ses pixels sont ceux de ses faces dans l'atlas
+    ma = Image.new('L', (TA_, TA_), 0); dm = ImageDraw.Draw(ma); uu = uvs(tA)
+    for f in tA.data.polygons: dm.polygon([(uu[k][0] * TA_, (1 - uu[k][1]) * TA_) for k in f.loop_indices], 255)
+    np.savez(SOR + '/equipage_cuit.npz', couleur=lin(np.clip(CU['couleur'], 0, 1)).astype(np.float16), relief=CU['relief'].astype(np.float16), position=pos, zone=CU['divers'][..., 0].astype(np.float16), gant=CU['divers'][..., 1].astype(np.float16), teteA=np.asarray(ma) > 0, levre=np.float32([la[1], la[2]]), ourlet=np.float32(min(COM[0].data.vertices[i].co.z for f in COM[0].data.polygons if COM[0].data.attributes['zone'].data[f.index].value == 1 for i in f.vertices)), os=np.array({n: jt(t + '____head') for n, t in zip(NOMS, TETE_OS)}, dtype=object))
+from tenue import peindre; peindre()
 # ---------- les deux personnes, puis leur version légère pour l'ombre et le reflet ----------
-def poids_o(o): g = {v.index: v.name for v in o.vertex_groups}; W = np.zeros((len(o.data.vertices), 28), np.float32); ix = {n: i for i, n in enumerate(NOMS + ['d0', 'd1', 'd2'])}; [W.__setitem__((v.index, ix[g[e.group]]), e.weight) for v in o.data.vertices for e in v.groups]; return W
-def vers_B(o):
-    q = o.copy(); q.data = o.data.copy(); bpy.context.scene.collection.objects.link(q); d = (poids_o(o)[:, 25:] - .5) * .8; v = np.empty(len(q.data.vertices) * 3, np.float32); q.data.vertices.foreach_get('co', v); v = v.reshape(-1, 3) + np.stack([d[:, 0], -d[:, 2], d[:, 1]], 1); q.data.vertices.foreach_set('co', v.ravel()); q.data.update(); return q
-B_objs = [vers_B(o) for o in COM] + [tB] + acc['B'] + qB; A_objs = COM + [tA] + acc['A']; plaquer(COM[0], 'A'); plaquer(B_objs[0], 'B')
+B_objs = [vers_B(o) for o in COM] + [tB] + acc['B'] + qB; A_objs = COM + [tA] + acc['A']; sous_gilet(A_objs, 'A'); sous_gilet(B_objs, 'B')
+def souple(o):                                                                    # la veste flotte en bas et aux manches, le pantalon un peu partout, rien sous le gilet ni aux mains
+    me = o.data; z = np.zeros(len(me.vertices), int); [z.__setitem__(list(f.vertices), me.attributes['zone'].data[f.index].value) for f in me.polygons]; W = poids_o(o); p = np.array([v.co for v in me.vertices]); hj = J(joint(A_, 'upperleg01.L____head'))[1]
+    me.attributes['tissu'].data.foreach_set('value', np.float32(np.where(z == 1, np.clip((hj + .16 - p[:, 2]) / .16, 0, 1) * (W[:, 6:10].sum(1) + W[:, 16:20].sum(1) < .3) + .55 * (W[:, [6, 7, 16, 17]].sum(1)), np.where(z == 2, .40 * np.clip((hj - .08 - p[:, 2]) / .2, 0, 1), 0)).clip(0, 1)))
 def joindre(L, nom): c = []; [c.append(o.copy()) or setattr(c[-1], 'data', o.data.copy()) or bpy.context.scene.collection.objects.link(c[-1]) for o in L]; choisir(c); bpy.ops.object.join(); c[0].name = nom; return c[0]
 def tables(o, ombre=None):
     me = o.data; me.calc_loop_triangles(); n = len(me.loop_triangles); li = np.empty(n * 3, int); me.loop_triangles.foreach_get('loops', li); vi = np.empty(n * 3, int); me.loop_triangles.foreach_get('vertices', vi); pf = np.empty(n, int); me.loop_triangles.foreach_get('polygon_index', pf)
     co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); no = np.empty(len(me.loops) * 3, np.float32); me.corner_normals.foreach_get('vector', no); no = no.reshape(-1, 3); z = np.empty(len(me.polygons), int); me.attributes['zone'].data.foreach_get('value', z)
-    W = poids_o(o)[:, :25]; ix = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, ix, 1); w /= np.maximum(w.sum(1, keepdims=True), 1e-6); g = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1); u = uvs(o)[li]; return dict(p=g(co)[vi], n=g(no)[li], u=np.stack([u[:, 0], 1 - u[:, 1]], 1), j=ix[vi], w=w[vi], z=np.repeat(z[pf], 3), dom=W.argmax(1)[vi], ao=np.ones(n * 3) if ombre is None else ombre[vi])
+    W = poids_o(o)[:, :25]; ix = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, ix, 1); w /= np.maximum(w.sum(1, keepdims=True), 1e-6); g = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1); u = uvs(o)[li]; return dict(p=g(co)[vi], n=g(no)[li], u=np.stack([u[:, 0], 1 - u[:, 1]], 1), j=ix[vi], w=w[vi], z=np.repeat(z[pf], 3), dom=W.argmax(1)[vi], mou=np.array([a.value for a in me.attributes['mou'].data], np.float32)[vi], tis=np.array([a.value for a in me.attributes['tissu'].data], np.float32)[vi], ao=np.ones(n * 3) if ombre is None else ombre[vi])
 def ao_(o, bvh, ech=40, dist=.35):                                                # ombre des creux, dans la pose de repos : bras un peu écartés
     me = o.data; D_ = RND.normal(size=(ech, 3)); D_ /= np.linalg.norm(D_, axis=1, keepdims=True); r = np.ones(len(me.vertices))
     for v in me.vertices:
@@ -249,7 +283,7 @@ def ao_(o, bvh, ech=40, dist=.35):                                              
     return r
 bruts, extras = [], {}
 for q, L, V in (('A', A_objs, A_), ('B', B_objs, B_)):
-    tout = joindre(L, 'tout' + q); bvh = BVHTree.FromObject(tout, bpy.context.evaluated_depsgraph_get()); T = tables(tout, ao_(tout, bvh)); tri = len(T['z']) // 3; dom, z = T['dom'].reshape(-1, 3)[:, 0], T['z'].reshape(-1, 3)[:, 0]
+    souple(L[0]); tout = joindre(L, 'tout' + q); bvh = BVHTree.FromObject(tout, bpy.context.evaluated_depsgraph_get()); T = tables(tout, ao_(tout, bvh)); tri = len(T['z']) // 3; dom, z = T['dom'].reshape(-1, 3)[:, 0], T['z'].reshape(-1, 3)[:, 0]
     part = np.where((dom == 4) | ((dom == 3) & (z == 0)), 0, np.where(((dom < 4) | (dom == 5) | (dom == 15)) & (z != 2), 1, 2)); noms = ['tete', 'tronc', 'membres']
     for i, n in enumerate(noms): m = np.repeat(part == i, 3); bruts.append((q + '_' + n, {k: v[m] for k, v in T.items()}))
     choisir([tout]); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=.0005); bpy.ops.object.mode_set(mode='OBJECT'); alleger_(tout, 1300); bruts.append((q + '_ombre', tables(tout))); tout.hide_render = True
@@ -267,8 +301,8 @@ def acc_(a, ty, ct, norm=False, idx=False):
     if ty == 'VEC3' and ct == 5126: e.update(min=a.min(0).tolist(), max=a.max(0).tolist())
     acces.append(e); return len(acces) - 1
 for nom, t in bruts:
-    wq = np.round(t['w'] * 255).astype(int); wq[:, 0] += 255 - wq.sum(1); cl = np.concatenate([np.round(t['p'], 5), np.round(t['n'], 3), np.round(t['u'], 5), t['j'], wq, t['z'][:, None], np.round(t['ao'], 2)[:, None]], 1); _, un_, inv = np.unique(cl, axis=0, return_index=True, return_inverse=True); f = lambda k: t[k][un_]
-    col = np.stack([f('ao') * 255, f('z') * 16, f('z') * 0, f('z') * 0 + 255], 1).round().astype(np.uint8)
+    wq = np.round(t['w'] * 255).astype(int); wq[:, 0] += 255 - wq.sum(1); cl = np.concatenate([np.round(t['p'], 5), np.round(t['n'], 3), np.round(t['u'], 5), t['j'], wq, t['z'][:, None], np.round(t['ao'], 2)[:, None], np.round(t['mou'], 2)[:, None], np.round(t['tis'], 2)[:, None]], 1); _, un_, inv = np.unique(cl, axis=0, return_index=True, return_inverse=True); f = lambda k: t[k][un_]
+    col = np.stack([f('ao') * 255, f('z') * 16, f('mou') * 255, f('tis') * 255], 1).round().astype(np.uint8)
     at = dict(POSITION=acc_(f('p').astype(np.float32), 'VEC3', 5126), NORMAL=acc_(f('n').astype(np.float32), 'VEC3', 5126), TEXCOORD_0=acc_(f('u').astype(np.float32), 'VEC2', 5126), JOINTS_0=acc_(f('j').astype(np.uint8), 'VEC4', 5121), WEIGHTS_0=acc_(wq[un_].astype(np.uint8), 'VEC4', 5121, True), COLOR_0=acc_(col, 'VEC4', 5121, True)); meshes.append(dict(name=nom, primitives=[dict(attributes=at, indices=acc_(inv.ravel().astype(np.uint32), 'SCALAR', 5125, idx=True), material=0)])); noeuds.append(dict(mesh=len(meshes) - 1, name=nom))
 noeuds.append(dict(name='equipage', children=list(range(len(noeuds))), extras=dict(noms=NOMS, os=extras))); js = json.dumps(dict(asset=dict(version='2.0', generator='equipage.py'), scene=0, scenes=[dict(nodes=[len(noeuds) - 1])], nodes=noeuds, meshes=meshes, materials=[dict(name='equipage')], accessors=acces, bufferViews=vues, buffers=[dict(byteLength=len(bin_))])).encode(); js += b' ' * (-len(js) % 4)
 open(SOR + '/equipage.glb', 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(js) + len(bin_)) + struct.pack('<II', len(js), 0x4E4F534A) + js + struct.pack('<II', len(bin_), 0x004E4942) + bin_)

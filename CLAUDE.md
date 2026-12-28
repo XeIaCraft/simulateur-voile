@@ -25,7 +25,8 @@ python3 blender/barre.py /tmp/ba.jpg   # console, arceau, table, roue, manette
 python3 blender/rouf.py /tmp/ro.jpg   # rouf, hublots, panneaux, bloqueurs, poulies, rail d'écoute, arceau des écrans, capote
 python3 blender/pont.py /tmp/po.jpg   # filières, balcons, taquets, guindeau, ancre, enrouleur, échelle, bouée
 python3 blender/loin.py   # version légère de tout cela pour les vues de loin : à refaire après chaque changement du cockpit, de la barre, du rouf ou du pont
-python3 blender/equipage.py /tmp/eq.jpg   # barreur et équipière : corps, peaux et vêtements MakeHuman (CC0, paquet npm téléchargé par humain.py), une seule texture. Ajoute --cuit pour garder la texture, seulement si aucune forme n'a changé de taille
+python3 blender/equipage.py /tmp/eq.jpg   # barreur et équipière : corps, peaux et vêtements MakeHuman (CC0, paquet npm téléchargé par humain.py), une seule texture. Ajoute --cuit pour garder la texture, seulement si aucune forme n'a changé de taille ; --forme montre les formes sans rien cuire (35 s)
+python3 blender/tenue.py                # repeint seulement la tenue (bandes, renforts, gants, barbe) à partir de la dernière cuisson
 node scripts/ressources.mjs cockpit   # puis barre, rouf, pont, loin, equipage, teck, antiderapant, cuir, toile
 ```
 
@@ -48,7 +49,7 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | `phys.js` | Physique pure, sans affichage : `BOATS`, `S` (état du bateau), `E` (vent, courant), `step(dt)`, relief et fonds `H(x,z)`, collisions, amarres, trafic, règles de priorité, pilotes |
 | `scene.js` | Three.js 0.188 : ciel, mer (shader), coques, ponts, voiles. `buildBoat()` reconstruit tout, `updBoat(t)` anime |
 | `modeles.js` | Modèles Blender de `ressources/`, cordages tressés, reflets du bateau dans le métal |
-| `equipage.js` | Barreur et équipière : squelette, poses calculées à chaque image (mains sur la roue, assis, rappel), `oeil()` donne la place de la caméra du barreur |
+| `equipage.js` | Barreur et équipière : squelette et gestes calculés à chaque image : `barrer()` (roue passée main sur main), winch, traversée du cockpit, rappel, regards (`viser`), pas (`pas`), vent dans les cheveux et la veste (`vMou`). `oeil()` donne la place de la caméra du barreur |
 | `world.js` | Terres, port, balises, autres bateaux, ambiances `AMB`, caméras, reflet |
 | `deck.js` | Accastillage `DECK` (positions réelles), écrans en direct, postes `ST`, manœuvres `ROPES`, `haul()` |
 | `vr.js` | Image double avec correction des lentilles, gyroscope, commandes au regard |
@@ -75,7 +76,7 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 - Le bateau tourne par rapport au soleil. N'enregistre **pas** la lumière directe du soleil dans les textures : seulement l'occlusion ambiante, les couleurs, le relief et la rugosité. Le soleil et ses ombres restent calculés en direct.
 - Vent debout, la grand-voile bordée empêche d'abattre : `trims()` conseille donc de la soulager.
 - Les bornes de `tests/physique.mjs` sont des garde-fous, pas des mesures. Aucune polaire n'a encore été comparée à un vrai bateau.
-- L'équipage : `placer()` reçoit les cibles des mains et des pieds et en déduit les articulations. L'ombre, le reflet et la vue de loin dessinent une version de 1 300 triangles, rangée dans la même géométrie. Si la texture paraît décalée sur les corps, la cuisson n'a pas été refaite après un changement de forme.
+- L'équipage n'a pas d'animation enregistrée. `poseCrew` choisit un geste d'après la manœuvre (écoute qui travaille, virement, gîte), tout suit sa cible avec un léger retard (`am`), et la main ne colle à sa prise qu'une fois arrivée (`saisir`). `placer()` reçoit les cibles des mains et des pieds et en déduit les articulations. L'ombre, le reflet et la vue de loin dessinent une version de 1 300 triangles, rangée dans la même géométrie. Si la texture paraît décalée sur les corps, la cuisson n'a pas été refaite après un changement de forme.
 - La clé `android/app/essai.keystore` est versionnée exprès, pour que les mises à jour s'installent par-dessus. Ne la change pas. Une publication sur le Play Store demandera une vraie clé, hors du dépôt.
 
 ## Mises à jour

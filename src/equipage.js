@@ -2,27 +2,31 @@
 // Deux personnes faites dans blender/equipage.py. Le modèle est au repos, bras écartés ; à chaque image, poseCrew dit où vont le bassin, les pieds et
 // les mains, et placer() en déduit l'angle de chaque articulation. Tout est dans le repère du bateau.
 const OSN = MOD.equipage.equipage.userData.noms, COTES = ['G', 'D'], REPOS = {}, corpsE = {}; for (const q of 'AB') { REPOS[q] = {}; for (const [k, v] of Object.entries(MOD.equipage.equipage.userData.os[q])) REPOS[q][k] = V3(...v); }
-// Teinte et rugosité par zone : peau, veste, pantalon, chemise, casquette, gilet, lunettes, souliers, sangle, boucle.
-const TENUES = { A: ['#f6dfcd', '#b3231a', '#1c2836', '#dfe6ec', '#c2ad86', '#20262b', '#08090b', '#c9b7a6', '#16191c', '#8f959a'], B: ['#fbe6da', '#e2a512', '#39424a', '#9db4c6', '#e9e6dd', '#20262b', '#0b0a09', '#a99a8c', '#16191c', '#8f959a'] }, RUG = [.5, .6, .86, .85, .9, .62, .08, .5, .75, .3];
+// Teinte et rugosité par zone : peau, veste, salopette, -, casquette, gilet, lunettes, bottes, sangle, boucle, doublure fluo du col.
+const TENUES = { A: ['#ffe6d6', '#a81d16', '#20262c', '#ffffff', '#c2ad86', '#20262b', '#08090b', '#ffffff', '#16191c', '#8f959a', '#d3ea10'], B: ['#ffece0', '#e3a313', '#2b3238', '#ffffff', '#e9e6dd', '#20262b', '#0b0a09', '#ffffff', '#16191c', '#8f959a', '#d3ea10'] }, RUG = [.5, .55, .7, .8, .9, .62, .08, .5, .75, .3, .9];
 const mEquipage = std('#ffffff', .7, 0, { vertexColors: true, map: equiC, normalMap: equiN }); mEquipage.userData.garde = true; mEquipage.normalScale.set(1.25, 1.25);
 mEquipage.onBeforeCompile = s => {
-  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float rug; varying float vRug;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvRug=rug;');
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRug;').replace('#include <color_fragment>', 'float creux=vColor.a; diffuseColor.rgb*=vColor.rgb*mix(vec3(.62,.55,.52),vec3(1.),smoothstep(.1,.8,creux));').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vRug;').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=creux; reflectedLight.indirectSpecular*=computeSpecularOcclusion(saturate(dot(geometryNormal,geometryViewDir)),creux,material.roughness);');
+  Object.assign(s.uniforms, uMou);
+  s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+attribute float rug; attribute vec2 mou; varying float vRug; uniform vec3 uVent, uQueue; uniform float uTe;`).replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
+  float fre=uTe*15.+position.y*31.+position.x*23.+position.z*17., bat=mou.y*length(uVent); objectNormal=normalize(objectNormal+vec3(.6,1.,.5)*cos(fre)*bat*.35);`).replace('#include <skinning_vertex>', `#include <skinning_vertex>
+  transformed+=normalize(objectNormal)*(sin(fre)*.5+.6*sin(fre*.43+1.))*bat*.009; transformed+=mou.x*mou.x*uQueue*(1.+.22*sin(uTe*11.-position.y*24.)*min(1.,length(uVent)));`).replace('#include <uv_vertex>', '#include <uv_vertex>\nvRug=rug;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRug;').replace('#include <color_fragment>', 'float creux=vColor.a; diffuseColor.rgb*=mix(vec3(1.),vColor.rgb,sampledDiffuseColor.a)*mix(vec3(.62,.55,.52),vec3(1.),smoothstep(.1,.8,creux));').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vRug;').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=creux; reflectedLight.indirectSpecular*=computeSpecularOcclusion(saturate(dot(geometryNormal,geometryViewDir)),creux,material.roughness);');
 };
 function corps(q) {                                                               // tête, tronc, membres, puis la version légère : un seul objet, dont on ne dessine qu'une tranche
-  const p = [], n = [], u = [], j = [], w = [], c = [], r = [], I = [], v = V3(), k = new THREE.Color(), T = {}; for (const m of ['tete', 'tronc', 'membres', 'ombre']) {
+  const p = [], n = [], u = [], j = [], w = [], c = [], r = [], mo = [], I = [], v = V3(), k = new THREE.Color(), T = {}; for (const m of ['tete', 'tronc', 'membres', 'ombre']) {
     const o = MOD.equipage[q + '_' + m], a = o.geometry.attributes, b = p.length / 3, i0 = I.length; o.updateWorldMatrix(true, false);
-    for (let i = 0; i < a.position.count; i++) { v.fromBufferAttribute(a.position, i).applyMatrix4(o.matrixWorld); p.push(v.x, v.y, v.z); v.fromBufferAttribute(a.normal, i).normalize(); n.push(v.x, v.y, v.z); u.push(a.uv.getX(i), a.uv.getY(i)); for (const g of ['getX', 'getY', 'getZ', 'getW']) { j.push(a.skinIndex[g](i)); w.push(a.skinWeight[g](i)); } const z = Math.round(a.color.getY(i) * 255 / 16); k.set(TENUES[q][z]); c.push(k.r, k.g, k.b, a.color.getX(i)); r.push(RUG[z]); }
+    for (let i = 0; i < a.position.count; i++) { v.fromBufferAttribute(a.position, i).applyMatrix4(o.matrixWorld); p.push(v.x, v.y, v.z); v.fromBufferAttribute(a.normal, i).normalize(); n.push(v.x, v.y, v.z); u.push(a.uv.getX(i), a.uv.getY(i)); for (const g of ['getX', 'getY', 'getZ', 'getW']) { j.push(a.skinIndex[g](i)); w.push(a.skinWeight[g](i)); } const z = Math.round(a.color.getY(i) * 255 / 16); k.set(TENUES[q][z]); c.push(k.r, k.g, k.b, a.color.getX(i)); r.push(RUG[z]); mo.push(a.color.getZ(i), a.color.getW(i)); }
     for (const i of o.geometry.index.array) I.push(b + i); T[m] = [i0, I.length - i0];
   }
-  const g = new THREE.BufferGeometry(); for (const [nom, t, e] of [['position', p, 3], ['normal', n, 3], ['uv', u, 2], ['skinWeight', w, 4], ['color', c, 4], ['rug', r, 1]]) g.setAttribute(nom, new THREE.Float32BufferAttribute(t, e)); g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(j, 4)); g.setIndex(I); g.userData.garde = true;
+  const g = new THREE.BufferGeometry(); for (const [nom, t, e] of [['position', p, 3], ['normal', n, 3], ['uv', u, 2], ['skinWeight', w, 4], ['color', c, 4], ['rug', r, 1], ['mou', mo, 2]]) g.setAttribute(nom, new THREE.Float32BufferAttribute(t, e)); g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(j, 4)); g.setIndex(I); g.userData.garde = true;
   const os = OSN.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }), o = new THREE.SkinnedMesh(g, mEquipage); o.bindMode = 'detached'; o.bind(new THREE.Skeleton(os, OSN.map(k => { const t = REPOS[q][k]; return new THREE.Matrix4().makeTranslation(-t.x, -t.y, -t.z); })), new THREE.Matrix4());
   o.frustumCulled = false; o.boundingSphere = new THREE.Sphere(V3(0, 1, 0), 3); o.castShadow = o.receiveShadow = true; const fin = T.membres[0] + T.membres[1], tranche = (a, b) => g.setDrawRange(a, b), leger = () => tranche(...T.ombre);
   o.onBeforeRender = (_, __, cm) => { if (cm !== cam && !VR.on || o.userData.loin) leger(); else { const a = o.userData.sansTete ? T.tronc[0] : 0; tranche(a, fin - a); } }; o.onBeforeShadow = leger;   // l'ombre et le reflet n'ont pas besoin des boutons
   return corpsE[q] = o;
 }
 for (const q of 'AB') corps(q);
-function buildCrew() { K.crew = [B.hz, ...B.cz].slice(0, 2).map((z, n) => { const q = 'AB'[n], o = corpsE[q], g = new THREE.Group(); g.add(o); boat.add(g); o.layers.set(0); o.layers.enable(1); return { g, z, n, o, r: REPOS[q], P: {}, Q: {}, s: -1, t: n * 7 }; }); }
+function buildCrew() { K.crew = [B.hz, ...B.cz].slice(0, 2).map((z, n) => { const q = 'AB'[n], o = corpsE[q], g = new THREE.Group(); g.add(o); boat.add(g); o.layers.set(0); o.layers.enable(1); return { g, z, n, o, r: REPOS[q], P: {}, Q: {}, s: -1, t: n * 7, main: [0, 1].map(() => ({ g: V3(), a: V3(0, 0, 1), d: V3(0, 0, -1), h: 0 })), pied: [0, 1].map(() => ({ p: V3(), q: new THREE.Quaternion(), k: 1 })) }; }); }
 // ----- squelette -----
 const _m4 = new THREE.Matrix4(), UN = V3(1, 1, 1), qd = (d, n) => { const y = d.clone().normalize(), z = n.clone().addScaledVector(y, -n.dot(y)).normalize(), x = V3().crossVectors(y, z); return new THREE.Quaternion().setFromRotationMatrix(_m4.makeBasis(x, y, z)); };
 const de = (d, n, d1, n1) => qd(d1, n1).multiply(qd(d, n).invert()), melQ = (a, b, t) => a.clone().slerp(b, t), sub = (a, b) => V3().subVectors(a, b), balance = (q, d, d1) => { const e = d.clone().applyQuaternion(q).normalize(); return new THREE.Quaternion().setFromUnitVectors(e, d1.clone().normalize()).multiply(q); };
@@ -47,28 +51,82 @@ function placer(c, po) {
 const rY = a => new THREE.Quaternion().setFromAxisAngle(UP, a), rX = a => new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), a), rZ = a => new THREE.Quaternion().setFromAxisAngle(V3(0, 0, 1), a);
 const oeil = () => { const c = K.crew[0]; return c.P.tete && c.P.tete.clone().add(sub(c.r.oeil, c.r.tete).applyQuaternion(c.Q.torse)).add(V3(0, .03, B.wheel ? .13 : .06)); };   // d'où voit le barreur : un peu en retrait, pour garder ses mains dans l'image
 function majCrew() { const loin = O.cam !== 1 && cam.position.distanceTo(boat.position) > 13; for (const c of K.crew) c.o.userData.loin = loin; }
+// Tout ce qui bouge suit une cible avec un peu de retard : am(valeur, cible, vivacité, dt).
+const am = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), amV = (a, b, k, dt) => a.lerp(b, 1 - Math.exp(-k * dt)), penche = (h, f) => new THREE.Quaternion().setFromUnitVectors(UP, UP.clone().lerp(h, f).normalize()), hasard = (a, b) => a + Math.random() * (b - a);
+let causeT = 12;                                                                 // de temps en temps ils se parlent : chacun regarde l'autre
+// Où il regarde : le génois, l'horizon, les cadrans, le vent qui arrive, l'autre… La tête tourne d'un coup, puis s'arrête, comme en vrai.
+function viser(c, qT, dt, force) {
+  const w = -S.side, L = B.L, autre = K.crew[1 - c.n]; if ((c.rT = (c.rT || 0) - dt) < 0) {
+    const choix = c.n || !B.wheel ? [[4, V3(w * L * .05, L * .5, -L * .35)], [3, V3(-w * 60, 1, -90)], [3, V3(w * 50, 0, -80)], [1.4, V3(w * L * .1, L * .9, -L * .05)], [1, V3(-w * 90, 2, 20)], [1, V3(w * 1.2, B.co[2], -1)]] : [[4, V3(w * L * .06, L * .42, -L * .42)], [4, V3(0, 1, -90)], [1.6, V3(w * L * .12, L * .85, -1)], [1.6, V3(0, B.co[2] + 1.05, B.wz - .3)], [2, V3(-w * 70, 0, -60)], [1.2, V3(w * 70, 1, -70)]];
+    let q = Math.random() * choix.reduce((a, x) => a + x[0], 0); c.vise = choix.find(x => (q -= x[0]) < 0)?.[1] || choix[0][1]; c.rT = hasard(1.2, 4.6);
+  }
+  const cause = causeT < 0 && autre?.P.tete && autre.g.visible, o = c.P.tete || V3(0, 2, 0), v = sub(force || (cause ? autre.P.tete : c.vise), o).normalize().applyQuaternion(qT.clone().invert()), y = clamp(Math.atan2(-v.x, -v.z), -1.2, 1.2), p = clamp(Math.asin(clamp(v.y, -1, 1)), -.75, .55);
+  c.lac = am(c.lac || 0, y, 7.5, dt); c.tan = am(c.tan || 0, p + (cause ? .07 * Math.max(0, Math.sin(causeT * 7 + c.n * 2)) : 0), 7.5, dt); return qT.clone().multiply(rY(c.lac)).multiply(rX(c.tan));
+}
+// Un pied posé ne glisse pas : quand il est trop loin de sa place, il fait un pas.
+function pas(c, k, p, q, dt) {
+  const f = c.pied[k], o = c.pied[1 - k]; if (dt > 5) { f.p.copy(p); f.q.copy(q); f.k = 1; }
+  if (f.k >= 1 && o.k >= .75 && (f.p.distanceTo(p) > .09 || f.q.angleTo(q) > .5)) { f.k = 0; f.p0 = f.p.clone(); f.q0 = f.q.clone(); }
+  if (f.k < 1) { f.k = Math.min(1, f.k + dt / .34); const e = smooth(0, 1, f.k); f.p.copy(f.p0).lerp(p, e); f.p.y += Math.sin(f.k * Math.PI) * (.03 + .16 * Math.min(.5, f.p0.distanceTo(p))); f.q.copy(f.q0).slerp(q, e); } return f;
+}
+// La main va vers sa prise, puis y reste collée (tient) tant que le geste dure.
+function saisir(c, k, m, tient, dt) { const h = c.main[k]; h.h = clamp(h.h + (tient ? dt / .3 : -dt / .18), 0, 1); amV(h.g, m.g, 6.5, dt); amV(h.a, m.a, 8, dt).normalize(); amV(h.d, m.d, 8, dt).normalize(); const e = smooth(0, 1, h.h); if (h.h >= 1) h.g.copy(m.g); return { g: h.g.clone().lerp(m.g, e), a: h.a.clone().lerp(m.a, e).normalize(), d: h.d.clone(), pole: m.pole }; }
+const posB = o => boat.worldToLocal(o.getWorldPosition(V3()));
 function poseCrew(grab, pull, t) {
-  const [sx, hx, sy, ft] = B.sit, ph = clamp(S.phi, -.5, .5); for (const c of K.crew) {
-    const tgt = Math.abs(S.crew) < .12 ? Math.sign(c.s) * .8 : clamp(S.crew * 2.2, -1, 1); c.s += (tgt - c.s) * .07; const s = c.s, a = Math.abs(s), sg = Math.sign(s) || 1, z = c.z, r = c.r, cap = S.cap === 1 || S.cap === 2 && S.capT < 5; c.g.visible = !cap && c.show !== false; if (cap) continue;
-    const T = t + c.t, vie = .012 * Math.sin(T * 1.5), va = .5 * Math.sin(T * .31) + .5 * Math.sin(T * .127 + 2), chv = r.piedG.y + .008, os = r.bassin.y - r.cuisse1G.y, jambe = r.cuisse1G.distanceTo(r.jambeG) + r.jambeG.distanceTo(r.piedG), po = { mains: [], pieds: [] };   // la poitrine respire, le regard se promène
-    if (B.wheel && !c.n) {                                                        // à la roue, debout : les pieds restent, le corps cherche la verticale
-      const w = K.wheel.position, y0 = B.co[2], x = s * .15, zp = z + .13; po.p = V3(x - Math.tan(ph) * .34, y0 + chv + jambe * .972 + os, zp); po.qB = rZ(ph * .5); po.qT = rZ(ph * .85).multiply(rX(-.07 + vie)); po.qH = rZ(ph * .9).multiply(rY(sg * .1 + va * .35)).multiply(rX(.04 + .05 * Math.sin(T * .4)));
-      for (const e of [-1, 1]) {
-        const an = e * .8 + s * .2 - S.helm * .5 - ph * .5, R = K.wr; po.mains.push({ g: V3(w.x + Math.sin(an) * R, w.y + Math.cos(an) * R, w.z), a: V3(-e * Math.cos(an), e * Math.sin(an), 0), d: V3(-e * .15, -.25, -1), pole: V3(e * .55, -1, .3) });
-        po.pieds.push({ p: V3(x + e * .125, y0 + chv, zp + .05 - e * .05), q: rY(-e * .12), pole: V3(e * .06, 0, -1) });
-      }
-    } else {                                                                      // assis, face à l'intérieur ; en passant d'un bord à l'autre, on se lève un peu
-      const gros = B.wheel, hk = gros ? 0 : clamp(Math.abs(S.crew) * 1.15 - .1, 0, 1) * a, x = gros ? s * (sx - .27) : s * (sx + hx * hk), sol = B.co[2] + (gros ? 0 : (ft - B.co[2]) * hk), siege = gros ? B.co[3] : sy - .17, q = clamp(s * 1.6, -1, 1) * Math.PI / 2, lev = 1 - smooth(.25, .7, a), av = V3(0, 0, -1).applyAxisAngle(UP, q), dr = V3(1, 0, 0).applyAxisAngle(UP, q), dos = (gros ? .13 : .1) + .6 * hk + .5 * clamp(-ph * sg, -.2, .5) * a + vie;
-      po.p = V3(x, siege + .1 + os + lev * .22, z); po.qB = rY(q).multiply(rX(dos * .7)); po.qT = rY(q * .82).multiply(rX(dos - (gros ? .08 : 0))); po.qH = rY(q * .3 + va * .4).multiply(rX(.1 + .06 * Math.sin(T * .37)));
-      const cui = r.cuisse1G.distanceTo(r.jambeG), at = (d, h, l) => po.p.clone().addScaledVector(av, d).addScaledVector(dr, l).add(V3(0, h - os, 0)), sh = at(-Math.sin(dos) * .45, .45, 0), arr = sg > 0 ? 0 : 1;   // arr : la main du côté de l'arrière
+  const [sx, hx, sy, ft] = B.sit, ph = clamp(S.phi, -.5, .5), haut = V3(0, 1, 0).applyQuaternion(boat.quaternion.clone().invert()), fo = sail('foc'), gv = sail('gv'), sauve = S.cap === 1 || S.cap === 2 && S.capT < 5;
+  const dt0 = t - (K.crewT ?? -99), saut = dt0 < 0 || dt0 > .5, dt = saut ? 10 : dt0; K.crewT = t; if ((causeT -= saut ? 0 : dt) < -3.4) causeT = hasard(16, 38);
+  const da = saut ? 0 : wrap(S.awa - K.crewA) / Math.max(dt, .004); K.crewA = S.awa; K.crewR = saut ? 0 : am(K.crewR || 0, da, 5, dt); const vy = saut ? 0 : (pose.y - K.crewY) / Math.max(dt, .004), ay = saut ? 0 : (vy - (K.crewV || 0)) / Math.max(dt, .004); K.crewY = pose.y; K.crewV = vy; vMou(dt);
+  for (const c of K.crew) {
+    const tgt = Math.abs(S.crew) < .12 ? Math.sign(c.s) * .8 : clamp(S.crew * 2.2, -1, 1); c.s = am(c.s, tgt, c.n ? 3 : 2.5, dt); const s = c.s, a = Math.abs(s), sg = Math.sign(s) || 1, r = c.r; c.g.visible = !sauve && c.show !== false; if (sauve) { c.h = null; continue; }
+    // l'équilibre : le corps cherche la verticale avec un temps de retard, et les genoux encaissent les vagues
+    if (!c.h || saut) { c.h = haut.clone(); c.hv = V3(); } else { const n = Math.ceil(dt / .02), e = dt / n; for (let i = 0; i < n; i++) { c.hv.addScaledVector(sub(haut, c.h), 46 * e).multiplyScalar(Math.exp(-8.5 * e)); c.h.addScaledVector(c.hv, e); } } c.fl = am(c.fl || 0, clamp(ay * .014, -.02, .07), 6, dt); if ((c.aT = (c.aT || 0) - dt) < 0) { c.app = c.app > 0 ? -1 : 1; c.aT = hasard(6, 17); } c.ap = am(c.ap || 0, c.app, 1.6, dt);
+    const T = t + c.t, vie = .012 * Math.sin(T * 1.5), chv = r.piedG.y + .008, os = r.bassin.y - r.cuisse1G.y, cui = r.cuisse1G.distanceTo(r.jambeG), jambe = cui + r.jambeG.distanceTo(r.piedG), po = { mains: [], pieds: [] }, vue1 = O.cam === 1 && !c.n;
+    if (B.wheel && !c.n) barrer(c, po, { s, sg, dt, T, vie, chv, os, jambe, vue1, gv, fo });
+    else {
+      const gros = B.wheel, hk = gros ? 0 : clamp(Math.abs(S.crew) * 1.15 - .1, 0, 1) * a, sol = B.co[2] + (gros ? 0 : (ft - B.co[2]) * hk), siege = gros ? B.co[3] : sy - .17; let x = gros ? sg * (sx - .27) : s * (sx + hx * hk), z = c.z, cap = clamp(s * 1.6, -1, 1) * Math.PI / 2, lev = gros ? 0 : 1 - smooth(.25, .7, a), w = null, puits = 0;
+      if (gros) {                                                                 // l'équipière manœuvre le génois : elle va au winch quand l'écoute travaille ou que le bateau vire
+        const lee = -S.side * (fo.back ? -1 : 1), vire = Math.abs(S.awa) < .8 && K.crewR * S.awa < 0 && Math.abs(S.awa / K.crewR) < 2.4; w = K.deck.win?.[lee < 0 ? 'gB' : 'gT']; const v = w && c.w === w && !saut ? Math.abs(w.a - c.wa) / Math.max(dt, .004) : 0; c.w = w; c.wa = w?.a; c.act = am(c.act || 0, v, 5, dt); c.agi = saut ? 0 : c.bord !== S.side && c.bord ? 5.5 : c.act > (c.agi > 0 ? 1.2 : 3) || vire ? Math.max(c.agi || 0, 2.2) : (c.agi || 0) - dt; c.bord = S.side; const va = w && c.agi > 0 && !ST.id && fo.up > .5; if (!va) w = null;
+        if (w) { puits = deckProf(B, (B.zs - w.p.z) / B.L)[6][0]; x = w.side * Math.min(Math.abs(w.p.x) - .42, puits + .01); z = w.p.z - .04; cap = -w.side * Math.PI / 2; }
+        c.pos ||= V3(x, 0, z); if (saut) c.pos.set(x, 0, z); const but = V3(x, 0, z); if (c.pos.x * x < 0 || Math.abs(c.pos.x) < .28 && Math.abs(x) > .4) but.z = Math.min(z, c.z - .1); const e = sub(but, c.pos), D = e.length(), D1 = Math.hypot(x - c.pos.x, z - c.pos.z); c.pos.addScaledVector(e, D > 1e-4 ? Math.min(1, dt * Math.min(1.55, .15 + D * 3.6) / D) : 0); c.deb = am(c.deb || 0, w || D1 > .16 ? 1 : 0, w || D1 > .16 ? 6 : 3.2, dt); c.tr = smooth(.1, .4, D1); x = c.pos.x; z = c.pos.z;
+      } else { c.deb = 0; c.tr = 0; }
+      c.cap = c.cap == null || saut ? cap : am(c.cap, cap, gros ? 5 : 30, dt); const q = c.cap, av = V3(0, 0, -1).applyAxisAngle(UP, q), dr = V3(1, 0, 0).applyAxisAngle(UP, q), D = c.deb;
+      if ((c.vT = (c.vT || 0) - dt) < 0) { c.var = gros ? Math.random() * 3 | 0 : 0; c.vT = hasard(9, 22); } const acc = !gros ? 0 : c.var === 1 ? -.42 : c.var === 2 ? .14 : 0; c.acc = am(c.acc || 0, acc, 1.8, dt);        // assise droite, coudes sur les genoux, ou adossée
+      const charge = w && c.act > .5 ? .07 * Math.sin(-w.hr) : 0, dos = lerp((gros ? .13 : .1) + .6 * hk + .5 * clamp(-ph * sg, -.2, .5) * a + c.acc, w ? -.68 : -.34, D) + vie + charge;
+      po.p = V3(x, lerp(siege + .1 + os + lev * .22, B.co[2] + chv + jambe * (w ? .945 : .86) + os - c.fl, D), z).addScaledVector(av, (w ? 0 : -.08) * D); const eq = penche(c.h, lerp(gros ? .25 : .12, .75, D)); po.qB = eq.clone().multiply(rY(q)).multiply(rX(dos * lerp(.7, .5, D))); po.qT = eq.clone().multiply(rY(q * (w ? 1 : .86) + (c.lac || 0) * .16)).multiply(rX(dos - (gros ? .08 * (1 - D) : 0)));
+      po.qH = viser(c, po.qT, dt, w && c.act > .4 ? w.p : null);
+      const at = (d, h, l) => po.p.clone().addScaledVector(av, d).addScaledVector(dr, l).add(V3(0, h - os, 0)), sh = at(-Math.sin(dos) * .45, .45, 0), arr = sg > 0 ? 0 : 1;   // arr : la main du côté de l'arrière
+      const ec = c.n ? fo : gv, ve = saut ? 0 : (ec.sheet - (c.ec ?? ec.sheet)) / Math.max(dt, .004); c.ec = ec.sheet; c.bo = am(c.bo || 0, clamp(ve * 4, 0, 1), 4, dt); c.ph = (c.ph || 0) + dt * 7 * c.bo;       // on borde par brassées
       [-1, 1].forEach((e, k) => {
-        po.pieds.push({ p: gros ? V3(0, sol + chv, 0).add(at(cui * .93, 0, e * .15).setY(0)) : V3(sg * (sx - .47), sol + chv + .05 * hk, z).addScaledVector(dr, e * .13), q: rY(q - e * .15).multiply(rX(.35 * hk)), pole: V3(0, 1, 0).addScaledVector(av, .6).addScaledVector(dr, e * .18) });
-        const pole = V3(0, -1, 0).addScaledVector(dr, e * .8).addScaledVector(av, -.3); let g = at(.33, .135, e * .15), A = dr.clone().multiplyScalar(-e).addScaledVector(av, .35), d = av.clone().addScaledVector(V3(0, -1, 0), .25);      // au repos : le poing sur la cuisse
-        const tenir = (p, b) => { g = p; A = b; d = sub(p, sh).normalize().addScaledVector(av, .5); };
-        if (!c.n && k === arr) tenir(grab.clone(), sub(grab, V3(grab.x - s * .4, grab.y - .12, grab.z + .08)).negate()); else if (!gros && k !== arr) { const p = c.n ? at(.36, .24, e * .1) : pull.clone().lerp(sh, .55); tenir(p, sub(c.n ? V3(sg * .2, ft + .2, z - .4) : pull, p)); }
-        po.mains.push({ g, a: A, d, pole });
+        const genou = w && c.tr < .6 && k === (w.side > 0 ? 0 : 1);                                                // au winch : un genou sur le banc, l'autre pied au fond du cockpit
+        const pd = gros ? lerp(cui * .93, .12, D) : 0, p = genou ? po.p.clone().addScaledVector(av, -.33).addScaledVector(dr, e * .13).setY(siege + .075) : w && c.tr < .6 ? V3(w.side * (puits - .27), sol + chv, z).addScaledVector(dr, e * .16) : gros ? V3(0, sol + chv, 0).add(at(pd + (D > .5 ? e * .06 : (c.var === 2 ? .10 * e : 0)), 0, e * lerp(.15, .17, D)).setY(0)) : V3(sg * (sx - .47), sol + chv + .05 * hk, z).addScaledVector(dr, e * .13), f = pas(c, k, p, rY(q - e * .15).multiply(rX(genou ? -1.25 : .35 * hk)), dt);
+        po.pieds.push({ p: f.p.clone(), q: f.q.clone(), pole: V3(0, genou ? -.8 : 1 - D * .8, 0).addScaledVector(av, .6 + D).addScaledVector(dr, e * .18) });
+        const pole = V3(0, -1, 0).addScaledVector(dr, e * .8).addScaledVector(av, -.3); let tient = false, g = c.var === 1 && gros ? at(.44, .20, e * .10) : at(.33, .135, e * .15), A = dr.clone().multiplyScalar(-e).addScaledVector(av, .35), d = av.clone().addScaledVector(V3(0, -1, 0), .25);      // au repos : le poing sur la cuisse
+        const tenir = (p, b, t = true) => { tient = t; g = p; A = b; d = sub(p, sh).normalize().addScaledVector(av, .5); };
+        if (gros && c.var === 2 && !w && e * sg < 0 === false) { g = at(-.02, .30, e * .42); A = av.clone(); d = dr.clone().multiplyScalar(e).add(V3(0, -.4, 0)); }                            // un bras posé sur l'hiloire
+        if (gros && c.tr > .3) { g = at(.34, .34 + .05 * Math.sin(T * 6 + e), e * .27); A = V3(0, 0, 1).applyAxisAngle(UP, q + e * .6); d = av.clone(); }
+        if (w && c.tr < .5) { if (k === (w.side > 0 ? 1 : 0)) tenir(posB(w.pg).add(V3(0, .055 * w.k, 0)), V3(0, 1, 0), c.tr < .2); else tenir(V3(w.p.x - w.side * .05, w.p.y + .035, w.p.z + (w.side > 0 ? -1 : 1) * (w.side > 0 ? .34 : .34)), av.clone().addScaledVector(dr, -e * .4), c.tr < .2); d = av.clone().add(V3(0, -.55, 0)); }
+        if (!c.n && k === arr) tenir(grab.clone(), sub(grab, V3(grab.x - s * .4, grab.y - .12, grab.z + .08)).negate()); else if (!gros && k !== arr) { const tire = .16 * Math.sin(c.ph + c.n) * c.bo, p = c.n ? at(.36 - tire, .24 + tire * .8, e * .1) : pull.clone().lerp(sh, .55 + tire); tenir(p, sub(c.n ? V3(sg * .2, ft + .2, z - .4) : pull, p)); }
+        const m = saisir(c, k, { g, a: A, d, pole }, tient, dt); po.mains.push(m);
       });
     }
     placer(c, po); if (!c.n) c.hand = po.mains[s > 0 ? 0 : 1].prise;
   }
+}
+// À la roue, debout. Chaque main garde sa prise sur la jante qui tourne ; quand elle part trop loin, elle lâche et reprend plus haut, l'une après l'autre.
+function barrer(c, po, { s, sg, dt, T, vie, chv, os, jambe, vue1, gv, fo }) {
+  const w = K.wheel.position, y0 = B.co[2], x = s * .15, zp = c.z + .13, h = c.h, R = K.wr, tour = S.helm * 2.6, app = vue1 ? 0 : c.ap; po.p = V3(x + h.x / h.y * .34 + .032 * app, y0 + chv + jambe * (.968 - .006 * Math.abs(app)) + os - c.fl, zp + h.z / h.y * .2); po.qB = penche(h, .5).multiply(rZ(-.035 * app)); po.qT = penche(h, .88).multiply(rY(vue1 ? 0 : (c.lac || 0) * .2)).multiply(rZ(.03 * app)).multiply(rX(-.07 + vie - c.fl * .8)); po.qH = viser(c, po.qT, dt);
+  if (!c.geste && (c.gT = (c.gT ?? 9) - dt) < 0) { c.gT = hasard(15, 34); if (!vue1 && Math.abs(S.r) < .06) c.geste = { k: Math.random() * 2 | 0, t: 0 }; } if (c.geste && (c.geste.t += dt) > 2.1) c.geste = null;                                          // il remet sa casquette
+  [-1, 1].forEach((e, k) => {
+    const m = c.main[k], repos = e * .82 + s * .15, borne = v => clamp(v, repos - .62, repos + .62); m.b ??= repos - tour; if (dt > 5) { m.b = repos - tour; m.k = 1; } let an = m.b + tour; const o = c.main[1 - k];
+    if ((m.k ?? 1) >= 1 && (o.k ?? 1) >= .8 && Math.abs(an - repos) > .78) { m.k = 0; m.b0 = m.b; m.b1 = repos - Math.sign(an - repos) * .5 - tour; } if ((m.k ?? 1) < 1) { m.k = Math.min(1, m.k + dt / .36); m.b = lerp(m.b0, m.b1, smooth(0, 1, m.k)); an = m.b + tour; } else an = borne(an) * .15 + an * .85;
+    const l = Math.sin(Math.PI * (m.k ?? 1)), RR = R - .05 * l; let g = V3(w.x + Math.sin(an) * RR, w.y + Math.cos(an) * RR, w.z + .075 * l), A = V3(-e * Math.cos(an), e * Math.sin(an), 0).multiplyScalar(Math.sign(Math.cos(an)) || 1), d = V3(-e * .15, -.25, -1), tient = true;
+    if (c.geste?.k === k && c.P.tete) { const q = c.Q.tete, f = c.geste.t; if (f > .15 && f < 1.75) { g = V3(e * .05, .165 + .012 * Math.sin(f * 9), -.155).applyQuaternion(q).add(c.P.tete); A = V3(-e, .2, 0).applyQuaternion(q); d = V3(-e * .35, .6, -.5).applyQuaternion(q); tient = false; } }
+    po.mains.push(saisir(c, k, { g, a: A, d, pole: V3(e * .55, -1, .3) }, tient, dt)); const f = pas(c, k, V3(x + e * .135, y0 + chv, zp + .05 - e * .05), rY(-e * .14), dt); po.pieds.push({ p: f.p.clone(), q: f.q.clone(), pole: V3(e * .06, 0, -1) });
+  });
+}
+// Le vent dans les cheveux et les vêtements : décalage calculé dans le shader.
+const uMou = { uVent: { value: V3() }, uQueue: { value: V3() }, uTe: { value: 0 } }, queue = { v: V3(), p: null };
+function vMou(dt) {
+  const f = Math.min(dt, .1), V = uMou.uVent.value.set(-Math.sin(S.awa), 0, Math.cos(S.awa)).multiplyScalar(clamp(S.aws / 14, 0, 1.3)); uMou.uTe.value = (uMou.uTe.value + f) % 1000; const c = K.crew[1], t = c?.P.tete; if (!t) return; const q = uMou.uQueue.value, dp = queue.p ? sub(t, queue.p) : V3(); queue.p = t.clone(); if (dt > 1) return q.set(0, 0, 0);
+  const n = Math.ceil(f / .02) || 1, e = f / n, but = V.clone().multiplyScalar(.10).add(V3(0, .02 * V.length(), 0)); q.sub(dp.clampLength(0, .08)); for (let i = 0; i < n; i++) { queue.v.addScaledVector(sub(but, q), 60 * e).multiplyScalar(Math.exp(-5 * e)); q.addScaledVector(queue.v, e); } q.clampLength(0, .16);
 }

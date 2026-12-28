@@ -125,7 +125,7 @@ function updDeck(t) {
   for (const w of Object.values(dk.win)) {
     const g = w.id[0] === 'g', act = g && w.side === lee; if (g) { const v = fo.sheet; if (act && w.v != null) { w.a -= (v - w.v) * 34; if (!ST.id) w.sens = 1; } w.v = v; }
     // cliquet : le tambour et la manivelle n'avancent qu'en bordant ; en choquant, le bout glisse sur le tambour arrêté
-    const da = w.a - w.a0; w.a0 = w.a; w.dr += da * .45; if (da < 0) { w.t += da * .45; w.hr += da * w.sens; } w.d.rotation.y = w.t; w.m.defiler(w.dr * 1.74);
+    const da = w.a - w.a0; w.a0 = w.a; w.dr += da * .45; if (da < 0) { w.t += da * .45; w.hr += (ST.id ? da : Math.max(da, -.16)) * w.sens; } w.d.rotation.y = w.t; w.m.defiler(w.dr * 1.74);
     const here = ST.id && ST.w === w.id, charge = act ? areaOf(fo) > .3 : !g; w.h.visible = here || (act && !ST.id); w.h.rotation.y = w.hr + (here ? 0 : 1.2); w.pg.rotation.y = -w.hr;
     const pres = w.g.getWorldPosition(vPres).distanceTo(cam.position) < 2.7; for (const o of w.pres) o.visible = pres; w.loin.material = pres ? mFantome : w.lm; w.lb.visible = !pres;   // de loin, la version légère
     w.bouts.forEach((o, i) => { o.visible = pres && charge === !i; if (o.userData.suite) o.userData.suite.visible = charge === !i; });
