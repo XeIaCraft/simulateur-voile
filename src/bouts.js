@@ -1,0 +1,97 @@
+// ===== Bouts : ce qui les retient, et ce qui arrive quand plus rien ne les retient =====
+// f : bloqueur fermé, taquet garni, frein serré ou écoute prise dans le self-tailer. pr : part de la charge reprise par le winch, de 0 à 1. vit : vitesse à laquelle le bout file, en part de sa course par seconde.
+const BT = {}, etat = k => BT[k] ||= { f: true, pr: 0, vit: 0, t: 0 }, petit = () => B.L < 8, tenue = r => r.tenue === 'bloqueur' && petit() ? 'taquet' : r.tenue;
+const MOTS = {                                                                // [ouvrir, fermer, état fermé, état ouvert, ce qu'on dit quand il tient et qu'on veut mollir]
+  bloqueur: ['Ouvrir le bloqueur', 'Fermer le bloqueur', 'fermé', 'ouvert', 'Le bloqueur tient le bout : ouvre-le pour mollir.'],
+  taquet: ['Libérer du taquet', 'Tourner au taquet', 'au taquet', 'libre', 'Le bout est au taquet : libère-le pour mollir.'],
+  winch: ['Larguer du winch', 'Remettre sur le winch', 'sur le winch', 'larguée', ''],
+  frein: ['Desserrer le frein', 'Serrer le frein', 'freiné', 'libre', 'Le frein du guindeau est serré : desserre-le pour filer de la chaîne.'],
+};
+const DUR = { bloqueur: 1800, taquet: 2500, winch: 1e9, frein: 1e9 };            // au-delà, en newtons, le levier ne s'ouvre plus à la main
+function rangerBouts() { S.awm = null; for (const k in BT) delete BT[k]; for (const s of S.sl) { s.co = B.L < 8 && !B.dinghy; delete s.hb; delete s.bo; s.cr = 0; } }
+const surWinch = k => ST.id && ST.rope?.k === k && !!K.deck.win?.[ST.w];
+
+// Ouvrir ou fermer. Rend faux si le levier refuse.
+function tenir(k, ferme) {
+  const r = ROPES[k], e = etat(k), m = tenue(r), ld = r.load(); if (e.f === ferme) return true;
+  if (ferme) { const v = e.vit; e.f = true; e.vit = 0; e.pr = 0; clac(1); note(v > .25 ? 'Refermé en catastrophe : le bout a chauffé dans les mâchoires.' : `${r.n} : ${MOTS[m][2]}.`); }
+  else {
+    if (r.side && sail('foc').back && r.side === leeW()) { freeJib(); clac(0); note('Écoute larguée : elle file, le foc passe.'); return true; }
+    const reste = ld * (1 - (surWinch(k) ? e.pr : 0)); if (reste > DUR[m]) { note(ld > 1e5 ? 'Ce bout est bloqué par la voile.' : `Levier coincé : ${fr(ld / 10)} daN dessus. ${surWinch(k) ? 'Tourne d’abord la manivelle, le winch reprendra la charge.' : 'Prends ce bout au winch d’abord.'}`); return false; }
+    e.f = false; clac(0); if (m === 'bloqueur' && surWinch(k)) { if (e.pr < .7 && ld > 250) { r.set(Math.max(0, r.get() - Math.min(.04, ld / 4e4))); note('Le bout a claqué sur le winch : reprends la charge avant d’ouvrir.'); } else note('Le winch tient seul. Mollis en douceur.'); e.pr = 1; }
+  }
+  if (ST.id) posts(); return true;
+}
+const basculer = k => tenir(k, !etat(k).f);
+
+// À quelle vitesse le bout file-t-il si on le lâche ?
+const file = r => r.libre ? r.libre() : clamp((r.load() - 45) / 700, 0, 1.6) * 1.2;
+let clT = 0;
+function bouts(dt) {
+  if (!O.bouts || G.mode === 'home') return;
+  for (const k in BT) {
+    const e = BT[k], r = ROPES[k], m = tenue(r); if (r.side && r.side !== leeW()) { e.vit = 0; continue; }
+    if (e.f || (m === 'bloqueur' && surWinch(k)) || (e.t -= dt) > 0) { e.vit = 0; continue; }      // tenu : mâchoires, tambour, ou main sur le bout
+    const v = r.get(), veut = v > 0 ? file(r) : 0; e.vit += (veut - e.vit) * Math.min(1, dt * 5); if (v <= 0 || e.vit < .002) { e.vit = 0; continue; }
+    if (e.vit > .05 && ST.rope?.k !== k && G.msgT <= 0) say(`${r.n} : plus rien ne retient ce bout, il file ! Reprends-le vite.`, '', 2.5);
+    r.set(Math.max(0, v - e.vit * dt)); const w = K.deck.win?.[ST.rope?.k === k ? ST.w : r.w]; if (w) w.a += e.vit * dt * 14; if ((clT -= dt) < 0) { clT = .05; if (e.vit > .08) { bruit(90 + e.vit * 160, .05); if (ST.id) navigator.vibrate?.(4); } }
+  }
+  // dériveur et quillard : l'écoute est dans la main, ou coincée au taquet
+  if (petit() && !G.demo) for (const s of S.sl) {
+    if (!s.man || s.up < .5) continue; const ld = chargeEc(s), g = s.co ? 1600 : (s.k === 'gv' ? 1 : 1.5) * (B.dinghy ? 95 : 230); if (ld <= g) { s.gl = 0; continue; }
+    s.sheet = Math.max(0, s.sheet - clamp((ld - g) / g, 0, 1) * 1.1 * dt); s.gl = 1; if (G.msgT <= 0 && !s.co) say(`${s.d.n} : l’écoute te glisse des mains, ${fr(ld / 10)} daN.`, '', 1.6);
+  }
+}
+const chargeEc = s => s.k === 'gv' ? ROPES.gvs.load() : force(s) * .55 * (.35 + .65 * s.sheet);
+
+// ----- tirer, tourner la manivelle, mollir -----
+const HAND = 330, winK = () => K.deck.win?.[ST.w]?.k || 1;
+function haul(dt, how, turns = 0) {                                          // how : 'main', 'winch' (turns > 0 : 1re vitesse, < 0 : 2e), 'mollir'
+  const r = ST.rope; if (!r) return; const w = K.deck.win?.[ST.w], v = r.get(), ld = r.load(), e = etat(r.k), m = tenue(r), vrai = O.bouts, pal = petit() && r.pal || 1;
+  if (how === 'mollir') {
+    if (vrai && e.f && MOTS[m][4]) { note(MOTS[m][4]); return false; }
+    const l = r.libre ? r.libre() : 9, n = Math.max(0, v - dt * Math.min(r.sp * 1.5, l)); if (v > 0 && l < .02 && r.coince) note(r.coince); r.set(n); if (w) w.a += dt * 3; e.t = .15; return true;
+  }
+  if (w) w.sens = how === 'main' ? 0 : turns < 0 ? -1 : 1;
+  if (how === 'main') { if (ld > HAND * pal) { note(typeof r.why === 'function' ? r.why() : w && ld < 3200 * winK() ? 'Trop dur à la main : tourne la manivelle.' : r.why); return false; } e.t = .2; r.set(Math.min(1, v + dt * r.sp)); if (w) w.a -= dt * 5; return true; }
+  if (!w) return false; const lim = (turns > 0 ? 950 : 3200) * winK(); w.a -= Math.abs(turns) * 2 * Math.PI * (ld < lim ? 1 : .05);
+  if (ld > lim) { note(ld > 1e5 || turns < 0 ? (typeof r.why === 'function' ? r.why() : r.why) : 'Trop de charge en 1re vitesse : tourne dans l’autre sens, c’est la 2e.'); return false; }
+  if (vrai && m === 'bloqueur' && e.f && e.pr < 1) { e.pr = Math.min(1, e.pr + Math.abs(turns) * 3); if (e.pr === 1) note('Le winch a repris la charge. Tu peux ouvrir le bloqueur.'); return true; }   // les premiers degrés de manivelle ne font que tendre le bout
+  e.t = .2; r.set(Math.min(1, v + Math.abs(turns) * r.tr * (turns > 0 ? 1 : .38))); return true;
+}
+// Prise d'un autre bout : le winch lâche le premier.
+function selRope(k) {
+  const a = ST.rope?.k, e = a && etat(a); ST.rope = Object.assign(ROPES[k], { k }); ST.w = petit() && !K.deck.win?.gB ? null : ROPES[k].w || ST.post.w; if (a && a !== k) { if (e.pr) e.pr = 0; if (O.bouts && !e.f && tenue(ROPES[a]) === 'bloqueur') note(`${ROPES[a].n} : son bloqueur est resté ouvert, elle file !`); } posts();
+}
+// Une voix pour les démonstrations : ouvrir, régler, refermer, comme un équipier.
+function op(dt, k, v) {
+  if (!ST.rope || ST.rope.k !== k) { if (ST.rope && !etat(ST.rope.k).f) return void tenir(ST.rope.k, true); selRope(k); } const r = ST.rope, e = etat(k), c = r.get(), m = tenue(r), l = r.load(), tourne = () => haul(dt, 'winch', (l < 950 * winK() ? 1 : -1) * dt * 1.1);
+  if (c > v + .012) { if (O.bouts && e.f && MOTS[m][4]) { if (m === 'bloqueur' && e.pr < 1) tourne(); else tenir(k, false); } else haul(dt, 'mollir'); }
+  else if (c < v - .004) { if (l < HAND * (petit() && r.pal || 1)) haul(dt, 'main'); else tourne(); } else if (!e.f) tenir(k, true);
+}
+
+// ----- le bruit -----
+const bruit = (f, v) => { if (typeof ac !== 'undefined' && ac && O.sound) clic(f, v); }, clac = f => { bruit(f ? 150 : 230, .22); navigator.vibrate?.(f ? 18 : 28); };
+
+// ===== Écoutes et hale-bas vivants : tendus sous la charge, pendants quand ils sont mous =====
+// Une seule géométrie pour tous. La flèche est celle d'un vrai bout : poids × longueur² / (8 × tension), un bout de 12 mm pèse 1 newton par mètre.
+const VN = 12, VK = 6;
+class Vifs {
+  constructor(n) {
+    this.n = n; this.P = new Float32Array(n * (VN + 1) * (VK + 1) * 3); this.N = new Float32Array(this.P.length); this.U = new Float32Array(n * (VN + 1) * (VK + 1) * 2); const c = this.C = new Float32Array(this.P.length).fill(1), I = [];
+    for (let q = 0; q < n; q++) for (let i = 0; i < VN; i++) for (let j = 0; j < VK; j++) { const o = q * (VN + 1) * (VK + 1) + i * (VK + 1) + j; I.push(o, o + VK + 1, o + 1, o + VK + 1, o + VK + 2, o + 1); }
+    const g = this.g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', this.P, 3], ['normal', this.N, 3], ['uv', this.U, 2], ['color', c, 3]]) g.setAttribute(k, new THREE.BufferAttribute(a, s)); g.setIndex(I); this.m = new THREE.Mesh(g, cordage('sommets')); this.m.frustumCulled = false; this.m.castShadow = this.m.receiveShadow = true;
+  }
+  teinte(q, c) { const k = new THREE.Color(c), o = q * (VN + 1) * (VK + 1) * 3, e = (VN + 1) * (VK + 1) * 3; for (let i = 0; i < e; i += 3) { this.C[o + i] = k.r; this.C[o + i + 1] = k.g; this.C[o + i + 2] = k.b; } }
+  cache(q) { const o = q * (VN + 1) * (VK + 1) * 3; if (this.P[o] === 0 && this.P[o + 3] === 0) return; this.P.fill(0, o, o + (VN + 1) * (VK + 1) * 3); }
+  pose(q, a, c, r, T, t, bat = 0, sol = null) {                                 // T : tension en newtons ; bat : ce que la voile qui claque lui donne de fouet
+    const L = a.distanceTo(c), fl = Math.min(L * .28, L * L / (8 * Math.max(3, T))), dx = c.x - a.x, dy = c.y - a.y, dz = c.z - a.z, h = hyp(dx, dz) || 1, nx = dz / h, nz = -dx / h; let o = q * (VN + 1) * (VK + 1), px = a.x, py = a.y, pz = a.z, l = 0;
+    const pt = i => { const u = i / VN, k = 4 * u * (1 - u), f = bat * k * (Math.sin(t * 13 - u * 8 + q) * .6 + Math.sin(t * 21 + u * 11 + q * 2) * .4); let x = a.x + dx * u + nx * f, y = a.y + dy * u - fl * k + f * .5, z = a.z + dz * u + nz * f; if (sol && i && i < VN) y = Math.max(y, sol(x, z) + r); return [x, y, z]; };
+    let A = pt(0); for (let i = 0; i <= VN; i++) {
+      const Bp = i < VN ? pt(i + 1) : A, D = i ? [Bp[0] - px, Bp[1] - py, Bp[2] - pz] : [Bp[0] - A[0], Bp[1] - A[1], Bp[2] - A[2]], d = hyp(...D) || 1, tx_ = D[0] / d, ty = D[1] / d, tz = D[2] / d; let ux = -tz, uz = tx_; const ul = hyp(ux, uz) || 1; if (hyp(tx_, tz) < .05) { ux = 1; uz = 0; } else { ux /= ul; uz /= ul; } const vx = ty * uz, vy = tz * ux - tx_ * uz, vz = -ty * ux; if (i) l += hyp(A[0] - px, A[1] - py, A[2] - pz);
+      for (let j = 0; j <= VK; j++, o++) { const w = j / VK * 2 * Math.PI, ca = Math.cos(w), sa = Math.sin(w), X = ux * ca + vx * sa, Y = vy * sa, Z = uz * ca + vz * sa; this.N[o * 3] = X; this.N[o * 3 + 1] = Y; this.N[o * 3 + 2] = Z; this.P[o * 3] = A[0] + X * r; this.P[o * 3 + 1] = A[1] + Y * r; this.P[o * 3 + 2] = A[2] + Z * r; this.U[o * 2] = l / (2 * Math.PI * r); this.U[o * 2 + 1] = j / VK; }
+      [px, py, pz] = A; A = Bp;
+    }
+  }
+  fini() { for (const k of ['position', 'normal', 'uv']) this.g.attributes[k].needsUpdate = true; }
+}

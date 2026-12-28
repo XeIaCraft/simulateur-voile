@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Simulateur de voile</title>
-<meta name="claude:search" content="Simulateur de voile 3D en français pour apprendre à naviguer. Cinq voiliers, du dériveur au ketch et à la goélette à deux mâts, sur un plan d'eau avec port, balisage, île et hauts-fonds. Trente-deux leçons avec démonstrations : allures, virements, ris, spi, cape, priorités, accostage, coffre, mouillage, homme à la mer. Vue à bord avec winchs à manivelle, piano, enrouleur et instruments, moteur, courant, carte marine, quatre météos. Jeu de bateau, sailing simulator.">
+<meta name="claude:search" content="Simulateur de voile 3D en français pour apprendre à naviguer. Cinq voiliers, du dériveur au ketch et à la goélette à deux mâts, sur un plan d'eau avec port, balisage, île et hauts-fonds. Trente-cinq leçons avec démonstrations : allures, virements, ris, spi, cape, priorités, accostage, coffre, mouillage, homme à la mer. Vue à bord avec winchs à manivelle, piano, enrouleur et instruments, moteur, courant, carte marine, quatre météos. Jeu de bateau, sailing simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
 <style>
@@ -53,6 +53,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #rt{grid-column:1/-1;height:10px;border-radius:5px;background:rgba(247,244,234,.22);margin-top:6px;position:relative;overflow:hidden}#rt i{position:absolute;inset:0 auto 0 0;background:var(--sail)}#rt u{position:absolute;top:0;bottom:0;background:var(--green);z-index:1;opacity:.85}
 #hands{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;pointer-events:auto}
 #hands button{min-height:60px;border-radius:30px;background:var(--plate);font:600 20px/1 var(--num);touch-action:none}#hands button:active{background:var(--sail);color:var(--ink)}#bpull{background:#0e6b4e!important}
+#hands #btaq{grid-column:1/-1;min-height:50px;display:flex;align-items:center;justify-content:center;gap:12px}#btaq i{width:34px;height:12px;border-radius:6px;background:var(--green);transform-origin:5px 50%;transition:transform .16s}#btaq[aria-pressed=true]{background:#8c2a17!important}#btaq[aria-pressed=true] i{background:#ffd36a;transform:rotate(-52deg)}
+.sanswinch #wheel{display:none}.sanswinch #hands{grid-template-columns:1fr 1fr}
+#ropes button.o::after{content:" ouvert";color:#ffb09f;font-weight:600}#ropes [aria-pressed=true].o::after{color:#b32c17}
 #wheel{width:clamp(118px,34vw,156px);margin-block:-4px;height:auto;touch-action:none;cursor:grab}
 #act button{min-height:46px;padding:0 18px;border-radius:23px;background:#d93720;color:#fff;font-weight:600;text-shadow:none}
 #ctl{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:12px;align-items:end}
@@ -75,7 +78,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #sh u{position:absolute;left:0;right:0;background:var(--green);opacity:.85;border-radius:8px}#sh u.n{background:var(--sail);opacity:.6;border-radius:0}
 #sh i{position:absolute;left:5px;width:52px;height:52px;margin-top:-26px;border-radius:50%;background:var(--red);box-shadow:0 2px 8px rgba(0,0,0,.35)}
 #sh i::after{content:"";position:absolute;inset:23px 14px;background:#fff;box-shadow:0 -8px #fff,0 8px #fff;opacity:.8}
-@media(max-height:520px){#nav{grid-auto-flow:column}#top{padding-right:270px}#sh{height:130px}#dial{width:92px}#left{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;max-width:640px}#left .lab{grid-column:2;grid-row:1;align-self:start}#til{grid-column:2}#mid{grid-row:1/3}}
+@media(max-height:520px){#crank{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));width:min(45vw,410px);margin:0;gap:6px}#wheel{width:100px}#hands button{min-height:52px}#hands #btaq{min-height:44px}#hud:has(#crank:not([hidden])) :is(#low,#msg){max-width:calc(100% - min(45vw,410px) - 14px)}#nav{grid-auto-flow:column}#top{padding-right:270px}#sh{height:130px}#dial{width:92px}#left{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;max-width:640px}#left .lab{grid-column:2;grid-row:1;align-self:start}#til{grid-column:2}#mid{grid-row:1/3}}
 </style>
 <div id="hud" hidden>
   <div id="top">
@@ -100,7 +103,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     <div id="rope"><b id="rn"></b><span id="rl"></span><div id="rt"><u id="rz"></u><i id="rf"></i></div><p id="rs"></p></div>
     <div id="hands"><button id="bease">Mollir</button>
       <svg id="wheel" viewBox="-70 -70 140 140" role="img" aria-label="Manivelle : tourne pour border"><circle r="67" fill="rgba(8,36,45,.8)"/><circle r="50" fill="none" stroke="rgba(247,244,234,.28)" stroke-width="2" stroke-dasharray="3 7"/><path d="M34 -45A56 56 0 0 1 55 -10M55 -10l-9 -7M55 -10l5 -10" fill="none" stroke="#25c08a" stroke-width="4" stroke-linecap="round"/><path d="M-34 -45A56 56 0 0 0 -55 -10M-55 -10l9 -7M-55 -10l-5 -10" fill="none" stroke="#f2b21d" stroke-width="4" stroke-linecap="round"/><text x="46" y="16" text-anchor="middle" fill="#7fe3bd" font-size="14" font-weight="600">1re</text><text x="-46" y="16" text-anchor="middle" fill="#ffd36a" font-size="14" font-weight="600">2e</text><g id="wa"><rect x="-6" y="-44" width="12" height="50" rx="6" fill="#cfd6d9"/><circle r="15" fill="#8d979b"/><circle r="7" fill="#08242d"/><circle cy="-42" r="19" fill="#f2452d"/><circle cy="-42" r="9" fill="#fff" opacity=".8"/></g></svg>
-      <button id="bpull">Tirer</button></div>
+      <button id="bpull">Tirer</button>
+      <button id="btaq" aria-pressed="false"><i></i><span></span></button></div>
   </div>
   <div id="ctl">
     <div id="left">

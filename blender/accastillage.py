@@ -82,6 +82,22 @@ def capot(x0, x1, z0, z1, y, cible=add, ep=.030):
     xm, zm = (x0 + x1) / 2, (z0 + z1) / 2; h = min(y(x, z) for x in (x0, x1) for z in (z0, z1)); t = max(y(x, z) for x in (x0, xm, x1) for z in (z0, z1)) + ep
     cible(boite('embase', x0 - .018, x1 + .018, h - .01, t - ep * .55, z0 - .018, z1 + .018, GEL, .012, 2)); co_ = [P(x0, t - .004, z0), P(x1, t - .004, z0), P(x1, t - .004, z1), P(x0, t - .004, z1)]; cible(boite('chassis', x0, x1, t - ep * .6, t - .005, z0, z1, ALU, .004, 1)); cible(cadre('cadre', co_, .024, .008, .045, ALU, normale=Vector((0, 0, 1)))); cible(boite('vitre', x0 + .004, x1 - .004, t - .010, t - .0015, z0 + .004, z1 - .004, PLEXI, .003, 1))
     for x in (lerp(x0, x1, .22), lerp(x0, x1, .78)): cible(boite('charniere', x - .022, x + .022, t - .012, t + .008, z0 - .026, z0 + .004, ALU, .004, 1)); cible(tournee('poignee', [(.017, -.001), (.017, .006), (.012, .009), (0, .009)], NOIR, (x, t, z1 - .055), 'y', 12))
+def contour(w, zf, za, rf, ra, bouts_, ns=14, nc=6):
+    """Demi-contour vu de dessus, de l'axe avant à l'axe arrière. bouts_ : abscisses fixes le long des petits côtés."""
+    xf, xa = w(zf + rf) - rf, w(za - ra) - ra; kf = min(1, (xf - .02) / max(bouts_[-1], .01)); o = [(x * kf, zf) for x in bouts_] + [(xf + rf * math.sin(i / nc * math.pi / 2), zf + rf * (1 - math.cos(i / nc * math.pi / 2))) for i in range(nc)]
+    o += [(w(z), z) for z in (lerp(zf + rf, za - ra, i / ns) for i in range(ns + 1))]; return o + [(xa + ra * math.cos(i / nc * math.pi / 2), za - ra + ra * math.sin(i / nc * math.pi / 2)) for i in range(1, nc + 1)] + [(x, za) for x in bouts_[::-1]]
+def nappe_uv(nom, R, mat, U=None, trou=None):
+    o = nappe(nom, R, mat, trou)
+    if U: l = o.data.uv_layers.new(name='UVMap'); u = [q for r in U for q in r]; [l.data.__getitem__(li).__setattr__('uv', u[vi]) for p in o.data.polygons for li, vi in zip(p.loop_indices, p.vertices)]
+    return o
+def long_de(R): return [[sum((r[i] - r[i - 1]).length for i in range(1, j + 1)) for j in range(len(r))] for r in R]
+def add_(o, juste): tourner(o, juste); ad(o); return o
+def filet(C, r, mat, K=6):
+    o = objet('filet', tube('filet', C_ := [P(*c) for c in C], r, K, .1), mat, True, 60); l = o.data.uv_layers.get('UVMap') or o.data.uv_layers.new(name='UVMap'); return tourner(o, lambda q: q.normal.dot(q.calc_center_median() - min(C_, key=lambda p: (p - q.calc_center_median()).length)))
+def maillon(c, d, roul, l=.030, w=.015, r=.0055):
+    d = d.normalized(); u = d.cross(Vector((0, 1, 0))).normalized(); u = u * math.cos(roul) + d.cross(u) * math.sin(roul); n = d.cross(u); R = []
+    for i in range(11): a = 2 * math.pi * (i % 10) / 10; q = c + d * (l * math.cos(a)) + u * (w * math.sin(a)); t = (d * math.cos(a) / l + u * math.sin(a) / w).normalized(); R.append([P(*(q + t * (r * math.cos(e)) + n * (r * math.sin(e)))) for e in [math.pi / 2 * j for j in range(4)]])
+    return anneaux('maillon', R, ALU, 80, (False, False))
 def finir():
     """Recopie à bâbord les pièces de tribord. Rend toutes les pièces."""
     out = list(pieces)

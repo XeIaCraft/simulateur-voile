@@ -13,15 +13,6 @@ def pont_y(x, z): h = max(.02, H(z)); return SH(z) + .043 * b * min(1, h / .8) *
 def cabW(z): t = T(z); return max(.02, min(B_(z) - .42, b * .66) * (1 - .35 * lis(k1 - .2, k1, t) if t > .5 else 1))
 wc = lambda z: H(z) - .42                                                       # bord extérieur de l'hiloire
 # ---------- outils : contours arrondis emboîtés, bois veiné ----------
-def contour(w, zf, za, rf, ra, bouts_, ns=14, nc=6):
-    """Demi-contour vu de dessus, de l'axe avant à l'axe arrière. bouts_ : abscisses fixes le long des petits côtés."""
-    xf, xa = w(zf + rf) - rf, w(za - ra) - ra; kf = min(1, (xf - .02) / max(bouts_[-1], .01)); o = [(x * kf, zf) for x in bouts_] + [(xf + rf * math.sin(i / nc * math.pi / 2), zf + rf * (1 - math.cos(i / nc * math.pi / 2))) for i in range(nc)]
-    o += [(w(z), z) for z in (lerp(zf + rf, za - ra, i / ns) for i in range(ns + 1))]; return o + [(xa + ra * math.cos(i / nc * math.pi / 2), za - ra + ra * math.sin(i / nc * math.pi / 2)) for i in range(1, nc + 1)] + [(x, za) for x in bouts_[::-1]]
-def nappe_uv(nom, R, mat, U=None, trou=None):
-    o = nappe(nom, R, mat, trou)
-    if U: l = o.data.uv_layers.new(name='UVMap'); u = [q for r in U for q in r]; [l.data.__getitem__(li).__setattr__('uv', u[vi]) for p in o.data.polygons for li, vi in zip(p.loop_indices, p.vertices)]
-    return o
-def long_de(R): return [[sum((r[i] - r[i - 1]).length for i in range(1, j + 1)) for j in range(len(r))] for r in R]
 def veiner(o, g=0, u0=.06, e=.86):
     """Fil du bois le long de l'axe g du jeu (0 : x, 1 : y, 2 : z), une seule latte de la texture par pièce."""
     f = lambda c: (c.x, c.z, -c.y); V = [f(v.co) for v in o.data.vertices]; m = [(min(v[i] for v in V), max(v[i] for v in V)) for i in range(3)]; l = o.data.uv_layers.get('UVMap') or o.data.uv_layers.new(name='UVMap'); d = random.Random(len(V) + int(m[0][0] * 1e4)).random()
@@ -47,9 +38,6 @@ class Rouf:
         def bord(e, off): return [s.paroi(z + (a if math.cos(t) > 0 else -a) + (c + e) * math.cos(t), y0 + (c + e) * math.sin(t), off) for t in [math.pi * (k + .5) / n for k in range(2 * n)]]
         o = anneaux('hublot', [bord(e, f) for e, f in ((.026, -.004), (.026, .010), (.020, .015), (.006, .015), (0, .010), (0, .001))], INOX, 40, (False, False)); ad(o); ad(tourner(anneaux('verre', [bord(.002, .003), bord(-.008, .0055)], PLEXI, 50, (False, True)), lambda f: f.normal.x))
         for k in range(6): t = math.pi * (k + .5) / 3; q = s.paroi(z + (a if math.cos(t) > 0 else -a) + (c + .013) * math.cos(t), y0 + (c + .013) * math.sin(t), .015); ad(tournee('vis', [(.0045, 0), (.003, .002), (0, .0024)], INOX, (q.x, q.z, -q.y), 'x', 6))
-def add_(o, juste): tourner(o, juste); ad(o); return o
-def filet(C, r, mat, K=6):
-    o = objet('filet', tube('filet', C_ := [P(*c) for c in C], r, K, .1), mat, True, 60); l = o.data.uv_layers.get('UVMap') or o.data.uv_layers.new(name='UVMap'); return tourner(o, lambda q: q.normal.dot(q.calc_center_median() - min(C_, key=lambda p: (p - q.calc_center_median()).length)))
 rr = lambda z: lerp(r0, r1, min(1, max(0, (T(z) - k0) / (k1 - k0)))); ZA, ZAV = (Z(k0), Z(k1)) if GO else (1.185, Z(k1)); WO = .32; BX = [0, .16, WO, WO + .006, .52, .78]; SILL = pont_y(0, Z(D['co'][1])) + .012 if GO else SE + .06
 nb = len(contour(cabW, ZAV, ZA, .3, .1, BX)); POR = {nb - 1 - j for j in range(3)}                                                  # faces de la descente, au milieu de la cloison arrière
 rouf = Rouf(cabW, ZAV, ZA, rr, VERNIS if GO else GEL, BX, trou=None if GO else (lambda i, j: i < 2 and j + 1 in POR or i < 2 and j in POR and j + 1 in POR))
@@ -189,10 +177,6 @@ for i in range(4): x = px - .085 + i * .055; y = Yr(x, zq); ad(boite('bloqueur',
 # ---------- étrave : guindeau, chaîne, davier ----------
 zg = zb + L * .1; yg = pont_y(0, zg); XC = -.115; AX = yg + .125; add(boite('embase', -.17, .19, yg - .02, yg + .018, zg - .17, zg + .16, VERNIS if GO else GEL, .008, 1)); add(boite('corps', -.055, .075, yg + .01, yg + .215, zg - .105, zg + .105, INOX if GO else GEL, .035, 4)); add(tournee('poupee', [(.045, .07), (.078, .075), (.080, .085), (.056, .110), (.054, .150), (.074, .180), (.074, .190), (.030, .196), (0, .196)], INOX, (0, AX, zg), 'x', 22)); add(tournee('barbotin', [(.045, -.05), (.082, -.055), (.086, -.075), (.060, -.092), (.052, -.115), (.060, -.138), (.086, -.155), (.082, -.172), (.030, -.178), (0, -.178)], INOX, (0, AX, zg), 'x', 22)); add(tige('levier', [(.03, yg + .20, zg + .06), (.03, yg + .33, zg + .20)], .010, INOX, 8))
 yd = S1 + (.10 if not GO else .27); zd = zb - .10; [add(boite('davier', XC + s * .036 - .004, XC + s * .036 + .004, yd - .10, yd + .035, zd - .05, zb + .52, INOX, .003, 1)) for s in (-1, 1)]; add(tournee('rouleau', [(.036, -.032), (.036, -.028), (.022, -.008), (.022, .008), (.036, .028), (.036, .032)], NOIR, (XC, yd - .01, zd), 'x', 16)); add(tournee('axe', [(.008, -.046), (.008, .046)], INOX, (XC, yd - .01, zd), 'x', 8))
-def maillon(c, d, roul, l=.030, w=.015, r=.0055):
-    d = d.normalized(); u = d.cross(Vector((0, 1, 0))).normalized(); u = u * math.cos(roul) + d.cross(u) * math.sin(roul); n = d.cross(u); R = []
-    for i in range(11): a = 2 * math.pi * (i % 10) / 10; q = c + d * (l * math.cos(a)) + u * (w * math.sin(a)); t = (d * math.cos(a) / l + u * math.sin(a) / w).normalized(); R.append([P(*(q + t * (r * math.cos(e)) + n * (r * math.sin(e)))) for e in [math.pi / 2 * j for j in range(4)]])
-    return anneaux('maillon', R, ALU, 80, (False, False))
 a, c = Vector((XC, AX + .062, zg - .03)), Vector((XC, yd + .032, zd + .10)); l = (c - a).length; n = int(l / .047)
 for i in range(n): q = a.lerp(c, (i + .5) / n); q.y -= .03 * math.sin(math.pi * (i + .5) / n); add(maillon(q, c - a, math.pi / 4 + (i % 2) * math.pi / 2))
 # ---------- goélette : poste de barre, écoutille arrière ; divers ----------

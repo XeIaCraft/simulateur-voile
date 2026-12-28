@@ -15,6 +15,8 @@ const CDS = table([[0, .12], [14, .18], [22, .3], [32, .5], [45, .85], [60, 1.15
 const RWp = table([[0, 0], [.2, .0015], [.28, .007], [.34, .02], [.4, .05], [.45, .083], [.5, .1], [.6, .128], [.8, .165], [1.2, .27]]);   // carène planante
 const RWd = table([[0, 0], [.2, .0012], [.28, .005], [.33, .013], [.37, .026], [.41, .05], [.45, .09], [.5, .15], [.6, .25], [.8, .4]]);       // carène à déplacement
 
+const RWc = table([[0, 0], [.2, .0015], [.3, .0047], [.35, .008], [.4, .0135], [.45, .023], [.5, .031], [.6, .039], [.8, .056], [1, .08], [1.4, .15]]);   // deux coques fines (longueur / racine cubique du volume = 7,4) : presque pas de mur de vitesse
+
 // ===== Flotte ===== (mètres, kilos ; z positif vers l'arrière, y vers le haut)
 const BOATS = {
   deriveur: { oh: [.03, 0], co: [.018, .6, .1, 0], cb: 0, c: { hull: '#f2b21d', line: '#ffffff', boot: '#ffffff', bot: '#ffffff', sail: '#f8f4e8', acc: '#1f6fb2' }, hz: 1.15, cz: [.25], sit: [.62, .2, .66, .16], n: 'Dériveur', t: '4,2 m', d: 'Vif et léger. Il chavire si tu ne choques pas à temps.', L: 4.2, W: 3.95, b: .78, tr: .22, draft: 1.05, m: 255, fb: [.4, .5], gm: .36, dinghy: 1, crewM: 1450, plan: 1, td: .16, keel: [.42, 3.6], rud: [.085, 1.95], dc: 1, wind: .5, motor: 0, wheel: 0,
@@ -36,23 +38,25 @@ const BOATS = {
 for (const [id, b] of Object.entries(BOATS)) {
   b.id = id; b.Tc = b.td * 1.2; b.zs = b.L * .484; b.zb = b.zs - b.L; const [T0, T1] = b.stay, luff = Math.hypot(T1[0] - T0[0], T1[1] - T0[1]);
   for (const s of b.sails) {
-    if (s.t === 'boom') { s.A = .5 * s.P * s.E * 1.03 + s.ro * s.P * .55; s.ce = s.yb + .37 * s.P; s.cz = b.masts[s.m].z + .42 * s.E; }
+    if (s.t === 'boom') { s.A = .5 * s.P * s.E * (1.03 + (s.tete || .12) - .12) + s.ro * s.P * .55; s.ce = s.yb + .37 * s.P; s.cz = b.masts[s.m].z + .42 * s.E; }
     else if (s.t === 'stay') { s.luff = luff; s.A = .5 * luff * s.foot * .84; s.ce = T0[0] + .34 * (T1[0] - T0[0]); s.cz = T0[1] + .2 * (T1[1] - T0[1]) + .42 * s.foot; }
     else { s.ce = T0[0] + .42 * s.h; s.cz = T0[1] + .3 * s.foot; }
   }
   const w = b.sails.filter(s => s.t !== 'spi'); b.SA = w.reduce((a, s) => a + s.A, 0); b.lc = w.reduce((a, s) => a + s.A * s.cz, 0) / b.SA - .028 * b.L;       // centre de dérive placé pour une barre légèrement ardente
   b.arm = w.reduce((a, s) => a + s.A * s.ce, 0) / b.SA + .35 * b.draft; b.wh = Math.pow(b.arm / 4, .13);                              // le vent forcit avec la hauteur
-  b.S = 3.6 * Math.sqrt(b.m / 1025 * b.W); b.Iz = b.m * (.27 * b.L) ** 2 * (b.L > 8 ? 1.25 : .82); b.Ix = b.m * (b.L > 8 ? (.42 * b.b * 2) ** 2 * 1.3 : 1.25);
+  const mu = b.multi; b.S = 3.6 * Math.sqrt(b.m / 1025 * b.W * (mu ? 2 : 1)); b.Iz = b.m * ((.27 * b.L) ** 2 * (b.L > 8 ? 1.25 : .82) + (mu ? mu.x ** 2 : 0)); b.Ix = b.m * (mu ? mu.x ** 2 : b.L > 8 ? (.42 * b.b * 2) ** 2 * 1.3 : 1.25);
+  if (mu) { mu.fin = (7.4 * Math.cbrt(b.m / 2050) / b.W) ** 2.7; mu.gm = 1.5 * b.W * 1.5 * b.multi.b * mu.x ** 2 / (b.m / 1025); mu.rm = b.m * 9.81 * mu.x; }   // finesse d'une coque, raideur au départ, couple maximal quand la coque au vent se déjauge
+ 
   b.Mr = b.m * 9.81 * b.gm; b.vh = 2.35 * Math.sqrt(b.W);                                                                                                                       // vitesse limite en nœuds
 }
 
 // ===== État =====
 const E = { ws: 6.2, twd: 0, t: 0, gx: 0, gust: .26, cs: 0, cd: 90 * RAD };                                                                        // vent, courant (vitesse, direction vers laquelle il porte)
-const S = { x: 0, z: 0, psi: 0, u: 0, v: 0, r: 0, phi: 0, p: 0, helm: 0, cmd: 0, side: 1, crew: 0, awa: 0, aws: 0, twa: 0, tws: 0, g: 0, slam: 0, hit: 0, gas: 0, gasT: 0, on: false, cap: 0, aground: 0, lines: [], sl: [], sog: 0, cog: 0, depth: 30, auto: null, lock: false };
+const S = { x: 0, z: 0, psi: 0, u: 0, v: 0, r: 0, phi: 0, p: 0, helm: 0, cmd: 0, side: 1, crew: 0, awa: 0, aws: 0, twa: 0, tws: 0, g: 0, slam: 0, hit: 0, gas: 0, gasT: 0, gd: 0, gdT: 0, on: false, cap: 0, aground: 0, lines: [], sl: [], sog: 0, cog: 0, depth: 30, auto: null, lock: false };
 let B = BOATS.quillard;
-function setBoat(id) { B = BOATS[id]; S.sl = B.sails.map(d => ({ d, k: d.k, sheet: .5, ang: 0, av: 0, up: d.t === 'spi' ? 0 : 1, upT: d.t === 'spi' ? 0 : 1, reef: 0, reefT: 0, furl: 1, furlT: 1, back: false, best: .5, lo: .4, hi: .6, alpha: 0, fx: 0, fs: 0, man: false })); Object.assign(S, { gas: 0, gasT: 0, on: false, cap: 0, lines: [], phi: 0, p: 0, auto: null, lock: false }); }
+function setBoat(id) { B = BOATS[id]; S.sl = B.sails.map(d => ({ d, k: d.k, sheet: .5, ang: 0, av: 0, up: d.t === 'spi' ? 0 : 1, upT: d.t === 'spi' ? 0 : 1, reef: 0, reefT: 0, furl: 1, furlT: 1, back: false, best: .5, lo: .4, hi: .6, alpha: 0, fx: 0, fs: 0, man: false })); Object.assign(S, { gas: 0, gasT: 0, gd: 0, gdT: 0, on: false, cap: 0, lines: [], phi: 0, p: 0, auto: null, lock: false }); }
 const sail = k => S.sl.find(s => s.k === k);
-const limit = (d, s) => (d.t === 'boom' ? 4 + 82 * Math.pow(1 - s, 1.25) : d.t === 'stay' ? 9 + 60 * Math.pow(1 - s, 1.2) : 18 + 62 * Math.pow(1 - s, 1.1)) * RAD;
+const limit = (d, s) => (d.t === 'boom' ? 4 + (d.lim || 82) * Math.pow(1 - s, 1.25) : d.t === 'stay' ? 9 + 60 * Math.pow(1 - s, 1.2) : 18 + 62 * Math.pow(1 - s, 1.1)) * RAD;
 const areaOf = s => s.d.A * s.up * (s.d.t === 'boom' ? 1 - .27 * s.reef : s.d.t === 'stay' ? Math.pow(s.furl, 1.25) : 1), ceOf = s => lerp(1.2, s.d.ce, s.up) - (s.d.t === 'boom' ? .085 * s.d.P * s.reef : s.d.t === 'stay' ? .16 * s.d.luff * (1 - s.furl) : 0);
 
 // ===== Plan d'eau : relief et fonds (H > 0 terre, H < 0 profondeur) =====
@@ -98,13 +102,17 @@ const addOb = (x, z, hx, hz, a = 0, k = 'quai') => { const o = { x, z, hx, hz, c
 
 // ===== Dynamique =====
 const flowAt = (x, z) => { const k = E.cs * (1 - .92 * inPort(x, z)); return [Math.sin(E.cd) * k, -Math.cos(E.cd) * k]; };
+// Bordure : plus ou moins de creux. Hale-bas : il tient la bôme en bas quand l'écoute choquée ne le fait plus ; sinon le haut de la voile s'ouvre (vrille).
+const boIdeal = () => lerp(.3, .95, smooth(4, 12, S.awm ?? S.aws)), hbIdeal = () => lerp(.35, .75, smooth(3, 11, S.awm ?? S.aws));   // awm : vent apparent moyen, on ne règle pas à chaque rafale
+const vrille = s => { if (s.hb == null) return 0; const d = hbIdeal() - s.hb; return d > 0 ? d * 34 * (1 - smooth(.5, .85, s.sheet)) : d * 14; };                 // degrés d'ouverture en trop (ou en moins) dans le haut
 function sailF(s, awa, aws, ang, c) {                                       // force d'une voile dans le repère du bateau
-  const q = .5 * 1.225 * aws * aws * c * c, ef = -Math.cos(awa), es = -Math.sin(awa), al = wrap(awa - ang), g = Math.sign(al) || 1, d = Math.abs(al) / RAD, spi = s.d.t === 'spi', l = (spi ? CLS : CL)(d) * g, k = (spi ? CDS : CD)(d); let A = areaOf(s); const aw = Math.abs(awa) / RAD;
+  const q = .5 * 1.225 * aws * aws * c * c, ef = -Math.cos(awa), es = -Math.sin(awa), al = wrap(awa - ang), g = Math.sign(al) || 1, d = Math.abs(al) / RAD, spi = s.d.t === 'spi', l = (spi ? CLS : CL)(d) * g, k = (spi ? CDS : CD)(d); let A = areaOf(s); const aw = Math.abs(awa) / RAD, cr = s.cr || 0, kl = 1 + .22 * cr, kd = 1 + (cr < 0 ? .3 : 1) * cr;   // cr : creux en trop (> 0) ou voile trop plate (< 0)
+ 
   if (s.d.t === 'stay') A *= lerp(1, .3, smooth(130, 165, aw)) * lerp(1, .35, sail('spi')?.up || 0); else if (spi) A *= lerp(1, .7, smooth(150, 178, aw)); else if (s.k === 'art') A *= lerp(.84, 1, smooth(30, 60, aw)); else if (B.id === 'goelette' && s.k === 'mis') A *= lerp(1, .45, smooth(135, 165, aw)); else if (B.id === 'ketch') A *= lerp(1, .75, smooth(140, 170, aw));
-  return [q * A * (l * -es + k * ef), q * A * (l * ef + k * es)];
+  return [q * A * (l * kl * -es + k * kd * ef), q * A * (l * kl * ef + k * kd * es)];
 }
 function trims() {                                                           // réglage conseillé, voile par voile ; la grand-voile soulage en premier
-  const a = Math.abs(S.awa), Mok = B.Mr * (B.dinghy ? .8 : Math.sin(21 * RAD)) + B.crewM * .9; let used = 0; const order = [...S.sl].sort((p, q) => (p.k === 'gv') - (q.k === 'gv'));
+  const a = Math.abs(S.awa), Mok = B.multi ? B.multi.rm * .42 : B.Mr * (B.dinghy ? .8 : Math.sin(21 * RAD)) + B.crewM * .9; let used = 0; const order = [...S.sl].sort((p, q) => (p.k === 'gv') - (q.k === 'gv'));
   for (const s of order) {
     if (areaOf(s) < .3) { s.best = .5; s.lo = 0; s.hi = 1; continue; } if (a < 23 * RAD && s.d.t !== 'spi') { s.best = .56; s.lo = .44; s.hi = .68; continue; }
     const arm = ceOf(s) + .35 * B.draft, room = s.k === 'gv' ? Math.max(.12 * Mok, Mok - used) / arm : 1e9; let mx = -1e9, bi = 0, bf = 0; const out = [];
@@ -112,13 +120,13 @@ function trims() {                                                           // 
     const tol = Math.max(B.SA, Math.abs(mx) * .06); let lo = bi, hi = bi; while (lo > 0 && out[lo - 1] > mx - tol) lo--; while (hi < 40 && out[hi + 1] > mx - tol) hi++; used += Math.abs(bf) * arm; s.best = bi / 40; s.lo = lo / 40; s.hi = hi / 40;
   }
 }
-const GZ = p => { const a = Math.abs(p), g = Math.sign(p); if (!B.dinghy) return g * Math.sin(a) * (1 - Math.pow(a / 2.25, 2.6)); return g * (a < 1.28 ? Math.sin(Math.PI * a / 1.28) : a < 1.6 ? -.35 * Math.sin((a - 1.28) / .32 * Math.PI) : (a - 1.6) * 5); };
+const GZ = p => { const a = Math.abs(p), g = Math.sign(p); if (B.multi) { const { gm, x, g: h } = B.multi, r = gm * Math.sin(a), m = x * Math.cos(a) - h * Math.sin(a); return g * (m <= 0 ? m : r * m / Math.pow(r ** 3 + m ** 3, 1 / 3)); } if (!B.dinghy) return g * Math.sin(a) * (1 - Math.pow(a / 2.25, 2.6)); return g * (a < 1.28 ? Math.sin(Math.PI * a / 1.28) : a < 1.6 ? -.35 * Math.sin((a - 1.28) / .32 * Math.PI) : (a - 1.6) * 5); };
 function step(dt) {
   E.t += dt; E.gx += E.ws * .85 * dt; if ((shT -= dt) < 0) { shT = .25; shV = shelterWind(S.x, S.z); S.depth = -H(S.x, S.z); }
   S.g = gustAt(S.x, S.z); S.tws += (E.ws * (1 + E.gust * S.g) * shV - S.tws) * Math.min(1, dt * 3);
   const d = E.twd + .06 * Math.sin(E.t * .1) + .05 * S.g, sn = Math.sin(S.psi), cs = Math.cos(S.psi), [cx, cz] = flowAt(S.x, S.z), gx = S.u * sn + S.v * cs + cx, gz = -S.u * cs + S.v * sn + cz;
   S.twdNow = d; S.twa = wrap(d - S.psi); S.sog = Math.hypot(gx, gz); if (S.sog > .15) S.cog = Math.atan2(gx, -gz);
-  const Wt = S.tws * B.wh, wx = -Wt * Math.sin(d) - gx, wz = Wt * Math.cos(d) - gz, af = wx * sn - wz * cs, as = wx * cs + wz * sn, ch = Math.cos(S.phi); S.aws = Math.hypot(af, as); S.awa = Math.atan2(-as * (S.cap ? 1 : ch), -af);
+  const Wt = S.tws * B.wh, wx = -Wt * Math.sin(d) - gx, wz = Wt * Math.cos(d) - gz, af = wx * sn - wz * cs, as = wx * cs + wz * sn, ch = Math.cos(S.phi); S.aws = Math.hypot(af, as); S.awm = S.awm == null ? S.aws : S.awm + (S.aws - S.awm) * Math.min(1, dt / 12); S.awa = Math.atan2(-as * (S.cap ? 1 : ch), -af);
   const aw = Math.abs(S.awa), sd = Math.sign(S.awa) || 1; if (sd !== S.side && (aw < 90 * RAD || aw < 163 * RAD)) { S.side = sd; S.crossing = 1; S.peak = 0; }
   let Fx = 0, Fs = 0, Mh = 0, N = 0; const kap = S.cap ? .04 : 1;
   for (const s of S.sl) {
@@ -128,15 +136,19 @@ function step(dt) {
       const tgt = S.side * (sd === S.side ? Math.min(lim, aw) : lim); s.av += ((tgt - s.ang) * stiff - s.av * (1.3 + Math.sqrt(stiff))) * dt; s.ang += s.av * dt; if (s.k === 'gv' && S.crossing) S.peak = Math.max(S.peak, Math.abs(s.av) * lim * s.up);
       if (Math.abs(s.ang) > lim) { s.ang = clamp(s.ang, -lim, lim); s.av *= -.1; } if (s.k === 'gv' && S.crossing && Math.abs(tgt - s.ang) < .08) { S.crossing = 0; S.slam = S.peak; }
     } else { const g = s.back && s.d.t === 'stay' ? -S.side * 28 * RAD : S.side * (sd === S.side ? Math.min(lim, aw) : lim) * (s.d.t === 'stay' && aw > 150 * RAD ? .8 : 1); s.ang += (g - s.ang) * Math.min(1, dt * 4); }
-    s.alpha = wrap(S.awa - s.ang) * S.side / RAD; const f = sailF(s, S.awa, S.aws, s.ang, ch), arm = ceOf(s) + .35 * B.draft; s.fx = f[0]; s.fs = f[1]; Fx += f[0] * kap; Fs += f[1] * kap; Mh += f[1] * arm * kap; N -= f[1] * kap * (s.d.cz - B.lc) * .62;
+    s.alpha = wrap(S.awa - s.ang) * S.side / RAD; const arm = ceOf(s) + .35 * B.draft; let f = sailF(s, S.awa, S.aws, s.ang, ch);
+    if (s.k === 'gv') { s.cr = s.bo == null ? 0 : boIdeal() - s.bo; const vr = s.vr = vrille(s); if (Math.abs(vr) > .5) { const h = sailF(s, S.awa, S.aws, s.ang + vr * RAD * S.side, ch), P = s.d.P; Mh += (h[1] - f[1]) * .45 * .55 * .36 * P * kap; f = [.55 * f[0] + .45 * h[0], .55 * f[1] + .45 * h[1]]; } }   // deux tranches : le haut travaille à un autre angle, avec un plus grand bras de levier
+    s.fx = f[0]; s.fs = f[1]; Fx += f[0] * kap; Fs += f[1] * kap; Mh += f[1] * arm * kap; N -= f[1] * kap * (s.d.cz - B.lc) * .62;
   }
   const qa = .5 * 1.225 * S.aws * S.aws; Fx += -qa * B.wind * Math.cos(S.awa); const Fw = -qa * B.wind * 1.7 * Math.sin(S.awa); Fs += Fw; N += Fw * B.L * .055;           // fardage : l'étrave tombe sous le vent
   // moteur
-  S.gas += clamp((S.on ? S.gasT : 0) - S.gas, -dt * .9, dt * .9); const T = B.motor * S.gas * (S.gas < 0 ? .62 : 1) * Math.max(.12, 1 - Math.sign(S.gas) * S.u / (B.vh / KN * 1.35)); Fx += T; if (S.gas < 0) { N += -T * B.L * .035; Fs += T * .1; }          // marche arrière : le pas d'hélice chasse l'arrière à bâbord
+  S.gas += clamp((S.on ? S.gasT : 0) - S.gas, -dt * .9, dt * .9); const pousse = (g, m) => m * g * (g < 0 ? .62 : 1) * Math.max(.12, 1 - Math.sign(g) * S.u / (B.vh / KN * 1.35)); let T;
+  if (B.twin) { S.gd += clamp((S.on ? S.gdT : 0) - S.gd, -dt * .9, dt * .9); const tb = pousse(clamp(S.gas + S.gd, -1, 1), B.motor / 2), tt = pousse(clamp(S.gas - S.gd, -1, 1), B.motor / 2); T = tb + tt; Fx += T; N += (tb - tt) * B.multi.x; }        // deux moteurs écartés : l'un en avant, l'autre en arrière, le bateau pivote sur place
+  else { T = pousse(S.gas, B.motor); Fx += T; if (S.gas < 0) { N += -T * B.L * .035; Fs += T * .1; } }          // marche arrière : le pas d'hélice chasse l'arrière à bâbord
   // carène, plan antidérive
   const V = Math.hypot(S.u, S.v), lee = Math.atan2(S.v, Math.abs(S.u) + .05), [KA, ks] = B.keel, kc = B.keelUp ? .15 : 1, st = 14 * RAD, kl = (Math.abs(lee) < st ? ks * lee : Math.sign(lee) * ks * st) * kc, au = Math.abs(S.u);
-  const Yk = -.5 * 1025 * KA * kl * V * V * Math.cos(S.phi) - 564 * B.W * B.td * S.v * Math.abs(S.v) - B.m * .08 * S.v, Dk = .5 * 1025 * KA * kl * kl * .14 * V * V, fn = au / Math.sqrt(9.81 * B.W);
-  const Rh = 2.4 * B.S * au * au + B.m * (B.L > 8 ? .006 : .018) * au + B.m * 9.81 * lerp(RWd(fn), RWp(fn), B.plan) * (1 + 1.2 * Math.max(0, Math.abs(S.phi) - .3)) + Dk + B.m * .0036 * E.ws * Math.max(0, Math.cos(S.twa)) * au * (B.L > 8 ? .6 : 1) * (1 - inPort(S.x, S.z)) + (S.cap ? B.m * 1.6 * au : 0) + (S.on || !B.motor ? 0 : .02 * B.S * au * au);
+  const Yk = -.5 * 1025 * KA * kl * V * V * Math.cos(S.phi) - 564 * B.W * B.td * (B.multi ? 1.7 : 1) * S.v * Math.abs(S.v) - B.m * .08 * S.v, Dk = .5 * 1025 * KA * kl * kl * (B.kd || .14) * V * V, fn = au / Math.sqrt(9.81 * B.W);
+  const Rh = 2.4 * B.S * au * au + B.m * (B.L > 8 ? .006 : .018) * au + B.m * 9.81 * (B.multi ? RWc(fn) * B.multi.fin : lerp(RWd(fn), RWp(fn), B.plan)) * (1 + 1.2 * Math.max(0, Math.abs(S.phi) - .3)) + Dk + B.m * .0036 * E.ws * Math.max(0, Math.cos(S.twa)) * au * (B.L > 8 ? .6 : 1) * (1 - inPort(S.x, S.z)) + (S.cap ? B.m * 1.6 * au : 0) + (S.on || !B.motor ? 0 : .02 * B.S * au * au);
   // safran ; en marche arrière l'effet s'inverse, le remous d'hélice aide à basse vitesse
   S.helm += clamp(S.cmd - S.helm, -dt * (B.wheel ? 1.1 : 6), dt * (B.wheel ? 1.1 : 6)); const [RA, ra] = B.rud, del = S.helm * 36 * RAD, wash = S.gas > 0 ? T / (1025 * .16 * Math.pow(B.L / 6.2, 1.6)) : 0, inflow = del - Math.atan2(S.r * ra - S.v, au + .3) * .55, cr = clamp(2.9 * inflow, -1.15, 1.15), qr = .5 * 1025 * RA * (S.u * au + wash) * Math.max(.25, Math.cos(S.phi * 1.15)), Fr = cr * qr, Rr = .5 * 1025 * RA * (.02 + .3 * cr * cr) * au * au;
   N += Fr * ra + .04 * 1025 * RA * ra * del * au - S.phi * Math.abs(Fx) * B.L * .09;                                                                   // gîte : tendance à lofer
@@ -147,7 +159,7 @@ function step(dt) {
   const u0 = S.u; S.u += ((Fx - Math.sign(S.u) * (Rh + Rr)) / (B.m * 1.08) + S.v * S.r * .4) * dt; if (Math.sign(S.u) !== Math.sign(u0) && Math.abs(Fx) < Rh) S.u = 0; S.v += ((Fs + Yk) / (B.m * 1.6) - S.u * S.r * .55) * dt; S.r += N / B.Iz * dt; S.psi = wrap(S.psi + S.r * dt);
   // gîte et chavirage
   if (S.cap === 2) { S.capT += dt; S.phi = S.capS * (Math.PI / 2 + .1) * (1 - smooth(3.5, 7, S.capT)); S.p = 0; if (S.capT > 7) { S.cap = 0; S.phi = 0; } }
-  else { S.crew += (clamp(-Mh / (B.crewM * 1.3), -1, 1) - S.crew) * Math.min(1, dt * (B.dinghy ? 2.6 : 1.7)); const RM = B.dinghy ? B.Mr * GZ(S.phi) : B.Mr * GZ(S.phi); S.p += ((Mh + Fw * .8) * Math.cos(S.phi) + (S.cap ? 0 : S.crew * B.crewM * Math.cos(S.phi)) - RM - S.p * (B.dinghy ? 900 : Math.sqrt(B.Mr * B.Ix) * .95)) / B.Ix * dt; S.phi = clamp(S.phi + S.p * dt, -1.75, 1.75); if (B.dinghy && !S.cap && Math.abs(S.phi) > 1.2) { S.cap = 1; S.capS = Math.sign(S.phi); } }
+  else { S.crew += ((B.crewM ? clamp(-Mh / (B.crewM * 1.3), -1, 1) : 0) - S.crew) * Math.min(1, dt * (B.dinghy ? 2.6 : 1.7)); const RM = B.dinghy ? B.Mr * GZ(S.phi) : B.Mr * GZ(S.phi); S.p += ((Mh + Fw * .8) * Math.cos(S.phi) + (S.cap ? 0 : S.crew * B.crewM * (Math.cos(S.phi) - (B.dinghy ? .55 * Math.sin(Math.abs(S.phi)) : 0))) - RM - S.p * (B.dinghy ? 900 : Math.sqrt(B.Mr * B.Ix) * .95)) / B.Ix * dt; S.phi = clamp(S.phi + S.p * dt, -1.75, 1.75); if (!S.cap && Math.abs(S.phi) > (B.dinghy ? 1.2 : B.multi ? 1.05 : 9)) { S.cap = 1; S.capS = Math.sign(S.phi); } }
   const n1 = Math.sin(S.psi), n2 = Math.cos(S.psi); S.x += (S.u * n1 + S.v * n2 + cx) * dt; S.z += (-S.u * n2 + S.v * n1 + cz) * dt;
   // talonnage
   const need = B.draft * (B.keelUp ? .3 : 1) * Math.cos(Math.min(1, Math.abs(S.phi)) * .8); if (S.depth < need) { const e = 4, hx = (H(S.x + e, S.z) - H(S.x - e, S.z)), hz = (H(S.x, S.z + e) - H(S.x, S.z - e)), m = Math.hypot(hx, hz) || 1, up = ((S.u * n1 + S.v * n2) * hx + (-S.u * n2 + S.v * n1) * hz) / m; const k = up > 0 ? 9 : 1.2; S.u *= Math.exp(-dt * k); S.v *= Math.exp(-dt * k); S.r *= Math.exp(-dt * 3); if (up > .4) S.hitG = up; S.aground = 1; if (S.depth < need - .25) { S.x -= hx / m * dt * .4; S.z -= hz / m * dt * .4; } } else S.aground = 0;

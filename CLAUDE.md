@@ -14,7 +14,7 @@ Simulateur 3D réaliste pour apprendre la voile, en application Android, avec un
 ```bash
 npm ci                               # dépendances (Node 22)
 npm run build                        # src/ -> www/index.html (app) et dist/artefact.html (page web)
-npm test                             # physique, écran de mise à jour, 32 leçons sur 5 bateaux, carte et relèvements, permis
+npm test                             # physique, écran de mise à jour, 35 leçons sur 5 bateaux, carte et relèvements, bouts, permis
 node tests/lecons.mjs croiseur 14,20 # une partie seulement
 node tests/permis.mjs cas brume,nuit # permis : questions, cas ou fautes
 node tests/captures.mjs winch        # images dans captures/, à regarder avec Read
@@ -54,7 +54,8 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | `voiles.js` | `toile()` dessine chaque voile en mètres : laizes, renforts, lattes, ris, fenêtres, plis en relief, numéro lisible des deux côtés. `bomeDe()` : bôme et ses poulies |
 | `equipage.js` | Barreur et équipière : squelette et gestes calculés à chaque image : `barrer()` (roue passée main sur main), winch, traversée du cockpit, rappel, regards (`viser`), visage et doigts (`vivre`), pas (`pas`), vent dans les cheveux et la veste (`vMou`). `oeil()` donne la place de la caméra du barreur |
 | `world.js` | Terres, port, balises, autres bateaux, ambiances `AMB`, caméras, reflet |
-| `deck.js` | Accastillage `DECK` (positions réelles), écrans en direct, postes `ST`, manœuvres `ROPES`, `haul()` |
+| `deck.js` | Accastillage `DECK` (positions réelles), écrans en direct, postes `ST`, manœuvres `ROPES` |
+| `bouts.js` | Ce qui retient chaque bout : `BT[k]` (`f` fermé, `pr` part reprise par le winch, `vit` vitesse de fuite), `tenir()`, `haul()`, `op()` pour les démonstrations, écoutes vivantes `Vifs` |
 | `vr.js` | Image double avec correction des lentilles, gyroscope, commandes au regard |
 | `maj.js` | Écran des mises à jour, inactif hors de l'application |
 | `feux.js` | Rythmes des feux `RYT` (partagés par les dessins et la mer), feux de navigation vus par secteurs, corne de brume |

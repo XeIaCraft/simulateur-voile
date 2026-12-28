@@ -10,7 +10,8 @@ Chaque étape se termine par une version installable et des images comparées à
 
 - Cinq bateaux : dériveur, quillard, croiseur, ketch, goélette
 - Port, balisage, coffres, haut-fond, île, courant, trafic avec priorités
-- 32 leçons avec démonstrations, toutes jouées par le pilote automatique
+- 35 leçons avec démonstrations, toutes jouées par le pilote automatique
+- Bouts réels : bloqueurs, taquets, self-tailers et frein de guindeau qu'on ouvre et ferme ; un bout que rien ne retient file sous sa charge ; hale-bas et bordure changent la forme et la force de la voile ; écoutes tendues ou molles selon la charge
 - Navigation : table à cartes tactile (route, sondes, symboles), relèvements aux jumelles à compas, estime, courant, alignement, feux
 - Postes à bord : barre, winchs, piano, étrave (complets sur les trois grands bateaux)
 - VR sur téléphone, testée seulement avec des capteurs simulés
@@ -35,7 +36,7 @@ Terminé quand : les vues barre, winch et piano ne laissent plus voir de forme b
 ## 3. Voiles et cordages
 
 - Tissu avec coutures, lattes, plis et transparence. Faseyement crédible.
-- Cordages tressés, tendus ou mous selon la charge, qui passent vraiment par les poulies et les chariots
+- Cordages tressés, tendus ou mous selon la charge (fait pour les écoutes et le hale-bas), qui passent vraiment par les poulies et les chariots (à faire : l'écoute de génois va droit au chariot, le bout qui file ne s'étale pas dans le cockpit)
 
 ## 4. Présence à bord
 
