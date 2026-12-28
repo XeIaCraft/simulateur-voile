@@ -36,3 +36,7 @@ for s in (1, -1):
     ph = (xx * 14 + s * (yy - .5) * .1 / .0048 * .5 + (.0 if s > 0 else .5)) % 1; e = np.abs(ph - .5) * .096 / 14; r_ = .00062; tronc = np.clip((.0043 - d) / .0004, 0, 1); f_ = np.sqrt(np.maximum(0, 1 - (e / r_) ** 2)) * tronc; h = np.maximum(h, f_ * .00075 + h * .2); fil = np.maximum(fil, np.clip(f_ * 2, 0, 1))
 trou = np.exp(-((d - .0046) / .0007) ** 2) * (np.abs((xx * 14) % 1 - .5) < .2); us = np.clip(.5 + .22 * bruit(n, n, 4, 3), 0, 1)[..., None]; c = np.array([.020, .017, .015]) * (1 - us) + np.array([.052, .043, .036]) * us; c = c * (1 + .10 * np.clip(g, -2, 1.5)[..., None]) * (1 - .6 * trou[..., None]) * (1 - .5 * np.exp(-(d / .0014) ** 2)[..., None]); c = c * (1 - fil[..., None]) + np.array([.42, .38, .30]) * fil[..., None]
 Image.fromarray(u8(srgb(c))).save(D + '/cuir_couleur.png'); Image.fromarray(u8(relief(h, .096 / n, m_))).save(D + '/cuir_relief.png')
+
+# ---------- toile de bateau : armure simple, 32 x 32 fils sur 32 mm ----------
+n = 256; y, x = np.mgrid[0:n, 0:n] / n * 32; ix, iy = np.floor(x), np.floor(y); a, b_ = x - ix - .5, y - iy - .5; dessus = (ix + iy) % 2 == 0; h = np.where(dessus, np.cos(np.pi * a) ** .7 * (.55 + .45 * np.cos(np.pi * b_)), np.cos(np.pi * b_) ** .7 * (.55 + .45 * np.cos(np.pi * a))) * .00022
+Image.fromarray(u8(relief(h, .032 / n, .032 / n))).save(D + '/toile_relief.png')

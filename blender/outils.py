@@ -7,6 +7,7 @@ cuits dans les textures de la légère. Le soleil n'est jamais cuit : seulement 
 import bpy, bmesh, math, os
 import numpy as np
 from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
 
 def vide():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -240,3 +241,55 @@ def rendre(chemin, vues, taille=(900, 560), ech=24, focale=20):
     sc = bpy.context.scene; mo = sc.world or bpy.data.worlds.new('m'); sc.world = mo; mo.use_nodes = True; nt = mo.node_tree; ciel = nt.nodes.new('ShaderNodeTexSky'); ciel.sun_elevation = math.radians(42); ciel.sun_rotation = math.radians(230); ciel.sun_intensity = .5; nt.links.new(ciel.outputs[0], nt.nodes['Background'].inputs[0]); nt.nodes['Background'].inputs[1].default_value = .12
     co = bpy.data.cameras.new('c'); co.lens = focale; ca = bpy.data.objects.new('c', co); sc.collection.objects.link(ca); sc.camera = ca; cycles(ech); sc.cycles.use_denoising = True; sc.render.resolution_x, sc.render.resolution_y = taille; sc.view_settings.view_transform = 'AgX'; sc.render.image_settings.file_format = 'JPEG'
     for i, (o, c) in enumerate(vues): ca.location = P(*o); ca.rotation_euler = (P(*c) - P(*o)).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = chemin.replace('.jpg', f'{i}.jpg'); bpy.ops.render.render(write_still=True)
+lerp = lambda p, q, t: p + (q - p) * t
+pas = lambda a, c, p=.09: [lerp(a, c, i / max(1, round((c - a) / p))) for i in range(max(1, round((c - a) / p)) + 1)]
+def nappe(nom, R, mat, trou=None):
+    f = []; n = len(R[0])
+    for i in range(len(R) - 1):
+        for j in range(n - 1):
+            if trou and trou(i, j): continue
+            f.append((i * n + j, i * n + j + 1, i * n + n + j + 1, i * n + n + j))
+    return objet(nom, maille(nom, [p for r in R for p in r], f), mat)
+def souder(o, d=1e-5): m = bmesh.new(); m.from_mesh(o.data); bmesh.ops.remove_doubles(m, verts=m.verts, dist=d); bmesh.ops.dissolve_degenerate(m, dist=1e-6, edges=m.edges); m.to_mesh(o.data); m.free()
+class Moule:
+    """Une surface sur laquelle on pose le teck et l'antidérapant."""
+    def __init__(s, o, skid): souder(o); s.skid = skid; s.a = BVHTree.FromPolygons([v.co for v in o.data.vertices], [p.vertices for p in o.data.polygons])
+    def sol(s, x, z):
+        for e in (0, .003, -.003):                                              # juste sur le bord, le rayon peut passer à côté
+            h = s.a.ray_cast(P(x + e, 5, z), Vector((0, 0, -1)))[0]
+            if h: return h.z
+        return 0
+    def plaque(s, nom, rangees, uvs, ep, mat, jupe=True):
+        """Grille de points (x, z) posée sur le moule, épaisse de ep, bords rabattus."""
+        n, m = len(rangees), len(rangees[0]); v = [P(x, s.sol(x, z) + ep, z) for r in rangees for x, z in r]; f = []; u = [q for r in uvs for q in r]
+        for i in range(n - 1):
+            for j in range(m - 1): f.append((i * m + j, i * m + j + 1, i * m + m + j + 1, i * m + m + j))
+        if jupe:
+            tour_ = [j for j in range(m)] + [i * m + m - 1 for i in range(1, n)] + [(n - 1) * m + j for j in range(m - 2, -1, -1)] + [i * m for i in range(n - 2, 0, -1)]; k = len(v)
+            for q in tour_: v.append(v[q] - Vector((0, 0, ep + .001))); u.append(u[q])
+            for a in range(len(tour_)): c = (a + 1) % len(tour_); f.append((tour_[a], k + a, k + c, tour_[c]))
+        me = maille(nom, v, f); l = me.uv_layers.new(name='UVMap')
+        for p in me.polygons:
+            for li, vi in zip(p.loop_indices, p.vertices): l.data[li].uv = u[vi]
+        return tourner(objet(nom, me, mat, True, 35), lambda f: f.normal.z)
+    def grille(s, nom, x0, x1, z0, z1, rr=.03, ep=.0016, mat=None):
+        """Plaque d'antidérapant à coins arrondis. x0, x1 : bords selon z."""
+        zz = [z0, z0 + rr * .08, z0 + rr * .3, z0 + rr * .6, z0 + rr, *pas(z0 + rr, z1 - rr)[1:-1], z1 - rr, z1 - rr * .6, z1 - rr * .3, z1 - rr * .08, z1]; R = []
+        for z in zz: q = min(z - z0, z1 - z); e = rr - math.sqrt(max(0, rr * rr - (rr - min(q, rr)) ** 2)); a, c = x0(z) + e, x1(z) - e; R.append([(lerp(a, c, i / 5), z) for i in range(6)])
+        return s.plaque(nom, R, [[(x / LAT, -z / LAT) for x, z in r] for r in R], ep, mat or s.skid, False)
+def anneaux(nom, R, mat, angle=40, fermer=(True, True)):
+    n = len(R[0]); v = [p for r in R for p in r]; f = [(i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n, (i + 1) * n + k) for i in range(len(R) - 1) for k in range(n)]
+    if fermer[0]: f.append(tuple(range(n))[::-1])
+    if fermer[1]: f.append(tuple((len(R) - 1) * n + k for k in range(n)))
+    o = objet(nom, maille(nom, v, f), mat, True, angle); c = sum(v, Vector()) / len(v); return tourner(o, lambda q: q.normal.dot(q.calc_center_median() - c))
+def tournee(nom, prof, mat, o, axe='y', n=24, angle=35):
+    """Pièce tournée autour de l'axe y (vertical) ou z (longitudinal) ou x du jeu, centrée en o. prof : (rayon, position sur l'axe)."""
+    def pt(r, h, a): c, s = r * math.cos(a), r * math.sin(a); return P(*(Vector(o) + Vector({'y': (c, h, s), 'z': (c, s, h), 'x': (h, c, s)}[axe])))
+    return anneaux(nom, [[pt(max(r, 1e-4), h, 2 * math.pi * k / n) for k in range(n)] for r, h in prof], mat, angle)
+def coude(pts, r, n=6):
+    pts = [Vector(p) for p in pts]; out = [pts[0]]
+    for a, b, c in zip(pts, pts[1:], pts[2:]):
+        u, w = (a - b).normalized(), (c - b).normalized(); t = math.tan((math.pi - u.angle(w)) / 2) * r; p, q = b + u * t, b + w * t; m = b + (u + w).normalized() * (r / math.sin(u.angle(w) / 2)); e0, e1 = p - m, q - m; an = e0.angle(e1)
+        out += [m + (e0 * math.sin((1 - i / n) * an) + e1 * math.sin(i / n * an)) / math.sin(an) for i in range(n + 1)]
+    return out + [pts[-1]]
+def tige(nom, pts, r, mat, K=12, coins=.06, n=6): C = [P(*p) for p in (coude(pts, coins, n) if len(pts) > 2 else pts)]; o = objet(nom, tube(nom, C, r, K, .1), mat, True, 50); b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5); b.to_mesh(o.data); b.free(); return tourner(o, lambda q: q.normal.dot(q.calc_center_median() - min(C, key=lambda p: (p - q.calc_center_median()).length)))

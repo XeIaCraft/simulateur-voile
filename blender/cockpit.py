@@ -5,19 +5,8 @@ l'une change, l'autre aussi. Matières reconnues par le jeu : gelcoat, antiderap
 (occlusion) est cuite dans la couleur des sommets ; les textures se répètent, en mètres.
 """
 import sys, os, math, random; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from outils import *
-from mathutils.bvhtree import BVHTree
+from coque import *
 ICI = os.path.dirname(os.path.abspath(__file__)); SORTIE = os.path.join(ICI, 'sorties'); vide()
-b, trr, L, zs, fb0, fb1, SE, FL, CB = 1.72, .16, 10.4, 10.4 * .484, 1.02, 1.32, .93, .52, .5
-Z1, ZR = zs - L * .3, zs - L * .3035                                            # cloison de descente, début du rouf
-lerp = lambda p, q, t: p + (q - p) * t
-def lis(a, c, x): t = min(1, max(0, (x - a) / (c - a))); return t * t * (3 - 2 * t)
-T = lambda z: (zs - z) / L
-def H(z): t = T(z); return .985 * b * ((1 - ((t - .38) / .62) ** 2.2) ** .8 if t > .38 else 1 - trr * ((.38 - t) / .38) ** 2)
-def SH(z): return fb0 + (fb1 - fb0) * T(z) ** 2
-def cote(z): return .42 + .165 * (1 - lis(1.93, 2.42, z)) - .04 * math.exp(-((z - 3.02) / .17) ** 4)   # pont latéral : l'hiloire naît du rouf, s'élargit sous le winch
-def haut(z): return .24 * (1 - .74 * lis(3.62, 4.42, z))                        # et s'abaisse vers l'arrière
-
 # ---------- matières de rendu (le jeu a les siennes, du même nom) ----------
 GEL, SKID = simple('gelcoat', (.76, .745, .70), .24, .3), texture('antiderapant', None, 'antiderapant_relief.png', .5, (.70, .69, .655), .8)
 TECK, NOIR, PLEXI = texture('teck', 'teck_couleur.png', 'teck_relief.png', .72), simple('noir', (.012, .012, .013), .55), simple('plexi', (.006, .010, .013), .05, 1)
@@ -49,13 +38,6 @@ for j in range(NS):
     for i in range(1, na + 1): c.append(((xs(zf) - r) * (1 - i / na), za))
     colonnes.append([P(x, section_z(min(z, 4.62) if j else z)[j][1] if j < 3 else section_z(z)[j][1], z) for x, z in c])
 for i in range(3 + nc + na): rangs.append([colonnes[j][i] for j in range(NS)])
-def nappe(nom, R, mat, trou=None):
-    f = []; n = len(R[0])
-    for i in range(len(R) - 1):
-        for j in range(n - 1):
-            if trou and trou(i, j): continue
-            f.append((i * n + j, i * n + j + 1, i * n + n + j + 1, i * n + n + j))
-    return objet(nom, maille(nom, [p for r in R for p in r], f), mat)
 i0, i1 = Zc.index(FEN[0]) + 1, Zc.index(FEN[1]) + 1; moule = nappe('moule', rangs, GEL, lambda i, j: i0 <= i < i1 and j == JF[0]); pieces = [moule]
 
 pieces.append(nappe('raccord', [[P(H(z) - d, y, z) for d, y in ((0, SH(z)), (.05, SH(z) + .003), (.42, SH(z) + .014), (.62, SH(z) + .016))] for z in (ZR - .012, (ZR + Z1) / 2, Z1 + .001)], GEL))
@@ -85,23 +67,8 @@ pieces.append(cadre('cadre', [dev[0], dev[1], dev[2], dev[3]], .016, .005, .035,
 cp = sum(dev + fond, Vector()) / 8; tourner(poche, lambda f: (cp - f.calc_center_median()).dot(f.normal)); tourner(pieces[-1], lambda f: f.normal.dot(P(-1, .2, 0)))
 
 # ---------- posé sur le moule : teck et antidérapant ----------
-def souder(o, d=1e-5): m = bmesh.new(); m.from_mesh(o.data); bmesh.ops.remove_doubles(m, verts=m.verts, dist=d); bmesh.ops.dissolve_degenerate(m, dist=1e-6, edges=m.edges); m.to_mesh(o.data); m.free()
-souder(moule); arbre = BVHTree.FromPolygons([v.co for v in moule.data.vertices], [p.vertices for p in moule.data.polygons])
-def sol(x, z): h = arbre.ray_cast(P(x, 3, z), Vector((0, 0, -1)))[0]; return h.z if h else 0
-def plaque(nom, rangees, uvs, ep, mat, jupe=True):
-    """Grille de points (x, z) posée sur le moule, épaisse de ep, bords rabattus."""
-    n, m = len(rangees), len(rangees[0]); v = [P(x, sol(x, z) + ep, z) for r in rangees for x, z in r]; f = []; u = [q for r in uvs for q in r]
-    for i in range(n - 1):
-        for j in range(m - 1): f.append((i * m + j, i * m + j + 1, i * m + m + j + 1, i * m + m + j))
-    if jupe:
-        tour_ = [j for j in range(m)] + [i * m + m - 1 for i in range(1, n)] + [(n - 1) * m + j for j in range(m - 2, -1, -1)] + [i * m for i in range(n - 2, 0, -1)]; k = len(v)
-        for q in tour_: v.append(v[q] - Vector((0, 0, ep + .001))); u.append(u[q])
-        for a in range(len(tour_)): c = (a + 1) % len(tour_); f.append((tour_[a], k + a, k + c, tour_[c]))
-    me = maille(nom, v, f); l = me.uv_layers.new(name='UVMap')
-    for p in me.polygons:
-        for li, vi in zip(p.loop_indices, p.vertices): l.data[li].uv = u[vi]
-    return tourner(objet(nom, me, mat, True, 35), lambda f: f.normal.z)
-TU = 8 * LAT; pas = lambda a, c, p=.09: [lerp(a, c, i / max(1, round((c - a) / p))) for i in range(max(1, round((c - a) / p)) + 1)]
+mo_ = Moule(moule, SKID); sol, plaque, grille = mo_.sol, mo_.plaque, mo_.grille
+TU = 8 * LAT
 def lattes(nom, x_int, x_ext, z0, z1, d=0):
     """Tapis de teck : lattes en long, latte de rive tout autour. x_int, x_ext : bords selon z."""
     out, dec = [], random.Random(nom); o1, o2, o3 = dec.randrange(8) * LAT, dec.random(), dec.randrange(8) * LAT; zz = pas(z0 + LAT, z1 - LAT)
@@ -118,11 +85,6 @@ banc_i, banc_e = lambda z: H(z) - 1.112, lambda z: H(z) - .776
 # coffres : le banc se lève par morceaux, avec un joint noir entre deux
 for k, (a, c) in enumerate([(1.945, 2.84), (2.848, 3.70), (3.708, 4.10)]): pieces += lattes(f'banc{k}', banc_i, banc_e, a, c, 1)
 fond_e = lambda z: H(z) - 1.238 - .05 * lis(4.05, 4.24, z) ** 2; pieces += lattes('fond', lambda z: 0, fond_e, 1.94, 4.22)
-def grille(nom, x0, x1, z0, z1, rr=.03, ep=.0016, mat=SKID):
-    """Plaque d'antidérapant à coins arrondis. x0, x1 : bords selon z."""
-    zz = [z0, z0 + rr * .08, z0 + rr * .3, z0 + rr * .6, z0 + rr, *pas(z0 + rr, z1 - rr)[1:-1], z1 - rr, z1 - rr * .6, z1 - rr * .3, z1 - rr * .08, z1]; R = []
-    for z in zz: q = min(z - z0, z1 - z); e = rr - math.sqrt(max(0, rr * rr - (rr - min(q, rr)) ** 2)); a, c = x0(z) + e, x1(z) - e; R.append([(lerp(a, c, i / 5), z) for i in range(6)])
-    return plaque(nom, R, [[(x / LAT, -z / LAT) for x, z in r] for r in R], ep, mat, False)
 ext, int_ = lambda z: H(z) - .085, lambda z: H(z) - cote(z) + .055
 for k, (a, c) in enumerate([(1.93, 2.66), (2.70, 3.44), (3.48, 4.18)]): pieces.append(grille(f'pl{k}', int_, ext, a, c))
 pieces.append(grille('pa', lambda z: .03, lambda z: H(z) - .10, 4.67, 4.94))

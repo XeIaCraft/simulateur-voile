@@ -3,14 +3,14 @@
 const RES = window.__ressources, enBlob = {}, gestion = new THREE.LoadingManager();
 if (RES) gestion.setURLModifier(u => { const k = Object.keys(RES).find(k => u.endsWith(k)); return k ? enBlob[k] ||= URL.createObjectURL(new Blob([Uint8Array.from(atob(RES[k]), c => c.charCodeAt(0))])) : u; });
 const ktx = new THREE.KTX2Loader(gestion).setTranscoderPath('basis/').detectSupport(R), glb = new THREE.GLTFLoader(gestion).setKTX2Loader(ktx).setMeshoptDecoder(THREE.MeshoptDecoder);
-const MOD = {}, [cordC, cordN, teckC, teckN, skidN, cuirC, cuirN] = await Promise.all([...['cordage_couleur', 'cordage_relief', 'teck_couleur', 'teck_relief', 'antiderapant_relief', 'cuir_couleur', 'cuir_relief'].map(k => ktx.loadAsync(`ressources/${k}.ktx2`)), ...['winch', 'cockpit', 'barre'].map(async n => { MOD[n] = {}; (await glb.loadAsync(`ressources/${n}.glb`)).scene.traverse(o => { if (o.name) MOD[n][o.name] = o; if (o.isMesh) { o.receiveShadow = o.geometry.userData.garde = o.material.userData.garde = true; for (const t of [o.material.map, o.material.normalMap, o.material.roughnessMap]) if (t) t.anisotropy = 4; } }); })]);
-cordC.colorSpace = teckC.colorSpace = cuirC.colorSpace = THREE.SRGBColorSpace; for (const t of [cordC, cordN, teckC, teckN, skidN, cuirC, cuirN]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
+const MOD = {}, [cordC, cordN, teckC, teckN, skidN, cuirC, cuirN, toileN] = await Promise.all([...['cordage_couleur', 'cordage_relief', 'teck_couleur', 'teck_relief', 'antiderapant_relief', 'cuir_couleur', 'cuir_relief', 'toile_relief'].map(k => ktx.loadAsync(`ressources/${k}.ktx2`)), ...['winch', 'cockpit', 'barre', 'rouf', 'loin'].map(async n => { MOD[n] = {}; (await glb.loadAsync(`ressources/${n}.glb`)).scene.traverse(o => { if (o.name) MOD[n][o.name] = o; if (o.isMesh) { o.receiveShadow = o.geometry.userData.garde = o.material.userData.garde = true; for (const t of [o.material.map, o.material.normalMap, o.material.roughnessMap]) if (t) t.anisotropy = 4; } }); })]);
+cordC.colorSpace = teckC.colorSpace = cuirC.colorSpace = THREE.SRGBColorSpace; for (const t of [cordC, cordN, teckC, teckN, skidN, cuirC, cuirN, toileN]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
 
 const mFantome = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });   // ne se voit pas, mais fait de l'ombre
 
 // ----- matières du pont -----
 // creux : le modèle porte l'ombre des creux dans la couleur de ses sommets. Elle éteint la lumière du ciel, pas celle du soleil, et retient un peu de sel.
-const MAT = { gelcoat: { c: '#dedbd1', r: .24 }, antiderapant: { c: '#cfccc2', r: .58, n: skidN, f: .7 }, teck: { c: '#ffffff', r: .74, m: teckC, n: teckN }, noir: { c: '#17181a', r: .55 }, plexi: { c: '#0a0f12', r: .06 }, inox: { c: '#e4e6e8', r: .17, mt: 1 }, cuir: { c: '#ffffff', r: .5, m: cuirC, n: cuirN }, corde: { c: '#cfc8b4', r: .85 }, rouge: { c: '#b3261c', r: .3 } }, faites = {};
+const MAT = { gelcoat: { c: '#dedbd1', r: .24 }, antiderapant: { c: '#cfccc2', r: .58, n: skidN, f: .7 }, teck: { c: '#ffffff', r: .74, m: teckC, n: teckN }, noir: { c: '#17181a', r: .55 }, plexi: { c: '#0a0f12', r: .06 }, inox: { c: '#e4e6e8', r: .17, mt: 1 }, cuir: { c: '#ffffff', r: .5, m: cuirC, n: cuirN }, corde: { c: '#cfc8b4', r: .85 }, rouge: { c: '#b3261c', r: .3 }, toile: { c: '#1b466b', r: .92, n: toileN, f: .9 }, alu: { c: '#b4b9bc', r: .36, mt: 1 }, etiquette: { c: '#ffffff', r: .5 } }, faites = {};
 const creuser = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'float creux=vColor.r; diffuseColor.rgb*=mix(vec3(.74,.71,.66),vec3(1.),smoothstep(.05,.6,creux));').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=creux; reflectedLight.indirectSpecular*=computeSpecularOcclusion(saturate(dot(geometryNormal,geometryViewDir)),creux,material.roughness);'); }; m.customProgramCacheKey = () => 'creux'; m.userData.creux = true; return m; };
 function matiere(nom, creux) {
   const k = nom + !!creux; if (faites[k]) return faites[k]; const d = MAT[nom], m = faites[k] = std(d.c, d.r, d.mt || 0, { side: creux ? THREE.FrontSide : THREE.DoubleSide, vertexColors: !!creux }); if (d.m) m.map = d.m; if (d.n) { m.normalMap = d.n; m.normalScale.setScalar(d.f || 1); } m.userData.garde = true; m.name = nom;
@@ -19,14 +19,26 @@ function matiere(nom, creux) {
 
 // ----- cordages tressés -----
 // Le canal alpha de la texture est le fil traceur, qui garde sa couleur claire. libre : texture à part, pour faire défiler le bout.
+// Couleur 'sommets' : chaque bout porte la sienne dans ses sommets, et tous se dessinent en un seul appel.
 const TOUR = 2 * Math.PI * .0062, teintes = {};                               // une tuile = une circonférence du bout de 12 mm
 function cordage(c, libre) {
-  if (!libre && teintes[c]) return teintes[c]; const m = std('#ffffff', .82), u = { uTeinte: { value: new THREE.Color(c) }, uFil: { value: new THREE.Color('#e9e4d6') } }; m.map = libre ? cordC.clone() : cordC; m.normalMap = libre ? cordN.clone() : cordN; m.normalScale.set(1.1, 1.1);
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTeinte,uFil;').replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor=vec4(sampledDiffuseColor.rgb*mix(uTeinte,uFil,sampledDiffuseColor.a),1.);'); }; m.customProgramCacheKey = () => 'cordage'; m.defiler = x => { m.map.offset.x = m.normalMap.offset.x = x % 1; }; return libre ? m : teintes[c] = m;
+  if (!libre && teintes[c]) return teintes[c]; const S = c === 'sommets', m = std('#ffffff', .82, 0, { vertexColors: S }), u = { uTeinte: { value: new THREE.Color(S ? '#ffffff' : c) }, uFil: { value: new THREE.Color('#e9e4d6') } }; m.map = libre ? cordC.clone() : cordC; m.normalMap = libre ? cordN.clone() : cordN; m.normalScale.set(1.1, 1.1);
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uTeinte,uFil;').replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor=vec4(sampledDiffuseColor.rgb*mix(' + (S ? 'vColor.rgb' : 'uTeinte') + ',uFil,sampledDiffuseColor.a),1.);').replace('#include <color_fragment>', ''); }; m.customProgramCacheKey = () => 'cordage' + S; m.userData.garde = !libre; m.defiler = x => { m.map.offset.x = m.normalMap.offset.x = x % 1; }; return libre ? m : teintes[c] = m;
 }
-function boutGeo(pts, r, K = 7, pas = .026) {                                   // tube le long des points, tressage à l'échelle
-  const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), L = c.getLength(), g = new THREE.TubeGeometry(c, Math.max(4, Math.min(260, Math.round(L / pas))), r, K), uv = g.attributes.uv, n = L / (2 * Math.PI * r); for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * n); return g;
+function boutGeo(pts, r, K = 7, tour = .24) {                                    // tube le long des points, tressage à l'échelle. Les sections se resserrent dans les virages, une droite n'en a que deux.
+  const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), N = Math.min(900, Math.max(12, Math.round(c.getLength() / .008))), F = c.getPoints(N), p = [], no = [], uv = [], I = [], t = V3(), t0 = V3(), n = V3(), b = V3(), v = V3(); let L = 0, l0 = -9, k = 0;
+  for (let i = 0; i <= N; i++) {
+    if (i) L += F[i].distanceTo(F[i - 1]); t.subVectors(F[Math.min(N, i + 1)], F[Math.max(0, i - 1)]).normalize(); if (i && i < N && t.angleTo(t0) < tour && L - l0 < .7) continue;
+    if (!i) n.set(Math.abs(t.x) < .8 ? 1 : 0, Math.abs(t.x) < .8 ? 0 : 1, 0); n.addScaledVector(t, -n.dot(t)).normalize(); b.crossVectors(t, n);
+    for (let j = 0; j <= K; j++) { const a = j / K * 2 * Math.PI; v.set(0, 0, 0).addScaledVector(n, -Math.cos(a)).addScaledVector(b, Math.sin(a)); no.push(v.x, v.y, v.z); p.push(F[i].x + v.x * r, F[i].y + v.y * r, F[i].z + v.z * r); uv.push(L / (2 * Math.PI * r), j / K); if (k && j < K) { const q = (K + 1) * k + j; I.push(q - K - 1, q, q - K, q, q + 1, q - K); } }
+    t0.copy(t); l0 = L; k++;
+  }
+  const g = new THREE.BufferGeometry(); for (const [m, d, e] of [['position', p, 3], ['normal', no, 3], ['uv', uv, 2]]) g.setAttribute(m, new THREE.Float32BufferAttribute(d, e)); g.setIndex(I); return g;
 }
+const cordages = L => {                                                         // [[points, rayon, couleur]] -> tous les bouts en un seul objet
+  const p = [], n = [], u = [], c = [], I = [], k = new THREE.Color(); for (const [P, r, col] of L) { const g = boutGeo(P, r, 6), o = p.length / 3, a = g.attributes; p.push(...a.position.array); n.push(...a.normal.array); u.push(...a.uv.array); k.set(col); for (let i = 0; i < a.position.count; i++) c.push(k.r, k.g, k.b); for (const i of g.index.array) I.push(o + i); g.dispose(); }
+  const g = new THREE.BufferGeometry(); for (const [m, v, t] of [['position', p, 3], ['normal', n, 3], ['uv', u, 2], ['color', c, 3]]) g.setAttribute(m, new THREE.Float32BufferAttribute(v, t)); g.setIndex(I); const o = new THREE.Mesh(g, cordage('sommets')); o.castShadow = o.receiveShadow = true; return o;
+};
 
 // ----- reflets du bateau dans le métal -----
 // Une photo à 360° prise au ras du winch (ciel, coque, pont, voiles) remplace le ciel seul. Elle tourne avec le bateau et se refait une face par image, sans à-coup.
@@ -43,4 +55,6 @@ function refleter() {
   }
   if (o.rt) for (const { m, tribord } of metaux) { q.copy(o.q).invert(); if (tribord) q.premultiply(o.demi); m.envMapRotation.setFromQuaternion(q.premultiply(boat.quaternion)); }
 }
-for (const n of ['cockpit', 'barre']) for (const o of Object.values(MOD[n])) if (o.isMesh) { const m = matiere(o.material.name, true); o.material = m.metalness ? metal(m, false, false) : m; }
+for (const n of ['cockpit', 'barre', 'rouf']) for (const o of Object.values(MOD[n])) if (o.isMesh) { const m = matiere(o.material.name, o.material.name !== 'etiquette'); o.material = m.metalness ? metal(m, false, false) : m; }
+// De loin, le cockpit et le rouf du croiseur sont une seule pièce légère (blender/loin.py) : un appel au lieu de vingt.
+MOD.loin.loin.traverse(o => { if (o.isMesh) { o.material = std('#ffffff', .4, 0, { vertexColors: true, side: THREE.DoubleSide }); o.material.userData.garde = o.castShadow = true; } });
