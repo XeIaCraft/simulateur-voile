@@ -13,10 +13,19 @@ Chaque étape se termine par une version installable et des images comparées à
 - 43 leçons avec démonstrations, toutes jouées par le pilote automatique
 - Bouts réels : bloqueurs, taquets, self-tailers et frein de guindeau qu'on ouvre et ferme ; un bout que rien ne retient file sous sa charge ; hale-bas et bordure changent la forme et la force de la voile ; écoutes tendues ou molles selon la charge
 - Navigation : table à cartes tactile (route, sondes, symboles), relèvements aux jumelles à compas, estime, courant, alignement, feux
+- Simulation en conditions réelles sur les huit bateaux : bateau froid et amarré, batteries, vannes, gazole et panne sèche, hors-bord au lanceur, amarres, housse, drisse, goupille de l'enrouleur à l'étrave, ris, changement de voile d'avant, mouillage, équipier à qui on montre un geste ; instruments à aiguille
 - Postes à bord : barre, winchs, piano, étrave (complets sur les trois grands bateaux)
 - VR sur téléphone, testée seulement avec des capteurs simulés
 - Fabrication automatique de l'APK
 - Mises à jour automatiques à l'ouverture de l'application, avec retour en arrière si une version ne démarre pas
+
+## 0. Simulation : la suite (priorité demandée le 28 décembre 2026)
+
+La pédagogie et les graphismes viennent après.
+
+- Carte de 20 km sur 24 : côte, îles, plusieurs ports avec leur balisage, mouillages, dangers ; temps accéléré sous pilote
+- Météo qui évolue, bulletin et baromètre, marée et courants qui tournent, houle selon la distance à la côte
+- Fatigue et froid, avaries (bout qui casse, voile déchirée, filet dans l'hélice)
 
 ## 1. Le cockpit du croiseur à la qualité du winch
 

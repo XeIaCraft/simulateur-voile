@@ -146,10 +146,17 @@ const waterM = new THREE.ShaderMaterial({ uniforms: wu,
    if(uGA>0.){ vec2 d=vP.xz-uBoat.xz; vec2 uv=vec2(-dot(d,vec2(-uWd.y,uWd.x)),dot(d,-uWd))/uGS+.5; if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){ vec4 k=texture2D(uGd,uv); float lum=dot(uHor,vec3(.33)); c=mix(c,k.rgb*(.25+.75*lum),k.a*uGA*smoothstep(.2,.9,edge)); } }
    float fg=1.-exp(-pow(dist*uFog,1.4)*1.5); c=mix(c,skyBase(normalize(vec3(-V.x,.015,-V.z))),fg);
    gl_FragColor=vec4(c,1.); ${OUT} }` });
-const water = (() => {
+// Un disque de 40 m toujours dessiné, puis 24 secteurs jusqu'à l'horizon : on ne dessine que ceux que l'on regarde.
+const NSM = 24, water = (() => {
   const na = 168, rs = [0]; let r = .35; while (r < 5200) { rs.push(r); r += Math.max(.2, r * .036); } const p = [], id = []; for (const q of rs) for (let a = 0; a < na; a++) p.push(Math.cos(a / na * 2 * Math.PI) * q, 0, Math.sin(a / na * 2 * Math.PI) * q);
-  for (let i = 0; i < rs.length - 1; i++) for (let a = 0; a < na; a++) { const b = (a + 1) % na, o = i * na, n = o + na; id.push(o + a, o + b, n + a, o + b, n + b, n + a); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(id); const m = new THREE.Mesh(g, waterM); m.frustumCulled = false; return m;
+  const k0 = rs.findIndex(q => q > 40), cell = (i, a) => { const b = (a + 1) % na, o = i * na, n = o + na; id.push(o + a, o + b, n + a, o + b, n + b, n + a); }; for (let i = 0; i < k0; i++) for (let a = 0; a < na; a++) cell(i, a); const n0 = id.length, w = na / NSM;
+  for (let k = 0; k < NSM * 2; k++) for (let i = k0; i < rs.length - 1; i++) for (let a = 0; a < w; a++) cell(i, (k % NSM) * w + a); const at = new THREE.Float32BufferAttribute(p, 3), ix = new THREE.Uint32BufferAttribute(id, 1), M = [0, 1].map(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', at); g.setIndex(ix); const m = new THREE.Mesh(g, waterM); m.frustumCulled = false; return m; });
+  M[0].geometry.setDrawRange(0, n0); M[0].add(M[1]); M[0].userData = { loin: M[1].geometry, n0, ns: (id.length - n0) / NSM / 2 }; return M[0];
 })(); scene.add(water);
+const _wd = new THREE.Vector3(); function secteursMer() {
+  const { loin, n0, ns } = water.userData, d = cam.getWorldDirection(_wd), h = Math.hypot(d.x, d.z), D = Math.hypot(cam.position.x - wu.uBoat.value.x, cam.position.z - wu.uBoat.value.z), t = Math.tan(cam.fov * RAD / 2); let a = Math.PI;
+  if (h > .72 && D < 34 && cam.position.y < 30) a = Math.min(Math.PI, Math.atan(t * Math.hypot(1.3, cam.aspect)) / h + Math.asin(D / 40) + .12); const c = Math.atan2(d.z, d.x), w = 2 * Math.PI / NSM; let i = Math.floor((c - a) / w), n = Math.min(NSM, Math.floor((c + a) / w) - i + 1); i = (i % NSM + NSM) % NSM; loin.setDrawRange(n0 + i * ns, n * ns);
+}
 
 // ===== Atelier de formes =====
 const std = (c, r = .5, m = 0, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...o });

@@ -68,6 +68,10 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | `permis.js` | Écran du permis : entraînement, examen blanc, examinateur en navigation libre, `poser()` pour une question en mer |
 | `cas.js` | Cas concrets `CAS`, ajoutés à `LES` après les leçons (`pm: 1`), radio VHF |
 | `carte.js` | Carte marine (`carteSur`, partagée avec le traceur du bord), route `RT`, relèvements `REL`, jumelles `VS`, pilote sur la route |
+| `bord.js` | Simulation, l'état du bord : `GRE` (équipement de chaque bateau), `BD`, électricité, moteurs et carburant, amarres (`QUAIS`), mouillage |
+| `lieux.js` | Simulation, les places à bord et ce qu'on y fait : `lieuxBord`, `objetsDe(place)`, marche d'une place à l'autre, équipier, `majBord(dt)` |
+| `cadrans.js` | Instruments à aiguille : `CAD` (échelles), `cadran()`, `poserAiguilles` |
+| `reel.js` | Simulation, l'écran : `embarquer(o)`, `quitterBord()`, places et objets, tableaux `PAN` (électrique, moteur, compartiment, table à cartes), son du moteur |
 | `game.js` | Leçons `LES`, conseils, interface, son, boucle |
 | `page.html` | Styles et structure |
 
@@ -112,6 +116,15 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 - Un cas concret suit les règles d'une leçon (`st`, `ck`, `dm`), avec `q` (la question et quand elle tombe) et `vise` (ce que la caméra regarde). Il n'est validé que si la réponse **et** la manœuvre sont bonnes. Rien à l'écran ne doit donner la réponse avant.
 - Pendant une question, `tick` s'arrête sur `G.q` : la mer bouge, les bateaux attendent.
 
+## Simulation en conditions réelles
+
+Demande de la personne : « tout doit se passer comme dans la vraie vie ». C'est le mode principal (bouton « Embarquer »).
+
+- Rien à l'écran ne conseille ni ne chiffre : on lit des aiguilles, on constate (« dur », « raide »), on écoute. `constat()` coupe les ordres dans les messages du jeu guidé. N'ajoute pas d'aide ici ; les leçons sont là pour ça.
+- Chaque geste se fait à sa place, prend du temps, et peut être refusé avec la raison physique (« Le tambour ne bouge pas d'un millimètre »). Un nouvel équipement s'ajoute dans `objetsDe` : `_ob(id, nom, état visible, position, gestes)`, un geste est `[nom, secondes, effet, refus éventuel]`.
+- Les leçons et la simulation partagent la physique et les bouts. Ce qui est propre à la simulation est derrière `BD.on`, et `quitterBord()` doit tout remettre en place : `tests/bord.mjs` le vérifie et joue un départ complet sur les huit bateaux.
+- Les consommations, pannes et temps de chauffe sont des ordres de grandeur, pas des valeurs de constructeur.
+
 ## Budget pour téléphone
 
 Depuis le permis : 122 appels et 344 000 triangles à la barre au large, 135 et 398 000 à la barre devant le port, 164 et 426 000 dans l'entrée du port (un peu au-dessus du budget, 490 000 avant). Les bateaux amarrés sont triés par distance (`placeMoored`), les rochers des digues et, depuis le pont, son propre bateau ne sont plus redessinés dans le reflet. Mesuré avec le nouveau pont, image entière (vue, ombres et reflets) : 162 appels de dessin et 383 000 triangles à la barre, 143 et 372 000 au winch, 130 et 366 000 au port. Il reste donc très peu de triangles : une nouvelle pièce doit en libérer ailleurs. Au départ du projet : 182 et 214 000 à la barre, 250 et 414 000 au port. L'équipage se dessine en un seul appel (`lotCrew`), tous les bouts du piano aussi (`cordages`), et les bateaux amarrés ont un reflet simplifié. Au-delà de 11 m, le cockpit, la barre, le rouf et le pont deviennent une seule pièce de 9 300 triangles, et les câbles des filières redeviennent des traits du jeu (`majPres`, `blender/loin.py`).
@@ -140,6 +153,7 @@ Trimaran : 97 à 137 appels, 262 000 à 356 000 triangles (le pire : à la barre
 - Viser moins de 200 appels et 400 000 triangles par image. La VR dessine deux fois.
 - Textures compressées, 2048 px au plus pour les pièces proches. APK sous 150 Mo.
 - Garder la baisse automatique de définition (`pr`, `eco`).
+- La mer ne dessine que les secteurs regardés (`secteursMer`) : 27 000 triangles de moins à la barre. Simulation au port, croiseur : 175 appels et 393 000 triangles à la barre.
 
 ## Qualité visuelle
 
