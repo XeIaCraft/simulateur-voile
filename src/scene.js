@@ -12,7 +12,7 @@ const cv = $('c'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, po
 R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .15, 9000); scene.fog = new THREE.FogExp2(0xffffff, .0004);
 let pr = Math.min(devicePixelRatio || 1, 1.75), fN = 0, eco = 0;
-const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.layers.enable(1); scene.add(sun, sun.target);
+const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.layers.enable(1); scene.add(sun, sun.target);
 
 // ----- textures calculées -----
 const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(4242), TS = 256;
@@ -234,6 +234,8 @@ function gearInto(M, b) {                                                    // 
 
 // ===== Le bateau du joueur =====
 const boat = new THREE.Group(); boat.rotation.order = 'YXZ'; scene.add(boat);
+// Une voile est trop mince pour l'ombre fine du pont : elle la reçoit d'elle-même en moirage. Son ombre part donc 25 cm plus loin.
+const uRecul = { value: 0 }, mOmbreVoile = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); mOmbreVoile.onBeforeCompile = s => { s.uniforms.uRecul = uRecul; s.vertexShader = 'uniform float uRecul;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n gl_Position.z+=uRecul;'); };
 const add = (g, m, p = boat) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; p.add(o); return o; };
 const mRope = std('#f1ead9', .85), mRed = std('#e23c22', .85), mCar = std('#23292d', .34, .35), mAlu = std('#c4c9ca', .35, .4), mWood = std('#a8763e', .5); let K = null;
 const lamp = (c, x, y, z, r = .04) => { const m = add(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ color: c })); m.position.set(x, y, z); m.castShadow = false; };
@@ -250,14 +252,14 @@ function buildBoat() {
   else { const q = b.L / 6.2, r = K.rud = new THREE.Group(); r.position.set(0, sheerB(b, 0) + .06, b.zs + .05); boat.add(r); add(new THREE.BoxGeometry(.035, 1.25 * q, .3 * q), std('#f4f1e8', .35), r).position.set(0, -.62 * q, .1); add(new THREE.BoxGeometry(.07, .3 * q, .2), mCar, r).position.set(0, -.02, .03); K.tl = 1.15 * q; link(add(cyl, mWood, r), V3(0, .1, .05), V3(0, .2, -K.tl), .022); K.stick = add(cyl, mCar); }
   const q = b.L / 6.2; lamp('#ff2a1a', -.16 * q, sheerB(b, .97) + .08, b.zb + .12 * q, .04 * Math.sqrt(q)); lamp('#10e07a', .16 * q, sheerB(b, .97) + .08, b.zb + .12 * q, .04 * Math.sqrt(q)); lamp('#ffffff', 0, sheerB(b, 0) + .1, b.zs - .02, .04 * Math.sqrt(q)); if (b.L > 8) K.steam = null;
   // voiles et bômes
-  for (const sl of S.sl) { const d = sl.d, big = b.L > 8, nu = d.t === 'boom' ? 14 : 12, nv = big ? 24 : 20, p = new Float32Array((nu + 1) * (nv + 1) * 3), uv = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) uv.push(i / nu, j / nv); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(gridIdx(nu, nv)); const m = add(g, sailMat(cloth(b, d))); m.frustumCulled = false; const k = { sl, d, m, g, p, nu, nv, fill: 1, fr: 1, rope: [add(cyl, mRope), add(cyl, d.t === 'boom' ? mRope : mRed), add(cyl, mRope)] }; k.rope.forEach(r => r.castShadow = false);
+  for (const sl of S.sl) { const d = sl.d, big = b.L > 8, nu = d.t === 'boom' ? 14 : 12, nv = big ? 24 : 20, p = new Float32Array((nu + 1) * (nv + 1) * 3), uv = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) uv.push(i / nu, j / nv); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(gridIdx(nu, nv)); const m = add(g, sailMat(cloth(b, d))); m.frustumCulled = false; m.customDepthMaterial = mOmbreVoile; const k = { sl, d, m, g, p, nu, nv, fill: 1, fr: 1, rope: [add(cyl, mRope), add(cyl, d.t === 'boom' ? mRope : mRed), add(cyl, mRope)] }; k.rope.forEach(r => r.castShadow = false);
     if (d.t === 'boom') { const bo = k.boom = new THREE.Group(); bo.position.set(0, d.yb, b.masts[d.m].z); boat.add(bo); link(add(cylH, spar, bo), V3(0, 0, .04), V3(0, 0, d.E + .15), .028 + d.E * .0075); k.roll = add(new THREE.CapsuleGeometry(1, 1, 4, 10), std(b.id === 'goelette' ? '#8f4128' : b.c.acc, .8), bo); } if (d.t === 'stay') k.furl = add(cyl, std(b.id === 'goelette' ? '#8f4128' : b.c.acc, .8)); K.sails.push(k); }
   // penons
   const N = 9, G = 5, P = K.tp = new Float32Array(N * (G + 1) * 6), col = [], id = [], ca = new THREE.Color('#e0301a'), cb2 = new THREE.Color('#0c9a5c'); for (let k = 0; k < N; k++) for (let i = 0; i <= G; i++) for (let e = 0; e < 2; e++) { const c = k < 6 && k % 2 ? cb2 : ca; col.push(c.r, c.g, c.b); if (i < G && !e) { const o = (k * (G + 1) + i) * 2; id.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } } const tg2 = K.tg = new THREE.BufferGeometry(); tg2.setAttribute('position', new THREE.BufferAttribute(P, 3)); tg2.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); tg2.setIndex(id); const tm2 = new THREE.Mesh(tg2, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); tm2.frustumCulled = false; boat.add(tm2);
-  boat.traverse(o => o.layers.enable(1)); buildDeck(b); buildCrew(); for (const c of K.crew) { for (const m of [c.torso, c.vest, c.head, c.hat, ...c.L, ...c.A]) m.layers.enable(1); for (const m of [c.neck, c.col, c.brim, ...c.sho, ...c.elb, ...c.knee, ...c.hip, ...c.cuff, ...c.H, ...c.F]) m.castShadow = false; }
+  boat.traverse(o => { o.layers.enable(1); o.layers.enable(2); }); buildDeck(b); buildCrew(); for (const c of K.crew) { for (const m of [c.torso, c.vest, c.head, c.hat, ...c.L, ...c.A]) m.layers.enable(1); for (const m of [c.neck, c.col, c.brim, ...c.sho, ...c.elb, ...c.knee, ...c.hip, ...c.cuff, ...c.H, ...c.F]) m.castShadow = false; }
   // paramètres du shader d'eau et des ombres
   wu.uHB.value.set(b.b, b.tr, b.L, b.zs); wu.uHK.value.set(b.Tc, b.fb[0], b.fb[1], b.oh[1]); wu.uHA.value = b.oh[0]; let a = 0, z = 1; while (keelB(b, a) > 0 && a < .4) a += .005; while (keelB(b, z) >= 0 && z > .6) z -= .005; wu.uWL.value.set(a, z); wu.uGS.value = Math.max(26, b.L * 3.6);
-  const hm = mt.h, sc = sun.shadow.camera, e = hm * .72; Object.assign(sc, { left: -e, right: e, top: e, bottom: -e, near: 1, far: hm * 5 }); sc.updateProjectionMatrix(); sun.shadow.bias = -.2 / (hm * 5); K.hm = hm; K.q = q;
+  const hm = mt.h, sc = sun.shadow.camera, e = hm * .72; Object.assign(sc, { left: -e, right: e, top: e, bottom: -e, near: 1, far: hm * 5 }); sc.updateProjectionMatrix(); sun.shadow.bias = -.02 / (hm * 5); sun.shadow.normalBias = .02; uRecul.value = .5 / (hm * 5); K.hm = hm; K.q = q;
 }
 // ----- équipage -----
 function buildCrew() {

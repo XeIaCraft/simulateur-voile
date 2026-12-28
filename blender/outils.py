@@ -172,6 +172,16 @@ def cuire(paires, taille, dossier, nom, ech_ao=48, gonfle=.0025, sol=()):
     for k, p in sortie.items():
         im = bpy.data.images.new(f'{nom}_{k}_png', taille, taille, is_data=True); im.pixels.foreach_set(np.clip(p, 0, 1).astype(np.float32).ravel()); fichiers[k] = os.path.join(dossier, f'{nom}_{k}.png'); im.filepath_raw = fichiers[k]; im.file_format = 'PNG'; im.save()
     nt.nodes.remove(noeud); matiere_jeu(jeu, fichiers); return jeu
+def reprendre(legeres, dossier, nom):
+    """Remet les textures déjà cuites, quand seule la forme des pièces non cuites change."""
+    jeu = bpy.data.materials.new(nom)
+    for o in legeres: o.data.materials.clear(); o.data.materials.append(jeu)
+    matiere_jeu(jeu, {k: os.path.join(dossier, f'{nom}_{k}.png') for k in ('couleur', 'orm', 'relief')}); return jeu
+def alleger(objs, nom, part):
+    """Copie soudée et simplifiée, pour la vue de loin et l'ombre du soleil."""
+    c = []
+    for o in objs: q = o.copy(); q.data = o.data.copy(); q.parent = None; bpy.context.scene.collection.objects.link(q); c.append(q)
+    choisir(c); bpy.ops.object.join(); o = c[0]; o.name = o.data.name = nom; m = o.modifiers.new('d', 'DECIMATE'); m.ratio = part; choisir([o]); bpy.ops.object.modifier_apply(modifier='d'); return o
 def matiere_jeu(m, fichiers):
     """Matériau que l'export glTF sait lire : couleur, ORM, relief."""
     m.use_nodes = True; nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')

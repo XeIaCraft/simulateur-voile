@@ -19,12 +19,13 @@ public class DepotTest {
     final Map<String, byte[]> site = Collections.synchronizedMap(new HashMap<>());
     final List<String> demandes = Collections.synchronizedList(new ArrayList<>());
     ServerSocket serveur;
+    Thread fil;
     String url;
     Map<String, String> livre = jeu("index.html", "jeu 10", "three.js", "bibliothèque", "ressources/winch.glb", "winch");
 
     @Before public void ouvrir() throws Exception {
         serveur = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
-        new Thread(() -> {
+        fil = new Thread(() -> {
             while (!serveur.isClosed()) {
                 try (Socket c = serveur.accept()) {
                     BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
@@ -38,11 +39,12 @@ public class DepotTest {
                     o.flush();
                 } catch (IOException e) { /* fermé */ }
             }
-        }).start();
+        });
+        fil.start();
         url = "http://127.0.0.1:" + serveur.getLocalPort() + "/";
     }
 
-    @After public void fermer() throws Exception { serveur.close(); }
+    @After public void fermer() throws Exception { serveur.close(); fil.join(); }                       // le port n'est rendu qu'à la fin du fil
 
     static Map<String, String> jeu(String... s) {
         Map<String, String> m = new LinkedHashMap<>();
@@ -223,7 +225,7 @@ public class DepotTest {
     @Test public void sansReseau() throws Exception {
         Depot d = depot(10, "stable", "n1");
         d.demarrer();
-        serveur.close();
+        fermer();
         try { d.chercher(); fail(); } catch (IOException e) { /* le jeu continue avec sa version */ }
         assertNull(d.dossierActuel());
     }

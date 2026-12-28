@@ -39,7 +39,8 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | Fichier | Rôle |
 | --- | --- |
 | `phys.js` | Physique pure, sans affichage : `BOATS`, `S` (état du bateau), `E` (vent, courant), `step(dt)`, relief et fonds `H(x,z)`, collisions, amarres, trafic, règles de priorité, pilotes |
-| `scene.js` | Three.js 0.160 (UMD) : ciel, mer (shader), coques, ponts, voiles, équipage. `buildBoat()` reconstruit tout, `updBoat(t)` anime |
+| `scene.js` | Three.js 0.188 : ciel, mer (shader), coques, ponts, voiles, équipage. `buildBoat()` reconstruit tout, `updBoat(t)` anime |
+| `modeles.js` | Modèles Blender de `ressources/`, cordages tressés, reflets du bateau dans le métal |
 | `world.js` | Terres, port, balises, autres bateaux, ambiances `AMB`, caméras, reflet |
 | `deck.js` | Accastillage `DECK` (positions réelles), écrans en direct, postes `ST`, manœuvres `ROPES`, `haul()` |
 | `vr.js` | Image double avec correction des lentilles, gyroscope, commandes au regard |
@@ -78,7 +79,7 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 
 ## Budget pour téléphone
 
-Mesuré aujourd'hui : 159 appels de dessin et 206 000 triangles à la barre, 263 et 434 000 au port.
+Mesuré avec le nouveau winch, image entière (vue, ombres et reflets) : 207 appels de dessin et 251 000 triangles à la barre, 281 et 452 000 au port. Avant : 182 et 214 000, 250 et 414 000. L'accastillage fait maintenant de l'ombre, ce qu'il ne faisait pas.
 
 - Viser moins de 200 appels et 400 000 triangles par image. La VR dessine deux fois.
 - Textures compressées, 2048 px au plus pour les pièces proches. APK sous 150 Mo.

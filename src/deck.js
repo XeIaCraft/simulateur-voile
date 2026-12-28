@@ -9,17 +9,25 @@ const DECK = {                                                               // 
 const mSteel = std('#e8edef', .13, 1), mBronze = std('#d3a35a', .2, 1), mBlack = std('#14191c', .5, .1), mGlass = std('#0c1a22', .06, .3);
 const tubeOf = (pts, r, n = 40) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, r, 8), KV = .82;   // KV : taille du modèle pour un winch de force 1
 // Winch self-tailing. depuis : d'où arrive le bout ; vers : où son extrémité est lovée. Tout tourne dans le sens horaire vu de dessus.
+const vPres = V3();
 function mkWinch(id, x, y, z, force, b, side, depuis, vers) {
   const M = MOD.winch, k = force * KV, g = new THREE.Group(), piece = n => { const o = M[n].clone(); o.traverse(c => { if (c.material) c.material = metal(c.material, b.id === 'goelette', side > 0); }); return o; }; g.position.set(x, y, z); g.scale.setScalar(k); boat.add(g);
   const cote = side < 0 ? 'B' : 'T', d = piece('tambour'), bras = piece('bras'), h = piece('manivelle'), m = cordage(id[0] === 'g' ? '#c8281a' : '#e9e6dc', true), bouts = ['charge_', 'libre_'].map(n => { const o = M[n + cote].clone(); o.material = m; return o; }); g.add(piece('socle'), d, bras, h, ...bouts);
-  bras.rotation.y = side < 0 ? 35 * RAD + .5 : -70 * RAD + .5; h.visible = false;
-  const w = { id, g, d, h, pg: h.getObjectByName('poignee'), bouts, m, side, p: V3(x, y, z), k: force, a: 0, a0: 0, t: 0, dr: 0, hr: 0, sens: 1 };
+  const loin = piece('loin'), lb = M.loin_bout.clone(); lb.material = m; loin.castShadow = lb.castShadow = h.castShadow = true; h.traverse(o => o.castShadow = true); g.add(loin, lb); const pres = [g.children[0], d, bras];
+  bras.rotation.y = loin.rotation.y = side < 0 ? 35 * RAD + .5 : -70 * RAD + .5; h.visible = false;
+  const w = { id, g, d, h, pg: h.getObjectByName('poignee'), bouts, m, pres, loin, lb, lm: loin.material, side, p: V3(x, y, z), k: force, a: 0, a0: 0, t: 0, dr: 0, hr: 0, sens: 1 };
   if (depuis) {                                                                // l'écoute, du chariot au tambour, puis lovée dans le cockpit
     const vire = Math.atan2(depuis.x - x - .068 * k, depuis.z - z) + Math.PI, q = (v, o) => v.multiplyScalar(k).applyAxisAngle(UP, o.rotation.y).add(g.position); for (const o of bouts) o.rotation.y = wrap(vire);
     const e = q(V3(.0680, .0535, -.10), bouts[0]), P = tendu(b, depuis, e, .0062 * k); g.parent.add(mailleBout(P, .0062 * k, m));
     for (const o of bouts) { const [bx, by, bz] = o.userData.bout, [sx, sy, sz] = o.userData.sens, p = q(V3(bx, bz, -by), o), dir = V3(sx, sz, -sy).applyAxisAngle(UP, o.rotation.y), t = mailleBout(lover(b, p, dir, vers, .0062 * k), .0062 * k, m); boat.add(t); o.userData.suite = t; }
   }
   return w;
+}
+// Ombre douce au ras des pièces posées sur le pont, trop fine pour l'ombre du soleil. [x, y, z, demi-largeur, demi-longueur, force]
+const mOmbre = new THREE.MeshBasicMaterial({ map: canvasTex(64, 64, (c, w) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#000'); g.addColorStop(.5, 'rgba(0,0,0,.95)'); g.addColorStop(.68, 'rgba(0,0,0,.42)'); g.addColorStop(.84, 'rgba(0,0,0,.12)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.clearRect(0, 0, w, w); c.fillStyle = g; c.fillRect(0, 0, w, w); }), color: '#0a1016', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexColors: true });
+function ombres(b, L) {
+  const P = [], uv = [], I = [], c = [], n = 6; for (const [x, , z, w, l, f] of L) { const o = P.length / 3; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const u = i / n, v = j / n, X = x + (u * 2 - 1) * w, Z = z + (v * 2 - 1) * l; P.push(X, surfY(b, X, Z) + .003, Z); uv.push(u, v); c.push(1, 1, 1, f); if (i < n && j < n) { const k = o + j * (n + 1) + i; I.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); g.setIndex(I); const m = new THREE.Mesh(g, mOmbre); m.renderOrder = 1; boat.add(m);
 }
 const mailleBout = (P, r, m) => { const o = new THREE.Mesh(boutGeo(P, r), m); o.castShadow = o.receiveShadow = true; return o; };
 // Bout sous tension : une ligne droite qui ne plie que sur ce qui dépasse (enveloppe convexe du pont le long du trajet).
@@ -30,8 +38,11 @@ function tendu(b, a, e, r) {
 }
 // Bout qui retombe du winch, passe l'hiloire et finit en glène à plat, jamais deux tours pareils.
 function lover(b, p, dir, c, r) {
-  const P = [p, p.clone().addScaledVector(dir, .05).add(V3(0, -.012, 0))], a = P[1].clone(), e = V3(c.x + Math.sign(a.x - c.x) * .1, c.y + r, c.z), n = 9;
-  for (let i = 1; i < n; i++) { const t = i / n, q = a.clone().lerp(e, t); q.addScaledVector(dir, .05 * Math.sin(t * Math.PI)); const sol = Math.max(surfY(b, q.x, q.z), surfY(b, q.x + .015, q.z), surfY(b, q.x - .015, q.z)); q.y = Math.max(sol + r * 1.4, lerp(a.y, e.y, t * t)); P.push(q); }
+  // chute sous son poids : on laisse la ligne tomber sur ce qu'elle touche, puis on l'assouplit plusieurs fois
+  const P = [p, p.clone().addScaledVector(dir, .02).add(V3(0, -.002, 0))], a = P[1].clone(), e = V3(c.x + Math.sign(a.x - c.x) * .1, c.y + r, c.z), n = 40, Q = [], sol = q => { let h = -9; for (const [i, j] of [[0, 0], [.012, 0], [-.012, 0], [0, .012], [0, -.012]]) h = Math.max(h, surfY(b, q.x + i, q.z + j)); return h + r * 1.05; };
+  for (let i = 0; i <= n; i++) { const t = i / n, q = a.clone().lerp(e, t); q.addScaledVector(dir, .10 * Math.sin(Math.min(1, t * 1.25) * Math.PI) * (1 - t * .5)); q.y = lerp(a.y, e.y, 1 - (1 - t) ** 2.6); Q.push(q); }
+  for (let k = 0; k < 60; k++) for (let i = 1; i < n; i++) { const q = Q[i], m = Q[i - 1].clone().add(Q[i + 1]).multiplyScalar(.5); q.lerp(m, .6); q.y = Math.max(sol(q), q.y - .0011); }
+  for (let i = 2; i < n; i += 2) P.push(Q[i]);
   const a0 = Math.atan2(e.z - c.z, e.x - c.x); for (let i = 0; i <= 62; i++) { const u = i / 62 * 4.7, t = a0 + u * 2 * Math.PI, R0 = .098 + .012 * Math.sin(t * 1.37 + 1) + .009 * Math.sin(t * .61); P.push(V3(c.x + R0 * 1.2 * Math.cos(t), c.y + r * (1 + 1.55 * Math.floor(u)) + r * .5 * (1 + Math.sin(t * 2.3)), c.z + R0 * Math.sin(t))); } return P;
 }
 const cleat = (M, x, y, z, k = 1, ry = 0) => { M.add(box, '#cfd6d9', T(x, y + .02 * k, z, .05 * k, .04 * k, .1 * k, ry)); M.add(cyl, '#cfd6d9', new THREE.Matrix4().compose(V3(x, y + .055 * k, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, ry ? Math.PI / 2 : 0)), V3(.014 * k, .28 * k, .014 * k))); };
@@ -66,6 +77,7 @@ function buildDeck(b) {
   // tableau arrière : bouée fer à cheval, échelle
   if (b.L > 8) { const x = halfB(b, .02) - .25, y = sheerB(b, 0) + .42, hb = new THREE.TorusGeometry(.2, .062, 10, 24, 4.7); M.add(hb, '#f2c21a', new THREE.Matrix4().compose(V3(x - .2, y, b.zs - .02), new THREE.Quaternion().setFromAxisAngle(V3(0, 0, 1), 2.35), V3(1, 1.15, .8))); for (const dx of [-.17, .17]) M.bar(V3(-x + .4 + dx, y + .1, b.zs + .05), V3(-x + .4 + dx, y - .75, b.zs + .1), .014, '#cfd6d9'); for (let i = 0; i < 4; i++) M.bar(V3(-x + .23, y - .05 - i * .2, b.zs + .07), V3(-x + .57, y - .05 - i * .2, b.zs + .07), .016, '#cfd6d9');
     for (const sd of [-1, 1]) for (const t of [.2, .4, .6]) { const m = add(new THREE.CapsuleGeometry(.11 * Math.sqrt(q), .42, 6, 14), std(b.id === 'goelette' ? '#e9dcb8' : '#2b4d6b', .5)); m.position.set(sd * (halfB(b, t) + .1), sheerB(b, t) - .45, zt(t)); dk.fend.push(m); } }
+  ombres(b, Object.values(dk.win).map(w => [w.p.x, 0, w.p.z, .137 * w.k * KV, .137 * w.k * KV, .62]));
   add(M.geo(), std('#ffffff', .36, .35, { vertexColors: true, side: THREE.DoubleSide })); add(S2.geo(), std('#ffffff', .85, 0, { vertexColors: true, side: THREE.DoubleSide })); buildStations(b, D);
 }
 // ----- écrans en direct -----
@@ -85,7 +97,8 @@ function updDeck(t) {
     // cliquet : le tambour et la manivelle n'avancent qu'en bordant ; en choquant, le bout glisse sur le tambour arrêté
     const da = w.a - w.a0; w.a0 = w.a; w.dr += da * .45; if (da < 0) { w.t += da * .45; w.hr += da * w.sens; } w.d.rotation.y = w.t; w.m.defiler(w.dr * 1.74);
     const here = ST.id && ST.w === w.id, charge = act ? areaOf(fo) > .3 : !g; w.h.visible = here || (act && !ST.id); w.h.rotation.y = w.hr + (here ? 0 : 1.2); w.pg.rotation.y = -w.hr;
-    w.bouts.forEach((o, i) => { o.visible = charge === !i; if (o.userData.suite) o.userData.suite.visible = o.visible; });
+    const pres = w.g.getWorldPosition(vPres).distanceTo(cam.position) < 2.7; for (const o of w.pres) o.visible = pres; w.loin.material = pres ? mFantome : w.lm; w.lb.visible = !pres;   // de loin, la version légère
+    w.bouts.forEach((o, i) => { o.visible = pres && charge === !i; if (o.userData.suite) o.userData.suite.visible = charge === !i; });
   }
   if (dk.furl) dk.furl.rotation.y = fo.furl * 60; if (dk.anchor) dk.anchor.visible = S.lines[0]?.t !== 'ancre'; if (dk.card) { dk.card.rotation.z = S.psi; dk.comp.rotation.set(-pose.p * .7, 0, (S.phi + pose.r) * .75); } if (dk.thr) dk.thr.rotation.x = -S.gas * .85; const fv = S.lines[0]?.t === 'amarre' || inPort(S.x, S.z) > .4; for (const f of dk.fend) f.visible = fv;
   if (dk.lev) for (const l of dk.lev) { const op = ST.id === 'piano' && ST.rope && l.sd === (ST.w === 'pB' ? -1 : 1) && l.i === ST.rope.lev; l.o += ((op ? 1 : 0) - l.o) * .15; l.m.rotation.x = l.o * 1.1; l.m.position.y = l.y + l.o * .055; l.m.position.z = l.z + l.o * .04; }

@@ -12,7 +12,7 @@ for (const f of readdirSync(D)) {
   const nom = f.replace(/\.\w+$/, ''); if (seul && !nom.startsWith(seul)) continue;
   if (f.startsWith('cordage_')) { ecrire(`ressources/${nom}.ktx2`, await ktx(lire(D + f), nom.split('_')[1])); console.log(nom, ko(`ressources/${nom}.ktx2`)); }
   if (!f.endsWith('.glb')) continue;
-  const doc = await io.read(D + f); await doc.transform(dedup(), prune({ keepAttributes: true, keepLeaves: true }), weld()); let tri = 0; for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) tri += p.getIndices().getCount() / 3;
+  const doc = await io.read(D + f); await doc.transform(dedup(), prune({ keepAttributes: true, keepLeaves: true }), weld()); for (const m of doc.getRoot().listMaterials()) m.setDoubleSided(false); let tri = 0; for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) tri += p.getIndices().getCount() / 3;
   doc.createExtension(KHRTextureBasisu).setRequired(true); const tex = [];
   for (const m of doc.getRoot().listMaterials()) for (const [t, s] of [[m.getBaseColorTexture(), 'couleur'], [m.getNormalTexture(), 'relief'], [m.getMetallicRoughnessTexture(), 'orm']]) if (t && t.getMimeType() !== 'image/ktx2') { t.setImage(await ktx(t.getImage(), s)).setMimeType('image/ktx2'); tex.push(`${s} ${(t.getImage().length / 1024).toFixed(0)} Ko`); }
   await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium' })); await io.write(`ressources/${f}`, doc); console.log(nom, `${tri} triangles,`, ko(`ressources/${f}`), `(${tex.join(', ')})`);

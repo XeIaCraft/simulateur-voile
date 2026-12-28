@@ -1,4 +1,5 @@
-"""Winch self-tailing du jeu. python3 blender/winch_jeu.py [taille des textures] -> blender/sorties/winch.glb
+"""Winch self-tailing du jeu. python3 blender/winch_jeu.py [taille des textures] [garde] -> blender/sorties/winch.glb
+garde : reprend les textures déjà cuites (10 s au lieu de 2 min) quand seuls les bouts ou la version légère changent.
 
 Objets exportés : socle (fixe), bras (guide de sortie, à tourner vers le cockpit), tambour (tourne), manivelle et son
 enfant poignee (tourne sur elle-même), et l'écoute : charge_B / charge_T (trois tours, dans les mâchoires) et libre_B /
@@ -42,7 +43,7 @@ def ovale(nom, pts, K, mat): return objet(nom, maille(nom, *section(pts, K)), ma
 def fin(nom, prof, mat, mod=None, z=0): o = objet(nom + '_f', tour(nom + '_f', serrer(arrondir(prof, .0009, 3), .0012), F, mod), mat); o.location.z = z; return o
 def leger(nom, prof, n=N, ar=.0009, mod=None): return objet(nom, tour(nom, arrondir(prof, ar, 1), n, mod), None, True, 48)
 def joindre(nom, objs): choisir(objs); bpy.ops.object.join(); objs[0].name = nom; objs[0].data.name = nom; return objs[0]
-def vis(k, a, n): o = objet(f'vis{k}', tour('vis', [(.0085, .0112), (.0085, .0148), (.0078, .0156), (.0034, .0156), (.0032, .0132), (0, .0130)], n, None if n < 40 else None), None if n < 40 else POLI, True, 30); o.location = (.0866 * math.cos(a), .0866 * math.sin(a), -.0006); return o
+def vis(k, a, n): o = objet(f'vis{k}', tour('vis', [(.0060, .0110), (.0060, .0158), (.0052, .0173), (.0031, .0177), (.0029, .0150), (0, .0150)], n, None if n < 40 else lambda a, r, z: .0003 * math.cos(a * 6) if r < .003 and z > .0151 else 0), None if n < 40 else POLI, True, 30); o.location = (.0866 * math.cos(a), .0866 * math.sin(a), 0); return o
 def appliquer(objs):
     choisir(objs); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 def gravure(txt, r, z, h, a0):
@@ -64,7 +65,7 @@ b = ovale('bm_f', bras_m, 64, BROSSE); f_mani = [b, fin('moyeu', moyeu, POLI), f
 f_poig = [fin('poi', poignee, GOMME, doigts)]; f_poig[0].location = (0, 0, .0045); appliquer(f_poig)
 
 # ---------- version légère ----------
-l = [leger('embase', embase[1:-1])] + [vis(i, a, 10) for i, a in enumerate(AV)]; appliquer(l); socle = joindre('socle', l)
+l = [leger('embase', embase[1:-1])] + [vis(i, a, 12) for i, a in enumerate(AV)]; appliquer(l); socle = joindre('socle', l)
 tamb = joindre('tambour', [leger('t0', tambour[1:-1]), leger('t1', [(.076, .1215)] + mach(.1215, 1)[1:5] + [(.058, .1315)], N, .0005), leger('t2', [(.058, .1375)] + mach(.1475, -1)[1:5], N, .0005), leger('t3', chapeau[1:]), leger('t4', [(.0155, .1602), (.0146, .150), (0, .150)], 16, .0002)])
 bras = projeter(ovale('bras', bras_p, 10, None))
 l = [projeter(ovale('m0', bras_m, 14, None)), leger('m1', moyeu, 28), leger('m2', levier, 20), leger('m3', bague, 20)]; l[3].location = (.243, 0, .0045); appliquer(l); mani = joindre('manivelle', l)
@@ -75,7 +76,8 @@ sol = objet('sol', maille('sol', [(-.4, -.4, 0), (.4, -.4, 0), (.4, .4, 0), (-.4
 paires = [(socle, f_socle), (tamb, f_tambour), (bras, f_bras), (mani, f_mani), (poig, f_poig)]
 for k, (a, fs) in enumerate(paires[3:]):
     for o in [a, *fs]: o.location.x += 1.5 + k
-cuire(paires, TAILLE, SORTIE, 'winch', sol=[sol])
+if 'garde' in sys.argv: reprendre(legeres, SORTIE, 'winch')
+else: cuire(paires, TAILLE, SORTIE, 'winch', sol=[sol])
 for k, (a, _) in enumerate(paires[3:]): a.location.x -= 1.5 + k
 mani.location = (0, 0, .166); poig.parent = mani; poig.location = (.243, 0, 0); bras.rotation_euler = (0, 0, 0)
 
@@ -92,4 +94,8 @@ def bout(nom, sortie, charge):
     C += [p + d * .03 + Vector((0, 0, -.0008)), p + d * .055 + Vector((0, 0, -.004 if charge else -.006))]
     L = sum((Vector(q) - Vector(p)).length for p, q in zip(C, C[1:])); me = tube(nom, lissage(C, int(L / (.0085 if charge else .0105))), R, 8, TUILE); o = objet(nom, me, COR); o['bout'] = [*C[-1]]; o['sens'] = [*(Vector(C[-1]) - Vector(C[-2])).normalized()]; objets.append(o)
 for c, s in (('B', 35), ('T', 290)): bout('charge_' + c, s, True); bout('libre_' + c, s, False)
+# ---------- de loin et pour l'ombre ----------
+objets.append(alleger([socle, tamb, bras], 'loin', .12)); r0 = .0622 + R
+for k in range(3): a = objet(f'l{k}', tube(f'l{k}', [Vector((r0 * math.cos(-i / 20 * 2 * math.pi), r0 * math.sin(-i / 20 * 2 * math.pi), .0535 + .0128 * (k + i / 20))) for i in range(21)], R, 5, TUILE), COR); objets.append(a)
+joindre('loin_bout', objets[-3:]); del objets[-2:]
 exporter(objets, os.path.join(SORTIE, 'winch.glb'))
