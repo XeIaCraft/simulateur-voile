@@ -8,9 +8,9 @@ Chaque étape se termine par une version installable et des images comparées à
 
 ## Déjà fait
 
-- Cinq bateaux : dériveur, quillard, croiseur, ketch, goélette
+- Six bateaux : dériveur, quillard, croiseur, ketch, goélette, catamaran habitable
 - Port, balisage, coffres, haut-fond, île, courant, trafic avec priorités
-- 35 leçons avec démonstrations, toutes jouées par le pilote automatique
+- 37 leçons avec démonstrations, toutes jouées par le pilote automatique
 - Bouts réels : bloqueurs, taquets, self-tailers et frein de guindeau qu'on ouvre et ferme ; un bout que rien ne retient file sous sa charge ; hale-bas et bordure changent la forme et la force de la voile ; écoutes tendues ou molles selon la charge
 - Navigation : table à cartes tactile (route, sondes, symboles), relèvements aux jumelles à compas, estime, courant, alignement, feux
 - Postes à bord : barre, winchs, piano, étrave (complets sur les trois grands bateaux)
@@ -48,10 +48,10 @@ Terminé quand : les vues barre, winch et piano ne laissent plus voir de forme b
 
 - Même qualité pour le quillard, le ketch, la goélette et le dériveur
 - Postes manquants : artimon, misaine, piano du quillard, tous les postes du dériveur
-- **Catamaran habitable** : deux coques, presque pas de gîte, dérives ou ailerons, poste de barre surélevé, deux moteurs, vire mal et doit être relancé
+- **Catamaran habitable** (fait) : deux coques, poste de barre surélevé, deux moteurs et deux manettes, réduction d'après le vent apparent, chavirage sans retour. Reste à faire : l'intérieur du carré, voir à travers les vitres, l'annexe qu'on met à l'eau, le spi ou le gennaker, l'équipier dans le cockpit du bas
 - **IMOCA** (60 pieds, course au large en solitaire) : quille pivotante, foils, ballasts, cockpit couvert, plusieurs voiles d'avant sur enrouleur, matossage
 - **Trimaran de course** : flotteurs, foils, mât basculant, coque centrale qui vole, risque de chavirer
-- La physique ne connaît aujourd'hui que des monocoques sans foils : elle doit d'abord apprendre la stabilité à plusieurs coques, la portance des foils, la quille pivotante et les ballasts. Comparer à des polaires publiées.
+- La physique connaît la stabilité à deux coques et deux moteurs. Elle doit encore apprendre la portance des foils, la quille pivotante et les ballasts. Comparer à des polaires publiées.
 
 ## 6. Le port à pied
 

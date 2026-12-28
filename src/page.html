@@ -73,12 +73,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #til i{position:absolute;left:50%;top:4px;width:52px;height:52px;margin-left:-26px;border-radius:50%;background:var(--sail);box-shadow:0 2px 8px rgba(0,0,0,.35)}
 #til i::after{content:"";position:absolute;inset:14px 23px;background:var(--ink);box-shadow:-8px 0 var(--ink),8px 0 var(--ink);opacity:.45}
 .lab{display:flex;justify-content:space-between;font-size:14px}
-#right{display:grid;justify-items:center;gap:4px;font-size:14px}
+#ctl:has(.duo){grid-template-columns:minmax(0,1fr) 128px}#right{display:grid;justify-items:center;gap:4px;font-size:14px}
 #sh{width:62px;height:clamp(160px,31vh,250px);border-radius:31px}
 #sh u{position:absolute;left:0;right:0;background:var(--green);opacity:.85;border-radius:8px}#sh u.n{background:var(--sail);opacity:.6;border-radius:0}
 #sh i{position:absolute;left:5px;width:52px;height:52px;margin-top:-26px;border-radius:50%;background:var(--red);box-shadow:0 2px 8px rgba(0,0,0,.35)}
+#sh .bb{display:none}#sh.duo{width:128px}#sh.duo .bb{display:block}#sh.duo i:last-child{left:auto;right:5px;background:#12925a}#sh.duo::after{content:"";position:absolute;inset:30px 63px;background:var(--sail);opacity:.25}
 #sh i::after{content:"";position:absolute;inset:23px 14px;background:#fff;box-shadow:0 -8px #fff,0 8px #fff;opacity:.8}
-@media(max-height:520px){#crank{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));width:min(45vw,410px);margin:0;gap:6px}#wheel{width:100px}#hands button{min-height:52px}#hands #btaq{min-height:44px}#hud:has(#crank:not([hidden])) :is(#low,#msg){max-width:calc(100% - min(45vw,410px) - 14px)}#nav{grid-auto-flow:column}#top{padding-right:270px}#sh{height:130px}#dial{width:92px}#left{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;max-width:640px}#left .lab{grid-column:2;grid-row:1;align-self:start}#til{grid-column:2}#mid{grid-row:1/3}}
+@media(max-height:520px){#crank{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));width:min(45vw,410px);margin:0;gap:6px}#wheel{width:100px}#hands button{min-height:52px}#hands #btaq{min-height:44px}#hud:has(#crank:not([hidden])) :is(#low,#msg){max-width:calc(100% - min(45vw,410px) - 14px)}#nav{grid-auto-flow:column}#top{padding-right:270px}#sh{height:130px}#dial{width:92px}#left{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;max-width:640px}#hud:not(:has(#crank:not([hidden]))) #msg{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;max-width:min(820px,100%)}#hud:not(:has(#crank:not([hidden]))) #low{display:flex;margin-bottom:104px;padding-right:140px}#post{flex:0 1 auto;min-width:0;margin-inline:0;padding-inline:0}#act{flex:none;padding-right:0;flex-wrap:nowrap}#ctl{position:absolute;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:max(8px,env(safe-area-inset-bottom,0px))}#left .lab{grid-column:2;grid-row:1;align-self:start}#til{grid-column:2}#mid{grid-row:1/3}}
 </style>
 <div id="hud" hidden>
   <div id="top">
@@ -113,7 +114,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
       <div id="til" class="sl" role="slider" tabindex="0" aria-label="Barre" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><i></i></div>
     </div>
     <div id="right"><span id="l0">Choquer</span>
-      <div id="sh" class="sl" role="slider" tabindex="0" aria-label="Écoute ou gaz" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><u></u><i></i></div>
+      <div id="sh" class="sl" role="slider" tabindex="0" aria-label="Écoute ou gaz" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><u></u><i class="bb"></i><i></i></div>
       <span id="l1">Border</span></div>
   </div>
 </div>

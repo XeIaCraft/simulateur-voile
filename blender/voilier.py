@@ -49,10 +49,6 @@ BA = [(.275, .275, SE), (.48, .277, SE - .004), (.695, .279, SE - .010), (.712, 
 def tour_c(dx, dz, R, y): return [P(x, min(y(x, z), SILL) if x <= WO + .001 and z < ZC0 + .5 else y(x, z), z) for x, z in contour(lambda z: wc(z) - dx, ZC0 + dz, ZC1 - dz, R, R, BC, 12)]
 Rh = [tour_c(d, d, max(.05, .25 - d), y) for d, y in HI]; Rb = [tour_c(dx, dz, .05, y_(y)) for dx, dz, y in BA]; Rb += [[P(q.x * k, q.z, -q.y) for q in Rb[-1]] for k in (.66, .33, 0)]; M = long_de(Rh); ihaut = lambda f: f.normal.z + .02
 hil = nappe_uv('hiloire', Rh, VERNIS if GO else GEL, [[((.06 + .86 * (i % 7) / 6.5) / 8, l / TV) for l in M[i]] for i in range(len(Rh))]); souder(hil); add_(hil, ihaut); banc = nappe_uv('bancs', Rb, GEL); souder(banc); add_(banc, ihaut)
-def fondre(objs):
-    v, f = [], []
-    for o in objs: k = len(v); v += [q.co.copy() for q in o.data.vertices]; f += [tuple(k + a for a in p.vertices) for p in o.data.polygons]
-    return objet('tout', maille('tout', v, f), GEL)
 tout = fondre([banc]); mc = Moule(tout, SKID); bpy.data.objects.remove(tout); za, zf = ZC1 - .31, ZC0 + .31; n = 4
 for k in range(n): u = (za - zf) / n; [ad(o) for o in lattes(mc.plaque, f'banc{k}', lambda z: wc(z) - .706, lambda z: wc(z) - .285, zf + u * k + (.004 if k else 0), zf + u * (k + 1), 1)]; ad(tournee('anneau', [(.026, 0), (.026, .003), (.020, .004), (.018, .001), (0, .001)], INOX, (wc(zf + u * (k + .5)) - .62, mc.sol(wc(zf + u * (k + .5)) - .62, zf + u * (k + .5)) + .0083, zf + u * (k + .5)), 'y', 14))
 [ad(o) for o in lattes(mc.plaque, 'fond', lambda z: 0, lambda z: wc(z) - .80, ZC0 + .345, ZC1 - .345)]

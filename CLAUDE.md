@@ -14,7 +14,7 @@ Simulateur 3D réaliste pour apprendre la voile, en application Android, avec un
 ```bash
 npm ci                               # dépendances (Node 22)
 npm run build                        # src/ -> www/index.html (app) et dist/artefact.html (page web)
-npm test                             # physique, écran de mise à jour, 35 leçons sur 5 bateaux, carte et relèvements, bouts, permis
+npm test                             # physique, écran de mise à jour, 37 leçons sur 6 bateaux, carte et relèvements, bouts, permis
 node tests/lecons.mjs croiseur 14,20 # une partie seulement
 node tests/permis.mjs cas brume,nuit # permis : questions, cas ou fautes
 node tests/captures.mjs winch        # images dans captures/, à regarder avec Read
@@ -29,6 +29,7 @@ python3 blender/loin.py   # version légère de tout cela pour les vues de loin 
 python3 blender/marins.py   # barreur et équipière (12 s) : humains Microsoft Rocketbox (licence MIT, avatars.py les télécharge), têtes et corps assemblés, vêtements reteints, gilets, cheveux ; puis `node scripts/ressources.mjs` pour equipage.glb, cheveux, skipper_couleur, skipper_matiere, equipiere_couleur, equipiere_matiere (un nom par appel ; les « matiere » prennent une minute)
 python3 blender/deriveur.py; python3 blender/quillard.py /tmp/qu.jpg   # dériveur et quillard, avec les outils communs d'accastillage.py (poulies, taquets, lattes, ridoirs, moulures) ; sans nom d'image pour cuire l'ombre des creux, sinon le modèle sort sans
 python3 blender/voilier.py ketch; python3 blender/voilier.py goelette   # ketch et goélette : un seul générateur, coques et plans de pont différents ; mêmes outils communs, puis node scripts/ressources.mjs ketch goelette
+python3 blender/catamaran.py; node scripts/ressources.mjs catamaran   # catamaran ; avec une image, `vite` et un numéro de vue (0 à 5), un seul rendu sans cuisson, 10 s
 node scripts/ressources.mjs cockpit   # puis barre, rouf, pont, loin, equipage, teck, antiderapant, cuir, toile
 ```
 
@@ -114,9 +115,12 @@ Depuis le permis : 122 appels et 344 000 triangles à la barre au large, 135 et 
 
 Avec les nouveaux marins : 151 appels et 379 000 triangles à la barre du croiseur, 130 et 364 000 au winch, 138 et 285 000 devant le port ; dériveur et quillard entre 50 et 100 appels, moins de 270 000 triangles.
 Ketch et goélette refaits : entre 98 et 151 appels, 332 000 à 387 000 triangles. Leurs modèles comptent 72 000 et 78 000 triangles, équipage non compris.
+Catamaran : 105 à 153 appels, 307 000 à 394 000 triangles (le pire : à la barre, au port). Le modèle compte 81 000 triangles, 60 000 au-delà de 15 m.
 
 - Les formes de `blender/cockpit.py` et de `deckProf` dans `src/scene.js` (hiloire : `cote`, `haut`) doivent rester les mêmes : winchs, écoutes et taquets se posent d'après `src/scene.js`.
 - Un long tube n'a de sommets qu'à ses bouts : l'ombre cuite au pied s'étale sur toute sa longueur. `bouts` dans `outils.py` ajoute une section près de chaque bout.
+- Multicoque (`b.multi`) : `coqueB` donne la demi-largeur d'une coque, `halfB` celle du bateau entier, `xq` et `zq` les points d'amarrage. `solCata` dans `src/scene.js` donne la hauteur du dessus partout et doit suivre `blender/catamaran.py`. Ses petites pièces (`detail`) disparaissent au-delà de 15 m.
+- Catamaran de croisière : il ne prévient pas par la gîte. `S.ch` est la part du couple de chavirage déjà utilisée, `risVoulu()` le nombre de ris d'après le vent apparent moyen. Retourné, il reste stable à l'envers.
 - Les formules de coque partagées par les scripts Blender sont dans `blender/coque.py`. Les mesures dont le jeu a besoin (place des bloqueurs, des écrans, du rail) voyagent dans le modèle, en propriétés lues par `userData` : ne pas les recopier dans `src/`.
 - L'ombre cuite d'une petite pièce s'étale sur les grandes faces qu'elle touche et les salit. Cuire l'ombre du support sans ses pièces.
 - Une paroi vue par la tranche juste derrière une autre perce en pointillés. La reculer ou l'évaser.

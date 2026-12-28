@@ -34,9 +34,13 @@ const BOATS = {
   goelette: { oh: [.95, .95], co: [.08, .25, .95, 1.42], cb: [.29, .56, .42, .34], c: { hull: '#13262b', line: '#d9b25a', boot: '#efe6cf', bot: '#6d2a1e', sail: '#b9532f', acc: '#e9dcb8' }, hz: 7.0, wz: 6.42, cz: [5.1], sit: [1.45, .12, 1.86, 1.48], n: 'Goélette', t: '18 m, deux mâts', d: 'Grand mât à l’arrière, misaine devant. Lourde et majestueuse.', L: 18.4, W: 15.2, b: 2.42, tr: .42, draft: 2.5, m: 27000, fb: [1.5, 2.3], gm: 1.1, crewM: 1700, plan: 0, td: 1.5, keel: [10.5, 2.4], rud: [1.75, 7.6], dc: 2.3, wind: 9, motor: 13500, wheel: 1,
     masts: [{ z: -3.9, h: 17.2, y: 2.2 }, { z: 1.35, h: 20.4, y: 2.0 }], stay: [[2.5, -9.1], [15.2, -4.0]],
     sails: [{ k: 'gv', s: 'GV', n: 'Grand-voile', t: 'boom', m: 1, E: 6.9, P: 16.1, yb: 3.9, ro: .5, reefs: 2 }, { k: 'foc', s: 'Foc', n: 'Foc', t: 'stay', foot: 4.7 }, { k: 'mis', s: 'Misaine', n: 'Misaine', t: 'boom', m: 0, E: 4.55, P: 12.9, yb: 3.9, ro: .3, reefs: 1 }] },
+  // multi : écart de l'axe de chaque coque, demi-largeur d'une coque, hauteur du centre de gravité. b reste la demi-largeur hors tout.
+  catamaran: { multi: { x: 2.95, b: .98, g: 1.9 }, oh: [.10, 0], co: [.27, .47, 2.98, 3.46], cb: 0, c: { hull: '#f4f3ee', line: '#5b6b73', boot: '#5b6b73', bot: '#1d2c35', sail: '#f7f5ee', acc: '#3a6f8c' }, hz: 1.38, wz: .92, cz: [2.35], sit: [1.35, .12, 3.9, 3.46], n: 'Catamaran', t: '14 m, 2 coques', d: 'Il ne gîte presque pas : c’est le vent qui te dit quand réduire. Deux moteurs.', L: 14, W: 13.3, b: 3.93, tr: .12, draft: 1.3, m: 15500, fb: [1.78, 1.96], gm: 1, crewM: 0, plan: 0, td: .62, keel: [4.8, 2.0], kd: .3, rud: [1.0, 5.7], dc: 2.6, wind: 13, motor: 10400, twin: 1, wheel: 1,
+    masts: [{ z: -1.15, h: 23.4, y: 3.3 }], stay: [[2.32, -6.35], [20.6, -1.3]],
+    sails: [{ k: 'gv', s: 'GV', n: 'Grand-voile', t: 'boom', m: 0, E: 6.3, P: 17.2, yb: 5.3, ro: 1.6, tete: .24, lim: 62, reefs: 2 }, { k: 'foc', s: 'Génois', n: 'Génois', t: 'stay', foot: 5.9 }] },
 };
 for (const [id, b] of Object.entries(BOATS)) {
-  b.id = id; b.Tc = b.td * 1.2; b.zs = b.L * .484; b.zb = b.zs - b.L; const [T0, T1] = b.stay, luff = Math.hypot(T1[0] - T0[0], T1[1] - T0[1]);
+  b.id = id; b.Tc = b.td * 1.2; b.zs = b.L * .484; b.zb = b.zs - b.L; b.zq = b.multi ? b.stay[0][1] : b.zb + .3; b.xq = b.multi ? b.multi.x + .8 : b.b * .5; const [T0, T1] = b.stay, luff = Math.hypot(T1[0] - T0[0], T1[1] - T0[1]);
   for (const s of b.sails) {
     if (s.t === 'boom') { s.A = .5 * s.P * s.E * (1.03 + (s.tete || .12) - .12) + s.ro * s.P * .55; s.ce = s.yb + .37 * s.P; s.cz = b.masts[s.m].z + .42 * s.E; }
     else if (s.t === 'stay') { s.luff = luff; s.A = .5 * luff * s.foot * .84; s.ce = T0[0] + .34 * (T1[0] - T0[0]); s.cz = T0[1] + .2 * (T1[1] - T0[1]) + .42 * s.foot; }
@@ -84,7 +88,7 @@ function gustAt(x, z) {                                                      // 
 
 // ===== Obstacles : rectangles orientés [x, z, demi-largeur, demi-longueur, angle] =====
 const OB = [];
-const hullPts = () => { const P = []; for (const [t, w] of [[0, 1], [.12, 1], [.3, 1], [.5, 1], [.68, .92], [.82, .7], [.93, .4], [1, 0]]) for (const s of w ? [-1, 1] : [0]) P.push([s * w * B.b * (t < .1 ? 1 - B.tr : 1), B.zs - B.L * t]); return P; };
+const hullPts = () => { const P = [], mu = B.multi; if (mu) { for (const [t, w] of [[0, .9], [.12, 1], [.3, 1], [.5, 1], [.68, .92], [.82, .7], [.93, .4], [1, 0]]) for (const s of [-1, 1]) for (const e of w ? [-1, 1] : [0]) P.push([s * (mu.x + e * w * mu.b), B.zs - B.L * t]); for (const x of [-1.4, 0, 1.4]) P.push([x, B.zq]); return P; } for (const [t, w] of [[0, 1], [.12, 1], [.3, 1], [.5, 1], [.68, .92], [.82, .7], [.93, .4], [1, 0]]) for (const s of w ? [-1, 1] : [0]) P.push([s * w * B.b * (t < .1 ? 1 - B.tr : 1), B.zs - B.L * t]); return P; };
 function collide(cx, cz) {
   const sn = Math.sin(S.psi), cs = Math.cos(S.psi), R = B.L * .6;
   for (const o of OB) {
@@ -120,7 +124,7 @@ function trims() {                                                           // 
     const tol = Math.max(B.SA, Math.abs(mx) * .06); let lo = bi, hi = bi; while (lo > 0 && out[lo - 1] > mx - tol) lo--; while (hi < 40 && out[hi + 1] > mx - tol) hi++; used += Math.abs(bf) * arm; s.best = bi / 40; s.lo = lo / 40; s.hi = hi / 40;
   }
 }
-const GZ = p => { const a = Math.abs(p), g = Math.sign(p); if (B.multi) { const { gm, x, g: h } = B.multi, r = gm * Math.sin(a), m = x * Math.cos(a) - h * Math.sin(a); return g * (m <= 0 ? m : r * m / Math.pow(r ** 3 + m ** 3, 1 / 3)); } if (!B.dinghy) return g * Math.sin(a) * (1 - Math.pow(a / 2.25, 2.6)); return g * (a < 1.28 ? Math.sin(Math.PI * a / 1.28) : a < 1.6 ? -.35 * Math.sin((a - 1.28) / .32 * Math.PI) : (a - 1.6) * 5); };
+const GZ = p => { const a = Math.abs(p), g = Math.sign(p); if (B.multi) { const { gm, x, g: h } = B.multi; if (a > 2.2) return g * (a - Math.PI) * 3.5; const r = gm * Math.sin(a), m = x * Math.cos(a) - h * Math.sin(a); return g * (m <= 0 ? m : r * m / Math.pow(r ** 3 + m ** 3, 1 / 3)); } if (!B.dinghy) return g * Math.sin(a) * (1 - Math.pow(a / 2.25, 2.6)); return g * (a < 1.28 ? Math.sin(Math.PI * a / 1.28) : a < 1.6 ? -.35 * Math.sin((a - 1.28) / .32 * Math.PI) : (a - 1.6) * 5); };
 function step(dt) {
   E.t += dt; E.gx += E.ws * .85 * dt; if ((shT -= dt) < 0) { shT = .25; shV = shelterWind(S.x, S.z); S.depth = -H(S.x, S.z); }
   S.g = gustAt(S.x, S.z); S.tws += (E.ws * (1 + E.gust * S.g) * shV - S.tws) * Math.min(1, dt * 3);
@@ -159,7 +163,7 @@ function step(dt) {
   const u0 = S.u; S.u += ((Fx - Math.sign(S.u) * (Rh + Rr)) / (B.m * 1.08) + S.v * S.r * .4) * dt; if (Math.sign(S.u) !== Math.sign(u0) && Math.abs(Fx) < Rh) S.u = 0; S.v += ((Fs + Yk) / (B.m * 1.6) - S.u * S.r * .55) * dt; S.r += N / B.Iz * dt; S.psi = wrap(S.psi + S.r * dt);
   // gîte et chavirage
   if (S.cap === 2) { S.capT += dt; S.phi = S.capS * (Math.PI / 2 + .1) * (1 - smooth(3.5, 7, S.capT)); S.p = 0; if (S.capT > 7) { S.cap = 0; S.phi = 0; } }
-  else { S.crew += ((B.crewM ? clamp(-Mh / (B.crewM * 1.3), -1, 1) : 0) - S.crew) * Math.min(1, dt * (B.dinghy ? 2.6 : 1.7)); const RM = B.dinghy ? B.Mr * GZ(S.phi) : B.Mr * GZ(S.phi); S.p += ((Mh + Fw * .8) * Math.cos(S.phi) + (S.cap ? 0 : S.crew * B.crewM * (Math.cos(S.phi) - (B.dinghy ? .55 * Math.sin(Math.abs(S.phi)) : 0))) - RM - S.p * (B.dinghy ? 900 : Math.sqrt(B.Mr * B.Ix) * .95)) / B.Ix * dt; S.phi = clamp(S.phi + S.p * dt, -1.75, 1.75); if (!S.cap && Math.abs(S.phi) > (B.dinghy ? 1.2 : B.multi ? 1.05 : 9)) { S.cap = 1; S.capS = Math.sign(S.phi); } }
+  else { S.crew += ((B.crewM ? clamp(-Mh / (B.crewM * 1.3), -1, 1) : 0) - S.crew) * Math.min(1, dt * (B.dinghy ? 2.6 : 1.7)); const RM = B.dinghy ? B.Mr * GZ(S.phi) : B.Mr * GZ(S.phi); S.p += ((Mh + Fw * .8) * Math.cos(S.phi) + (S.cap ? 0 : S.crew * B.crewM * (Math.cos(S.phi) - (B.dinghy ? .55 * Math.sin(Math.abs(S.phi)) : 0))) - RM - S.p * (B.dinghy ? 900 : Math.sqrt(B.Mr * B.Ix) * .95)) / B.Ix * dt; S.phi = B.multi ? clamp(S.phi + S.p * dt, -3.2, 3.2) : clamp(S.phi + S.p * dt, -1.75, 1.75); if (B.multi) S.ch = lerp(S.ch || 0, Math.abs(Mh) / B.multi.rm, Math.min(1, dt / .8)); if (!S.cap && Math.abs(S.phi) > (B.dinghy ? 1.2 : B.multi ? 1.05 : 9)) { S.cap = 1; S.capS = Math.sign(S.phi); } }
   const n1 = Math.sin(S.psi), n2 = Math.cos(S.psi); S.x += (S.u * n1 + S.v * n2 + cx) * dt; S.z += (-S.u * n2 + S.v * n1 + cz) * dt;
   // talonnage
   const need = B.draft * (B.keelUp ? .3 : 1) * Math.cos(Math.min(1, Math.abs(S.phi)) * .8); if (S.depth < need) { const e = 4, hx = (H(S.x + e, S.z) - H(S.x - e, S.z)), hz = (H(S.x, S.z + e) - H(S.x, S.z - e)), m = Math.hypot(hx, hz) || 1, up = ((S.u * n1 + S.v * n2) * hx + (-S.u * n2 + S.v * n1) * hz) / m; const k = up > 0 ? 9 : 1.2; S.u *= Math.exp(-dt * k); S.v *= Math.exp(-dt * k); S.r *= Math.exp(-dt * 3); if (up > .4) S.hitG = up; S.aground = 1; if (S.depth < need - .25) { S.x -= hx / m * dt * .4; S.z -= hz / m * dt * .4; } } else S.aground = 0;
@@ -171,7 +175,8 @@ function pilotTwa(twa) { steerTo(wrap(S.psi + wrap(S.twa - twa))); if (Math.abs(
 function crewTrim(dt, all) { for (const s of S.sl) if (all || !s.man) s.sheet += clamp(s.best - s.sheet, -.55 * dt, .55 * dt); }
 
 // ===== Géométrie de coque (partagée avec le shader) =====
-const sq = x => x * x, halfB = (b, t) => b.b * (t > .38 ? Math.pow(Math.max(0, 1 - Math.pow((t - .38) / .62, 2.2)), .8) : 1 - b.tr * sq((.38 - t) / .38)), sheerB = (b, t) => b.fb[0] + (b.fb[1] - b.fb[0]) * t * t;
+// Un multicoque : coqueB est la demi-largeur d'une coque, halfB celle du bateau entier.
+const sq = x => x * x, halfB = (b, t) => (b.multi?.x || 0) + coqueB(b, t), coqueB = (b, t) => (b.multi?.b || b.b) * (t > .38 ? Math.pow(Math.max(0, 1 - Math.pow((t - .38) / .62, 2.2)), .8) : 1 - b.tr * sq((.38 - t) / .38)), sheerB = (b, t) => b.fb[0] + (b.fb[1] - b.fb[0]) * t * t;
 const keelB = (b, t) => -b.Tc * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t - .5) / .5, 2.4)), .8) + b.oh[0] * sq(clamp((.16 - t) / .16, 0, 1)) + b.oh[1] * sq(clamp((t - .82) / .18, 0, 1));
 
 // ===== Autres bateaux et règles de barre =====

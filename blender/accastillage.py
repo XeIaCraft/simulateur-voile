@@ -103,3 +103,8 @@ def finir():
     out = list(pieces)
     for o in demi: q = o.copy(); q.data = o.data.copy(); bpy.context.scene.collection.objects.link(q); q.data.transform(Matrix.Scale(-1, 4, (1, 0, 0))); q.data.flip_normals(); out += [o, q]
     return out
+def fondre(objs):
+    """Une seule surface avec toutes ces pièces, pour y poser teck et antidérapant."""
+    v, f = [], []
+    for o in objs: k = len(v); v += [q.co.copy() for q in o.data.vertices]; f += [tuple(k + a for a in p.vertices) for p in o.data.polygons]
+    return objet('tout', maille('tout', v, f), GEL)

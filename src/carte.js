@@ -116,7 +116,7 @@ function relever() {
 }
 function croisement() { let a = 0, b = 0, c = 0, p = 0, q = 0; for (const r of REL) { const n = Math.cos(r.b), m = Math.sin(r.b), d = n * r.a.x + m * r.a.z; a += n * n; b += n * m; c += m * m; p += n * d; q += m * d; } const D = a * c - b * b; return { x: (p * c - q * b) / D, z: (a * q - b * p) / D }; }
 function viseurCam() {
-  const por = cam.aspect < .8, w = B.wheel, e = (oeil() || V3(0, B.co[2] + 1.75, B.hz)).clone(), az = visAz(), rb = wrap(az - S.psi), el = VS.el + (calm ? 0 : .002 * Math.sin(E.t * 1.9)); if (Math.abs(Math.sin(rb)) > .2) VS.c = Math.sign(rb); VS.x = lerp(VS.x, VS.c * B.b * (w ? .85 : .6), .12); e.x = VS.x;   // on regarde du bord, jamais dans l'axe du mât
+  const por = cam.aspect < .8, w = B.wheel, e = (oeil() || V3(0, B.co[2] + 1.75, B.hz)).clone(), az = visAz(), rb = wrap(az - S.psi), el = VS.el + (calm ? 0 : .002 * Math.sin(E.t * 1.9)); if (Math.abs(Math.sin(rb)) > .2) VS.c = Math.sign(rb); VS.x = lerp(VS.x, VS.c * (B.multi ? 1.5 : B.b) * (w ? .85 : .6), .12); e.x = VS.x;   // on regarde du bord, jamais dans l'axe du mât
   e.y += w ? .12 : .3; const p = e.applyMatrix4(boat.matrixWorld);
   cam.position.copy(p); cam.up.set(0, 1, 0); C.look.set(p.x + Math.sin(az) * 10, p.y + el * 10, p.z - Math.cos(az) * 10); cam.lookAt(C.look); cam.fov = por ? 26 : 15; cam.clearViewOffset(); cam.updateProjectionMatrix(); C.init = false; K.crew.forEach(c => { c.show = false; }); dessineViseur(az);
 }
