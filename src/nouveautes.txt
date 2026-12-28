@@ -1,0 +1,1 @@
+L’application se met à jour toute seule à l’ouverture.

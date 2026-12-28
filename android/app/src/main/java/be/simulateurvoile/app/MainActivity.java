@@ -1,16 +1,30 @@
 package be.simulateurvoile.app;
 
 import android.os.Bundle;
+import android.util.Log;
 import android.view.WindowManager;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.ServerPath;
+import java.io.File;
 
-/** Affiche le jeu en plein écran et garde l'écran allumé. */
+/** Affiche le jeu en plein écran, dans sa version la plus récente, et garde l'écran allumé. */
 public class MainActivity extends BridgeActivity {
+    Depot depot;
+
     @Override
     protected void onCreate(Bundle etat) {
+        try {
+            depot = new Depot(new File(getNoBackupFilesDir(), "maj"), c -> getAssets().open("public/" + c), BuildConfig.VERSION_CODE, BuildConfig.ADRESSE_MAJ);
+            File jeu = depot.demarrer();
+            if (jeu != null) bridgeBuilder.setServerPath(new ServerPath(ServerPath.PathType.BASE_PATH, jeu.getPath()));
+        } catch (Exception e) {                                                // jamais bloquant : le jeu de l'APK démarre
+            Log.e("VoileMaj", "mises à jour indisponibles", e);
+            depot = null;
+        }
+        registerPlugin(MajPlugin.class);
         super.onCreate(etat);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         pleinEcran();

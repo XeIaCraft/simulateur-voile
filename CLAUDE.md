@@ -14,7 +14,7 @@ Simulateur 3D réaliste pour apprendre la voile, en application Android, avec un
 ```bash
 npm ci                               # dépendances (Node 22)
 npm run build                        # src/ -> www/index.html (app) et dist/artefact.html (page web)
-npm test                             # physique + 24 leçons sur 5 bateaux
+npm test                             # physique, écran de mise à jour et 24 leçons sur 5 bateaux
 node tests/lecons.mjs croiseur 14,20 # une partie seulement
 node tests/captures.mjs winch        # images dans captures/, à regarder avec Read
 pip install bpy==5.3.1               # Blender en module Python (Python 3.13), aucun GPU
@@ -27,6 +27,8 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 
 - Branche de travail et pull request. Chaque push fabrique l'APK « essai » ; `main` fabrique « stable ».
 - Avant de dire que c'est fini : `npm test` passe, captures regardées, construction GitHub verte.
+- L'application se met à jour toute seule à l'ouverture (voir « Mises à jour »). Écris dans `src/nouveautes.txt`, en une ou deux phrases simples, ce que la personne doit regarder : elle le lit dans le jeu après la mise à jour.
+- Le travail `telephone` de la construction installe l'APK sur un Android virtuel et joue les mises à jour ; ses captures sont dans l'artefact du même nom.
 - Un commit qui ne touche que `docs/`, `blender/` ou des `.md` ne relance pas la construction. Les fichiers `.glb` et textures produits vont dans `ressources/`, copié dans l'app.
 
 ## Architecture
@@ -40,6 +42,7 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | `world.js` | Terres, port, balises, autres bateaux, ambiances `AMB`, caméras, reflet |
 | `deck.js` | Accastillage `DECK` (positions réelles), écrans en direct, postes `ST`, manœuvres `ROPES`, `haul()` |
 | `vr.js` | Image double avec correction des lentilles, gyroscope, commandes au regard |
+| `maj.js` | Écran des mises à jour, inactif hors de l'application |
 | `game.js` | Leçons `LES`, conseils, interface, carte, son, boucle |
 | `page.html` | Styles et structure |
 
@@ -63,6 +66,14 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 - Vent debout, la grand-voile bordée empêche d'abattre : `trims()` conseille donc de la soulager.
 - Les bornes de `tests/physique.mjs` sont des garde-fous, pas des mesures. Aucune polaire n'a encore été comparée à un vrai bateau.
 - La clé `android/app/essai.keystore` est versionnée exprès, pour que les mises à jour s'installent par-dessus. Ne la change pas. Une publication sur le Play Store demandera une vraie clé, hors du dépôt.
+
+## Mises à jour
+
+- `www/version.json` (fait par `construire.mjs`) donne le numéro, l'empreinte de chaque fichier et `natif`, l'empreinte de la partie Android.
+- GitHub Actions range les fichiers dans la branche `publication` (un seul commit, remplacé) et joint `maj.json` aux versions `stable` et `essai`. Le dépôt doit rester public, sinon les téléphones n'y ont pas accès.
+- À l'ouverture, `MajPlugin.java` cherche une version plus récente. Même `natif` : seuls les fichiers changés sont téléchargés et la page redémarre. Autre `natif` : l'APK est téléchargé et l'installateur d'Android s'ouvre.
+- Une version qui plante ou ne s'affiche pas en 45 s est retirée et la précédente revient (`Depot.java`, testé par `DepotTest.java`).
+- Toucher à `android/` ou aux paquets Capacitor oblige donc la personne à confirmer une installation. Évite-le quand ce n'est pas utile.
 
 ## Budget pour téléphone
 

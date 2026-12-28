@@ -1,7 +1,7 @@
 name: Application Android
 on:
   push:
-    branches: ['**']
+    branches: ['**', '!publication']
     paths-ignore: ['**.md', 'docs/**', 'blender/**']
   workflow_dispatch:
 permissions:
@@ -21,13 +21,13 @@ jobs:
         with: { distribution: temurin, java-version: 21, cache: gradle }
       - run: npm ci
       - name: Construire la page et vérifier la physique
-        run: npm run build && node tests/physique.mjs
+        run: npm run build && node tests/physique.mjs && node tests/maj.mjs
       - name: Jouer les leçons
         run: node tests/lecons.mjs quillard,croiseur,ketch
       - name: Construire l'application
         run: |
           npx cap sync android
-          cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon --stacktrace
+          cd android && chmod +x gradlew && ./gradlew testReleaseUnitTest assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk ../simulateur-voile.apk
           ls -la ../simulateur-voile.apk
       - name: Mettre à disposition au téléchargement
@@ -36,6 +36,38 @@ jobs:
           BRANCHE: ${{ github.ref_name }}
         run: |
           if [ "$BRANCHE" = "main" ]; then V=stable; T="Version stable"; else V=essai; T="Version d'essai ($BRANCHE)"; fi
+          node scripts/publier.mjs fichiers
+          node scripts/publier.mjs fiche simulateur-voile.apk
           gh release delete "$V" --yes --cleanup-tag 2>/dev/null || true
-          printf 'Construction %s, commit %s.\n\nDepuis le téléphone : touche simulateur-voile.apk, puis ouvre le fichier pour installer.\n' "$GITHUB_RUN_NUMBER" "${GITHUB_SHA::7}" > notes.txt
-          gh release create "$V" simulateur-voile.apk --target "$GITHUB_SHA" --title "$T" --notes-file notes.txt $([ "$V" = essai ] && echo --prerelease)
+          printf 'Version 0.1.%s, commit %s.\n\n%s\n\nPremière installation : touche simulateur-voile.apk, puis ouvre le fichier. Ensuite, l’application se met à jour toute seule à l’ouverture.\n' "$GITHUB_RUN_NUMBER" "${GITHUB_SHA::7}" "$(cat src/nouveautes.txt)" > notes.txt
+          gh release create "$V" simulateur-voile.apk maj.json --target "$GITHUB_SHA" --title "$T" --notes-file notes.txt $([ "$V" = essai ] && echo --prerelease)
+          node tests/publication.mjs "$V" "$GITHUB_RUN_NUMBER"
+  telephone:
+    name: Essai sur un téléphone virtuel
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - name: Construire l'application en version 1
+        run: |
+          GITHUB_RUN_NUMBER=1 GITHUB_REF_NAME=essai-telephone npm run build && npx cap sync android
+          cd android && chmod +x gradlew && GITHUB_RUN_NUMBER=1 ./gradlew assembleDebug -PadresseMaj=http://10.0.2.2:8099/ --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk ../essai.apk
+      - name: Démarrer le téléphone virtuel
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"; echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          yes | sdkmanager --install emulator platform-tools 'system-images;android-35;google_apis;x86_64' >/dev/null
+          echo no | avdmanager create avd -n essai -k 'system-images;android-35;google_apis;x86_64' -d pixel_6 --force
+          nohup emulator -avd essai -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulateur.log 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'; adb shell settings put global window_animation_scale 0
+      - name: Ouvrir le jeu et jouer les mises à jour
+        run: bash tests/telephone.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: telephone, path: captures/, if-no-files-found: ignore }

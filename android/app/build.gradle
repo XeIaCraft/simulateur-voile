@@ -9,6 +9,8 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger())
         versionName "0.1." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        // Où chercher les mises à jour. -PadresseMaj=... : faux serveur des essais sur téléphone virtuel
+        buildConfigField "String", "ADRESSE_MAJ", "\"" + (project.findProperty("adresseMaj") ?: "https://github.com/XeIaCraft/simulateur-voile/releases/download/") + "\""
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,6 +18,7 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    buildFeatures { buildConfig = true }
     // Clé d'essai versionnée exprès : la même signature à chaque construction permet d'installer une mise à jour
     // par-dessus la précédente. À remplacer par une vraie clé secrète avant toute publication sur le Play Store.
     signingConfigs {
@@ -44,6 +47,7 @@ dependencies {
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
+    testImplementation "org.json:json:20240303"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')

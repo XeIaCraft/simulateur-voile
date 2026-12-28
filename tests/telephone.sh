@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Sur un téléphone Android virtuel (GitHub Actions) : le jeu s'affiche, se met à jour à l'ouverture, et une version
+# cassée est retirée. APK d'essai construit en version 1 avec -PadresseMaj=http://10.0.2.2:8099/
+set -u
+APP=be.simulateurvoile.app; mkdir -p captures site; export ADRESSE=http://10.0.2.2:8099/ GITHUB_REF_NAME=essai-telephone
+python3 -m http.server 8099 --directory site >/dev/null 2>&1 & SERVEUR=$!; trap 'kill $SERVEUR' EXIT
+attendre() { for _ in $(seq "$2"); do adb logcat -d -s VoileMaj:V | grep -qF "$1" && { echo "OK     $3"; return 0; }; sleep 1; done; echo "ÉCHEC  $3"; adb logcat -d -s VoileMaj:V chromium:I AndroidRuntime:E | tail -60; photo echec; exit 1; }
+photo() { adb exec-out screencap -p > "captures/telephone-$1.png"; }
+ouvrir() { adb logcat -c; adb shell am force-stop $APP; adb shell am start -W -n $APP/.MainActivity >/dev/null; }
+version() { GITHUB_RUN_NUMBER=$1 node scripts/construire.mjs >/dev/null; }          # refait www/ avec un autre numéro
+
+adb install -r essai.apk >/dev/null
+ouvrir; attendre "jeu 0.1.1," 60 "le jeu de l'APK démarre"; sleep 25; photo 1-premiere-ouverture
+
+version 2; sed -i 's/Prends la barre/Version deux/' www/index.html; node -e '
+const fs=require("fs"),c=require("crypto"),v=JSON.parse(fs.readFileSync("www/version.json")),d=fs.readFileSync("www/index.html"),f=v.fichiers.find(f=>f.c==="index.html");f.h=c.createHash("sha256").update(d).digest("hex");f.t=d.length;fs.writeFileSync("www/version.json",JSON.stringify(v))'
+node scripts/publier.mjs local site
+ouvrir; attendre "trouvé 0.1.2 (jeu)" 60 "la mise à jour est trouvée à l'ouverture"; attendre "affiché 0.1.2" 120 "téléchargée, appliquée et affichée sans rien toucher"; sleep 5; photo 2-mise-a-jour
+ouvrir; attendre "jeu 0.1.2," 60 "toujours là à l'ouverture suivante"; attendre "affiché 0.1.2" 120 "et elle s'affiche"
+
+version 3; sed -i 's/window.voile = {/throw new Error("version cassée"); window.voile = {/' www/index.html; node -e '
+const fs=require("fs"),c=require("crypto"),v=JSON.parse(fs.readFileSync("www/version.json")),d=fs.readFileSync("www/index.html"),f=v.fichiers.find(f=>f.c==="index.html");f.h=c.createHash("sha256").update(d).digest("hex");f.t=d.length;fs.writeFileSync("www/version.json",JSON.stringify(v))'
+node scripts/publier.mjs local site
+ouvrir; attendre "trouvé 0.1.3 (jeu)" 60 "une version cassée arrive"; attendre "retour en arrière depuis 0.1.3" 120 "elle est retirée"; sleep 25; photo 3-retour-arriere
+ouvrir; attendre "affiché 0.1.2" 120 "la version précédente est revenue"; adb logcat -d -s VoileMaj:V | grep -q "trouvé 0.1.3" && { echo "ÉCHEC  la version cassée est encore proposée"; exit 1; }
+
+version 4; sed -i 's/"natif":"[^"]*"/"natif":"autre"/' www/version.json; node scripts/publier.mjs local site essai.apk
+ouvrir; attendre "prêt 0.1.4" 120 "un changement de la partie Android télécharge l'APK"; sleep 25; photo 4-application
+echo; echo "Mises à jour vérifiées sur Android $(adb shell getprop ro.build.version.release)"

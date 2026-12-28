@@ -5,7 +5,7 @@
   "description": "Simulateur de voile 3D réaliste pour Android et VR",
   "scripts": {
     "build": "node scripts/construire.mjs",
-    "test": "npm run build && node tests/physique.mjs && node tests/lecons.mjs",
+    "test": "npm run build && node tests/physique.mjs && node tests/maj.mjs && node tests/lecons.mjs",
     "test:lecons": "npm run build && node tests/lecons.mjs",
     "captures": "npm run build && node tests/captures.mjs",
     "android": "npm run build && npx cap sync android"
