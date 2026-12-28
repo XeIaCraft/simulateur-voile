@@ -22,4 +22,4 @@ Tout se fait depuis l'onglet **Code** de l'app Claude. Le message de départ est
 - `src/` : physique, rendu, port, accastillage, VR, leçons
 - `blender/` : modèles 3D fabriqués par script
 - `android/` : application
-- `tests/` : vitesses des bateaux et 37 leçons jouées par le pilote automatique, bloqueurs et taquets
+- `tests/` : vitesses des bateaux et 40 leçons jouées par le pilote automatique, bloqueurs et taquets

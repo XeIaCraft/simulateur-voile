@@ -8,9 +8,9 @@ Chaque étape se termine par une version installable et des images comparées à
 
 ## Déjà fait
 
-- Six bateaux : dériveur, quillard, croiseur, ketch, goélette, catamaran habitable
+- Sept bateaux : dériveur, quillard, croiseur, ketch, goélette, catamaran habitable, IMOCA
 - Port, balisage, coffres, haut-fond, île, courant, trafic avec priorités
-- 37 leçons avec démonstrations, toutes jouées par le pilote automatique
+- 40 leçons avec démonstrations, toutes jouées par le pilote automatique
 - Bouts réels : bloqueurs, taquets, self-tailers et frein de guindeau qu'on ouvre et ferme ; un bout que rien ne retient file sous sa charge ; hale-bas et bordure changent la forme et la force de la voile ; écoutes tendues ou molles selon la charge
 - Navigation : table à cartes tactile (route, sondes, symboles), relèvements aux jumelles à compas, estime, courant, alignement, feux
 - Postes à bord : barre, winchs, piano, étrave (complets sur les trois grands bateaux)
@@ -49,9 +49,9 @@ Terminé quand : les vues barre, winch et piano ne laissent plus voir de forme b
 - Même qualité pour le quillard, le ketch, la goélette et le dériveur
 - Postes manquants : artimon, misaine, piano du quillard, tous les postes du dériveur
 - **Catamaran habitable** (fait) : deux coques, poste de barre surélevé, deux moteurs et deux manettes, réduction d'après le vent apparent, chavirage sans retour. Reste à faire : l'intérieur du carré, voir à travers les vitres, l'annexe qu'on met à l'eau, le spi ou le gennaker, l'équipier dans le cockpit du bas
-- **IMOCA** (60 pieds, course au large en solitaire) : quille pivotante, foils, ballasts, cockpit couvert, plusieurs voiles d'avant sur enrouleur, matossage
+- **IMOCA** (fait) : 60 pieds, course au large en solitaire, quille pivotante, foils, ballasts, mât-aile, gennaker, bastaques. Reste à faire : le J3 et le grand gennaker sur emmagasineur, le matossage des voiles, la bastaque qu'on choque et borde soi-même, dormir et pilote automatique réglable, l'intérieur
 - **Trimaran de course** : flotteurs, foils, mât basculant, coque centrale qui vole, risque de chavirer
-- La physique connaît la stabilité à deux coques et deux moteurs. Elle doit encore apprendre la portance des foils, la quille pivotante et les ballasts. Comparer à des polaires publiées.
+- La physique connaît la stabilité à deux coques et deux moteurs. Elle connaît aussi la portance des foils, la quille pivotante et les ballasts. Elle doit encore apprendre la coque qui vole. Comparer à des polaires publiées.
 
 ## 6. Le port à pied
 

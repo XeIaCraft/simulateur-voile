@@ -285,10 +285,10 @@ class Moule:
         for p in me.polygons:
             for li, vi in zip(p.loop_indices, p.vertices): l.data[li].uv = u[vi]
         return tourner(objet(nom, me, mat, True, 35), lambda f: f.normal.z)
-    def grille(s, nom, x0, x1, z0, z1, rr=.03, ep=.0016, mat=None):
+    def grille(s, nom, x0, x1, z0, z1, rr=.03, ep=.0016, mat=None, cols=5):
         """Plaque d'antidérapant à coins arrondis. x0, x1 : bords selon z."""
         zz = [z0, z0 + rr * .08, z0 + rr * .3, z0 + rr * .6, z0 + rr, *pas(z0 + rr, z1 - rr)[1:-1], z1 - rr, z1 - rr * .6, z1 - rr * .3, z1 - rr * .08, z1]; R = []
-        for z in zz: q = min(z - z0, z1 - z); e = rr - math.sqrt(max(0, rr * rr - (rr - min(q, rr)) ** 2)); a, c = x0(z) + e, x1(z) - e; R.append([(lerp(a, c, i / 5), z) for i in range(6)])
+        for z in zz: q = min(z - z0, z1 - z); e = rr - math.sqrt(max(0, rr * rr - (rr - min(q, rr)) ** 2)); a, c = x0(z) + e, x1(z) - e; R.append([(lerp(a, c, i / cols), z) for i in range(cols + 1)])
         return s.plaque(nom, R, [[(x / LAT, -z / LAT) for x, z in r] for r in R], ep, mat or s.skid, False)
 def anneaux(nom, R, mat, angle=40, fermer=(True, True)):
     n = len(R[0]); v = [p for r in R for p in r]; f = [(i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n, (i + 1) * n + k) for i in range(len(R) - 1) for k in range(n)]

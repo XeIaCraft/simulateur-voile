@@ -6,6 +6,7 @@ const DECK = {                                                               // 
   ketch: { win: [.56, 2.95, 1.6], piano: [.5, .86, 1.25], tv: { gv: [2.95, .75], art: [2.3, .6] }, carz: -.95 },
   goelette: { win: [.56, 5.95, 1.6], piano: [.62, 3.15, 1.25], tv: { gv: [6.25, 1.0], mis: [4.05, .8] }, carz: -4.1 },
   catamaran: { win: [0, 1.05, 1.7], wx: 1.90, piano: [.85, -.12, 1.15], tv: { gv: [5.87, 1.85] }, carz: -.35, car: [2.18, 3.21] },
+  imoca: { win: [0, 4.98, 1.9], wx: 1.30, piano: [.62, 4.02, 1.2], tv: { gv: [7.54, 1.95] }, carz: .35, car: [1.76, 1.495], renvoi: [1.70, 4.72] },
 };
 const mSteel = std('#e8edef', .13, 1), mBronze = std('#d3a35a', .2, 1), mBlack = std('#14191c', .5, .1), mGlass = std('#0c1a22', .06, .3);
 const tubeOf = (pts, r, n = 40) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, r, 8), KV = .82;   // KV : taille du modèle pour un winch de force 1
@@ -17,9 +18,10 @@ function mkWinch(id, x, y, z, force, b, side, depuis, vers) {
   const loin = piece('loin'), lb = M.loin_bout.clone(); lb.material = m; loin.castShadow = lb.castShadow = h.castShadow = true; h.traverse(o => o.castShadow = true); g.add(loin, lb); const pres = [g.children[0], d, bras];
   bras.rotation.y = loin.rotation.y = side < 0 ? 35 * RAD + .5 : -70 * RAD + .5; h.visible = false;
   const w = { id, g, d, h, pg: h.getObjectByName('poignee'), bouts, m, pres, loin, lb, lm: loin.material, side, p: V3(x, y, z), k: force, a: 0, a0: 0, t: 0, dr: 0, hr: 0, sens: 1 };
+  const rv = depuis && DECK[b.id].renvoi, tir = depuis; if (rv) depuis = V3(side * rv[0], surfY(b, rv[0], rv[1]) + .045, rv[1]);
   if (depuis) {                                                                // l'écoute, du chariot au tambour, puis lovée dans le cockpit
     const vire = Math.atan2(depuis.x - x - .068 * k, depuis.z - z) + Math.PI, q = (v, o) => v.multiplyScalar(k).applyAxisAngle(UP, o.rotation.y).add(g.position); for (const o of bouts) o.rotation.y = wrap(vire);
-    const e = q(V3(.0680, .0535, -.10), bouts[0]), P = tendu(b, depuis, e, .0062 * k); g.parent.add(mailleBout(P, .0062 * k, m));
+    const e = q(V3(.0680, .0535, -.10), bouts[0]), P = tendu(b, depuis, e, .0062 * k); if (rv) P.unshift(...tendu(b, tir, depuis, .0062 * k).slice(0, -1)); const cd = mailleBout(P, .0062 * k, m); if (rv) cd.castShadow = false; g.parent.add(cd);   // couchée le long du pont, son ombre sort en pointillés
     for (const o of bouts) { const [bx, by, bz] = o.userData.bout, [sx, sy, sz] = o.userData.sens, p = q(V3(bx, bz, -by), o), dir = V3(sx, sz, -sy).applyAxisAngle(UP, o.rotation.y), t = mailleBout(vers.call ? vers(p, dir, .0062 * k) : lover(b, p, dir, vers, .0062 * k), .0062 * k, m); boat.add(t); o.userData.suite = t; }
   }
   return w;
@@ -110,8 +112,11 @@ function buildDeck(b) {
     const { bosse: q, tambour: t } = MOD.pont.pont.userData, f = new THREE.Group(), a = new THREE.Group(); f.position.set(...t); f.quaternion.setFromUnitVectors(UP, V3(0, j2 - j0, j3 - j1).normalize()); f.add(dk.furl = MOD.pont.tambour); a.add(dk.anchor = MOD.pont.ancre); boat.add(f, a); K.pres.push(f, a);
     const P = [V3(-.07, t[1] + .05, t[2] + .02)]; for (let i = 0; i < q.length; i += 3) P.push(V3(q[i], q[i + 1], q[i + 2])); filer.push([P.flatMap((p, i) => i ? [P[i - 1].clone().lerp(p, .02), P[i - 1].clone().lerp(p, .98), p] : [p]), .0045, '#2c6f9e']);
   } else if (b.L > 8) {                                                         // ketch et goélette : tambour du croiseur, un peu plus gros, et sa bosse qui file le long du bord
-    const f = new THREE.Group(); f.position.set(0, j0 + .02, j1 + .01); f.scale.setScalar(1.25); f.quaternion.setFromUnitVectors(UP, V3(0, j2 - j0, j3 - j1).normalize()); f.add(dk.furl = MOD.pont.tambour); dk.anchor = fait.ancre; boat.add(f, dk.anchor); if (!b.multi) for (const x of [-.02, .02]) M.bar(V3(x, by - .02, j1 + .03), V3(x * .6, j0 + .03, j1 + .01), .007, metal);
-    if (b.multi) {                                                                // la bosse suit la poutre, le pied du rouf, puis monte au poste de barre
+    const f = new THREE.Group(); f.position.set(0, j0 + .02, j1 + .01); f.scale.setScalar(1.25); f.quaternion.setFromUnitVectors(UP, V3(0, j2 - j0, j3 - j1).normalize()); f.add(dk.furl = MOD.pont.tambour); dk.anchor = fait.ancre || new THREE.Group(); boat.add(f, dk.anchor); if (!b.multi) for (const x of [-.02, .02]) M.bar(V3(x, by - .02, j1 + .03), V3(x * .6, j0 + .03, j1 + .01), .007, metal);
+    if (b.quille) {                                                               // la bosse court sur le pont, longe le toit et arrive à l'hiloire
+      const P = [V3(-.09, j0 + .08, j1 + .03)]; for (const [x, z, h] of [[-1.02, -6.0, .03], [-1.12, -3.2, .03], [-1.66, .6, .03], [-1.66, 4.3, .03], [-1.50, 4.55, .06], [-1.33, 4.72, .02]]) { const a = P.at(-1).clone(), p = V3(x, surfY(b, x, z) + h, z), n = Math.ceil(a.distanceTo(p) / .5); for (let i = 1; i <= n; i++) { const e = a.clone().lerp(p, i / n); e.y = Math.max(e.y, surfY(b, e.x, e.z) + .012); P.push(e); } if (h === .03) M.add(box, '#14191c', T(p.x, p.y - .012, p.z, .030, .040, .044)); }
+      filer.push([P.concat(lover(b, P.at(-1), V3(-.4, 0, 1).normalize(), V3(-1.98, surfY(b, -1.98, 5.2), 5.2), .0062).slice(1)), .0062, '#2c6f9e']);
+    } else if (b.multi) {                                                         // la bosse suit la poutre, le pied du rouf, puis monte au poste de barre
       const P = [V3(-.09, j0 + .08, j1 + .03)], c = '#2c6f9e', V = [[-1.98, 1.99, -6.18], [-2.42, 2.00, -5.2], [-2.52, 2.00, -3.3], [-2.80, 1.95, -2.2], [-2.80, 1.90, .90], [-2.775, 3.02, 1.30], [-2.60, 3.145, 1.40], [-2.02, 3.16, 1.52], [-1.90, 3.70, 1.56], [-1.72, 3.75, 1.58], [-1.54, 3.72, 1.62]].map(q => V3(...q));
       for (const p of V) { const a = P.at(-1).clone(); P.push(a.clone().lerp(p, .02), a.clone().lerp(p, .98), p); } for (const i of [0, 1, 2, 3, 4]) { const p = V[i]; M.add(box, '#14191c', T(p.x + .006, p.y - .012, p.z, .016, .044, .040)); }
       const x = -1.25; filer.push([P.concat(lover(b, P.at(-1), V3(1, -.5, .3).normalize(), V3(x, surfY(b, x, 1.95), 1.95), .0062).slice(1)), .0062, c]);
@@ -178,7 +183,7 @@ const leeW = () => -S.side * (sail('foc').back ? -1 : 1), note = t => { ST.msg =
 function buildStations(b, D) {
   const L = [{ id: 'barre', n: 'Barre' }], w = K.deck.win || {}; if (w.gB) for (const [id, n, r] of [['gB', 'Winch bâbord', ['focB']], ['gT', 'Winch tribord', ['focT']]]) { const p = w[id].p, s = w[id].side; L.push({ id, n, w: id, r: id === 'gB' && b.L > 8 ? [...r, 'furl'] : r, e: V3(p.x - s * .34, p.y + .66, p.z + .56), g: V3(p.x + s * .06, p.y + .12, p.z - .28) }); }
   if (w.pB) { const p = w.pB.p; L.push({ id: 'piano', n: 'Piano', w: 'pB', r: ['dr', 'r1', 'r2', 'bo', 'gvs', 'hb'], e: b.multi ? V3(-.06, p.y + 1.05, p.z + .42) : V3(-.06, p.y + .86, p.z + .3), g: V3(-.05, p.y + .02, p.z - .5) }); }
-  if (b.L > 8) L.push({ id: 'etrave', n: 'Étrave', r: ['chain'], e: V3(-.38, surfY(b, 0, b.zb + b.L * .16) + 1.25, b.zb + b.L * .215), g: V3(.05, surfY(b, 0, b.zb + 1) + .25, b.zb + .5) }); if (b.L < 8) { const m = b.masts[0], y = b.dinghy ? .45 : m.y; L.push({ id: 'mat', n: 'Pied de mât', r: ['dr', 'r1', 'bo', 'hb'], e: V3(.40, y + 1.0, m.z + 1.05), g: V3(0, y + .28, m.z + .05) }); } ST.list = L; ST.id = null; ST.rope = null;
+  if (b.L > 8 && !b.quille) L.push({ id: 'etrave', n: 'Étrave', r: ['chain'], e: V3(-.38, surfY(b, 0, b.zb + b.L * .16) + 1.25, b.zb + b.L * .215), g: V3(.05, surfY(b, 0, b.zb + 1) + .25, b.zb + .5) }); if (b.L < 8) { const m = b.masts[0], y = b.dinghy ? .45 : m.y; L.push({ id: 'mat', n: 'Pied de mât', r: ['dr', 'r1', 'bo', 'hb'], e: V3(.40, y + 1.0, m.z + 1.05), g: V3(0, y + .28, m.z + .05) }); } ST.list = L; ST.id = null; ST.rope = null;
 }
 function goPost(id) {
   const p = ST.list.find(q => q.id === id); if (!p) return; ST.id = id === 'barre' ? null : id; C.az = -.62; C.el = .16; ST.post = p; if (ST.id) { ST.rope = pickRope(p); ST.w = p.id === 'mat' ? null : ST.rope.w || p.w; if (S.auto == null) { S.auto = S.psi; ST.pil = true; } if (id === 'piano' || id === 'mat') delete sail('gv').h; } else { ST.rope = null; ST.w = null; if (ST.pil) { S.auto = null; ST.pil = false; } } O.cam = 1; if (!ST.id) { ST.ce = ST.cg = null; C.init = false; } else if (!ST.ce) { ST.ce = V3(0, (B.wheel ? B.co[2] + 1.75 : B.sit[2] + .78), B.hz); ST.cg = ST.ce.clone().add(V3(0, -.1, -1)); } posts();

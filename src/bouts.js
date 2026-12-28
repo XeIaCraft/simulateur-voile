@@ -45,7 +45,7 @@ function bouts(dt) {
 const chargeEc = s => s.k === 'gv' ? ROPES.gvs.load() : force(s) * .55 * (.35 + .65 * s.sheet);
 
 // ----- tirer, tourner la manivelle, mollir -----
-const HAND = 330, winK = () => K.deck.win?.[ST.w]?.k || 1;
+const HAND = 330, winK = () => (K.deck.win?.[ST.w]?.k || 1) * (B.quille ? 2 : 1);   // IMOCA : la colonne de moulin, à deux mains, double la force
 function haul(dt, how, turns = 0) {                                          // how : 'main', 'winch' (turns > 0 : 1re vitesse, < 0 : 2e), 'mollir'
   const r = ST.rope; if (!r) return; const w = K.deck.win?.[ST.w], v = r.get(), ld = r.load(), e = etat(r.k), m = tenue(r), vrai = O.bouts, pal = petit() && r.pal || 1;
   if (how === 'mollir') {

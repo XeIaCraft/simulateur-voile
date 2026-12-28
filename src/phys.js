@@ -38,6 +38,10 @@ const BOATS = {
   catamaran: { multi: { x: 2.95, b: .98, g: 1.9 }, oh: [.10, 0], co: [.27, .47, 2.98, 3.46], cb: 0, c: { hull: '#f4f3ee', line: '#5b6b73', boot: '#5b6b73', bot: '#1d2c35', sail: '#f7f5ee', acc: '#3a6f8c' }, hz: 1.38, wz: .92, cz: [2.35], sit: [1.35, .12, 3.9, 3.46], n: 'Catamaran', t: '14 m, 2 coques', d: 'Il ne gîte presque pas : c’est le vent qui te dit quand réduire. Deux moteurs.', L: 14, W: 13.3, b: 3.93, tr: .12, draft: 1.3, m: 15500, fb: [1.78, 1.96], gm: 1, crewM: 0, plan: 0, td: .62, keel: [4.8, 2.0], kd: .3, rud: [1.0, 5.7], dc: 2.6, wind: 13, motor: 10400, twin: 1, wheel: 1,
     masts: [{ z: -1.15, h: 23.4, y: 3.3 }], stay: [[2.32, -6.35], [20.6, -1.3]],
     sails: [{ k: 'gv', s: 'GV', n: 'Grand-voile', t: 'boom', m: 0, E: 6.3, P: 17.2, yb: 5.3, ro: 1.6, tete: .24, lim: 62, reefs: 2 }, { k: 'foc', s: 'Génois', n: 'Génois', t: 'stay', foot: 5.9 }] },
+  // quille : angle maximal, moment du lest (N·m), durée d'un bord à l'autre ; bal : ballast plein (moment, masse, durée) ; foil : surface portante, écart du centre de poussée
+  imoca: { quille: { a: 38 * RAD, M: 128000, t: 18 }, bal: { M: 45000, m: 1900, t: 30 }, foil: { A: 1.55, x: 3.7, t: 8 }, fo: [.42, 2.4, .62], oh: [.12, .10], co: [.122, .2407, .92, 1.55], cb: 0, c: { hull: '#eef1f2', line: '#d8301c', boot: '#15191c', bot: '#15191c', sail: '#9da4a6', acc: '#d8301c' }, hz: 5.75, cz: [4.9], sit: [1.36, 0, 1.72, .92], n: 'IMOCA', t: '18 m, course', d: 'La course au large en solitaire : quille qui bascule, ballasts et foils. Il décolle à moitié.', L: 18.28, W: 17.9, b: 2.9, tr: .05, draft: 4.5, m: 8000, fb: [1.25, 1.75], gm: 3, crewM: 900, plan: 1, td: .42, keel: [2.7, 4.4], kd: .07, rud: [.75, 8.1], dc: .55, wind: 5, motor: 3600, wheel: 0,
+    masts: [{ z: -.8, h: 28.2, y: 1.6 }], stay: [[1.95, -7.4], [22.6, -1.05]],
+    sails: [{ k: 'gv', s: 'GV', n: 'Grand-voile', t: 'boom', m: 0, E: 7.6, P: 24.4, yb: 3.05, ro: 1.5, tete: .34, lim: 74, reefs: 2 }, { k: 'foc', s: 'J2', n: 'J2', t: 'stay', foot: 6.3 }, { k: 'spi', s: 'Gennaker', n: 'Gennaker', t: 'spi', A: 215, h: 25.4, foot: 10.5, am: [2.05, -11.0], tete: [26.6, -.9] }] },
 };
 for (const [id, b] of Object.entries(BOATS)) {
   b.id = id; b.Tc = b.td * 1.2; b.zs = b.L * .484; b.zb = b.zs - b.L; b.zq = b.multi ? b.stay[0][1] : b.zb + .3; b.xq = b.multi ? b.multi.x + .8 : b.b * .5; const [T0, T1] = b.stay, luff = Math.hypot(T1[0] - T0[0], T1[1] - T0[1]);
@@ -49,16 +53,18 @@ for (const [id, b] of Object.entries(BOATS)) {
   const w = b.sails.filter(s => s.t !== 'spi'); b.SA = w.reduce((a, s) => a + s.A, 0); b.lc = w.reduce((a, s) => a + s.A * s.cz, 0) / b.SA - .028 * b.L;       // centre de dérive placé pour une barre légèrement ardente
   b.arm = w.reduce((a, s) => a + s.A * s.ce, 0) / b.SA + .35 * b.draft; b.wh = Math.pow(b.arm / 4, .13);                              // le vent forcit avec la hauteur
   const mu = b.multi; b.S = 3.6 * Math.sqrt(b.m / 1025 * b.W * (mu ? 2 : 1)); b.Iz = b.m * ((.27 * b.L) ** 2 * (b.L > 8 ? 1.25 : .82) + (mu ? mu.x ** 2 : 0)); b.Ix = b.m * (mu ? mu.x ** 2 : b.L > 8 ? (.42 * b.b * 2) ** 2 * 1.3 : 1.25);
-  if (mu) { mu.fin = (7.4 * Math.cbrt(b.m / 2050) / b.W) ** 2.7; mu.gm = 1.5 * b.W * 1.5 * b.multi.b * mu.x ** 2 / (b.m / 1025); mu.rm = b.m * 9.81 * mu.x; }   // finesse d'une coque, raideur au départ, couple maximal quand la coque au vent se déjauge
+  if (mu || b.foil) b.fin = (7.4 * Math.cbrt(b.m / 1025 / (mu ? 2 : 1)) / b.W) ** 2.7;                                  // finesse d'une coque : plus elle est longue et légère, moins elle fait de vagues
+  if (mu) { mu.gm = 1.5 * b.W * 1.5 * b.multi.b * mu.x ** 2 / (b.m / 1025); mu.rm = b.m * 9.81 * mu.x; }   // raideur au départ, couple maximal quand la coque au vent se déjauge
  
   b.Mr = b.m * 9.81 * b.gm; b.vh = 2.35 * Math.sqrt(b.W);                                                                                                                       // vitesse limite en nœuds
 }
 
 // ===== État =====
 const E = { ws: 6.2, twd: 0, t: 0, gx: 0, gust: .26, cs: 0, cd: 90 * RAD };                                                                        // vent, courant (vitesse, direction vers laquelle il porte)
-const S = { x: 0, z: 0, psi: 0, u: 0, v: 0, r: 0, phi: 0, p: 0, helm: 0, cmd: 0, side: 1, crew: 0, awa: 0, aws: 0, twa: 0, tws: 0, g: 0, slam: 0, hit: 0, gas: 0, gasT: 0, gd: 0, gdT: 0, on: false, cap: 0, aground: 0, lines: [], sl: [], sog: 0, cog: 0, depth: 30, auto: null, lock: false };
+const S = { x: 0, z: 0, psi: 0, u: 0, v: 0, r: 0, phi: 0, p: 0, helm: 0, cmd: 0, side: 1, crew: 0, awa: 0, aws: 0, twa: 0, tws: 0, g: 0, slam: 0, hit: 0, gas: 0, gasT: 0, gd: 0, gdT: 0, on: false, cap: 0, aground: 0, lines: [], sl: [], sog: 0, cog: 0, depth: 30, auto: null, lock: false,
+  q: 0, qT: 0, bl: 0, blT: 0, fo: 0, foT: 0, vole: 0, rm: 0, mh: 0, qB: 0, blB: 0, foB: 0 };                                                                                       // quille (−1 bâbord, 1 tribord), ballasts (idem), foil sorti, part du poids portée par le foil, couple de redressement ajouté
 let B = BOATS.quillard;
-function setBoat(id) { B = BOATS[id]; S.sl = B.sails.map(d => ({ d, k: d.k, sheet: .5, ang: 0, av: 0, up: d.t === 'spi' ? 0 : 1, upT: d.t === 'spi' ? 0 : 1, reef: 0, reefT: 0, furl: 1, furlT: 1, back: false, best: .5, lo: .4, hi: .6, alpha: 0, fx: 0, fs: 0, man: false })); Object.assign(S, { gas: 0, gasT: 0, gd: 0, gdT: 0, on: false, cap: 0, lines: [], phi: 0, p: 0, auto: null, lock: false }); }
+function setBoat(id) { B = BOATS[id]; S.sl = B.sails.map(d => ({ d, k: d.k, sheet: .5, ang: 0, av: 0, up: d.t === 'spi' ? 0 : 1, upT: d.t === 'spi' ? 0 : 1, reef: 0, reefT: 0, furl: 1, furlT: 1, back: false, best: .5, lo: .4, hi: .6, alpha: 0, fx: 0, fs: 0, man: false })); Object.assign(S, { gas: 0, gasT: 0, gd: 0, gdT: 0, on: false, cap: 0, lines: [], phi: 0, p: 0, auto: null, lock: false, q: 0, qT: 0, bl: 0, blT: 0, fo: 0, foT: 0, vole: 0, rm: 0, mh: 0, qB: 0, blB: 0, foB: 0, qM: false, blM: false, foM: false }); }
 const sail = k => S.sl.find(s => s.k === k);
 const limit = (d, s) => (d.t === 'boom' ? 4 + (d.lim || 82) * Math.pow(1 - s, 1.25) : d.t === 'stay' ? 9 + 60 * Math.pow(1 - s, 1.2) : 18 + 62 * Math.pow(1 - s, 1.1)) * RAD;
 const areaOf = s => s.d.A * s.up * (s.d.t === 'boom' ? 1 - .27 * s.reef : s.d.t === 'stay' ? Math.pow(s.furl, 1.25) : 1), ceOf = s => lerp(1.2, s.d.ce, s.up) - (s.d.t === 'boom' ? .085 * s.d.P * s.reef : s.d.t === 'stay' ? .16 * s.d.luff * (1 - s.furl) : 0);
@@ -70,7 +76,7 @@ const ISL = { x: -480, z: -400, r: 105 }, SHO = { x: 330, z: 245 };
 function H(x, z) {
   const d = x - coastX(z); let h;
   if (d > 0) h = 2.4 + smooth(38, 330, d) * (18 + 95 * fbm(x * .0042 + 5, z * .0042)) + smooth(6, 40, d) * smooth(80, 200, Math.abs(z)) * 9 * fbm(x * .02, z * .02); else h = -Math.min(32, .4 - d * (d > -14 ? .16 : .034) + (d > -14 ? 0 : 1.76));
-  const bas = smooth(PORT.hz + 14, PORT.hz - 6, Math.abs(z)) * smooth(PORT.x0 - 40, PORT.x0, x), ch = smooth(40, 26, Math.abs(z)) * smooth(380, 430, x) * smooth(PORT.x0 + 40, PORT.x0, x); if (d < -1) h = lerp(h, -4.6, Math.max(bas, ch * .9));
+  const bas = smooth(PORT.hz + 14, PORT.hz - 6, Math.abs(z)) * smooth(PORT.x0 - 40, PORT.x0, x), ch = smooth(40, 26, Math.abs(z)) * smooth(380, 430, x) * smooth(PORT.x0 + 40, PORT.x0, x); if (d < -1) h = lerp(h, -5.6, Math.max(bas, ch * .9));
   const a = Math.atan2(z - ISL.z, x - ISL.x), ri = Math.hypot(x - ISL.x, z - ISL.z) - ISL.r * (.78 + .5 * vnoise(Math.cos(a) * 1.7 + 9, Math.sin(a) * 1.7 + 9)); if (ri < 330) h = Math.max(h, ri > 0 ? -.3 - ri * .1 : Math.min(-ri * .55, 7 + 20 * smooth(0, 60, -ri)) * (.6 + .8 * fbm(x * .03, z * .03)));
   const rs = Math.hypot((x - SHO.x) / 1.35, z - SHO.z); if (rs < 130) h = Math.max(h, lerp(-.9, -24, smooth(12, 130, rs)));
   return h;
@@ -115,14 +121,19 @@ function sailF(s, awa, aws, ang, c) {                                       // f
   if (s.d.t === 'stay') A *= lerp(1, .3, smooth(130, 165, aw)) * lerp(1, .35, sail('spi')?.up || 0); else if (spi) A *= lerp(1, .7, smooth(150, 178, aw)); else if (s.k === 'art') A *= lerp(.84, 1, smooth(30, 60, aw)); else if (B.id === 'goelette' && s.k === 'mis') A *= lerp(1, .45, smooth(135, 165, aw)); else if (B.id === 'ketch') A *= lerp(1, .75, smooth(140, 170, aw));
   return [q * A * (l * kl * -es + k * kd * ef), q * A * (l * kl * ef + k * kd * es)];
 }
+// Couple de redressement en plus de la coque : quille basculée, ballast rempli, foil sous le vent. Même signe que GZ : positif s'il s'oppose à une gîte positive.
+function appoint(phi) {
+  let m = 0; if (B.quille) m += B.quille.M * (Math.sin(phi - S.q * B.quille.a) - Math.sin(phi)); if (B.bal) m -= S.bl * B.bal.M * Math.cos(phi); if (B.foil) m += (Math.sign(phi) || -S.side) * S.vole * B.m * 9.81 * B.foil.x * Math.cos(phi); return m;
+}
 function trims() {                                                           // réglage conseillé, voile par voile ; la grand-voile soulage en premier
-  const a = Math.abs(S.awa), Mok = B.multi ? B.multi.rm * .42 : B.Mr * (B.dinghy ? .8 : Math.sin(21 * RAD)) + B.crewM * .9; let used = 0; const order = [...S.sl].sort((p, q) => (p.k === 'gv') - (q.k === 'gv'));
+  const a = Math.abs(S.awa), Mok = B.multi ? B.multi.rm * .42 : B.Mr * (B.dinghy ? .8 : Math.sin(21 * RAD)) + B.crewM * .9 + (B.quille ? Math.max(-.6 * B.Mr * Math.sin(21 * RAD), -S.side * appoint(-S.side * 18 * RAD)) : 0); let used = 0; const order = [...S.sl].sort((p, q) => (p.k === 'gv') - (q.k === 'gv'));
   for (const s of order) {
     if (areaOf(s) < .3) { s.best = .5; s.lo = 0; s.hi = 1; continue; } if (a < 23 * RAD && s.d.t !== 'spi') { s.best = .56; s.lo = .44; s.hi = .68; continue; }
     const arm = ceOf(s) + .35 * B.draft, room = s.k === 'gv' ? Math.max(.12 * Mok, Mok - used) / arm : 1e9; let mx = -1e9, bi = 0, bf = 0; const out = [];
     for (let i = 0; i <= 40; i++) { const f = sailF(s, a, S.aws, Math.min(limit(s.d, i / 40), a), 1), v = f[0] - .55 * Math.max(0, Math.abs(f[1]) - room); out.push(v); if (v > mx) { mx = v; bi = i; bf = f[1]; } }
     const tol = Math.max(B.SA, Math.abs(mx) * .06); let lo = bi, hi = bi; while (lo > 0 && out[lo - 1] > mx - tol) lo--; while (hi < 40 && out[hi + 1] > mx - tol) hi++; used += Math.abs(bf) * arm; s.best = bi / 40; s.lo = lo / 40; s.hi = hi / 40;
   }
+  conseilCourse();
 }
 const GZ = p => { const a = Math.abs(p), g = Math.sign(p); if (B.multi) { const { gm, x, g: h } = B.multi; if (a > 2.2) return g * (a - Math.PI) * 3.5; const r = gm * Math.sin(a), m = x * Math.cos(a) - h * Math.sin(a); return g * (m <= 0 ? m : r * m / Math.pow(r ** 3 + m ** 3, 1 / 3)); } if (!B.dinghy) return g * Math.sin(a) * (1 - Math.pow(a / 2.25, 2.6)); return g * (a < 1.28 ? Math.sin(Math.PI * a / 1.28) : a < 1.6 ? -.35 * Math.sin((a - 1.28) / .32 * Math.PI) : (a - 1.6) * 5); };
 function step(dt) {
@@ -149,21 +160,24 @@ function step(dt) {
   S.gas += clamp((S.on ? S.gasT : 0) - S.gas, -dt * .9, dt * .9); const pousse = (g, m) => m * g * (g < 0 ? .62 : 1) * Math.max(.12, 1 - Math.sign(g) * S.u / (B.vh / KN * 1.35)); let T;
   if (B.twin) { S.gd += clamp((S.on ? S.gdT : 0) - S.gd, -dt * .9, dt * .9); const tb = pousse(clamp(S.gas + S.gd, -1, 1), B.motor / 2), tt = pousse(clamp(S.gas - S.gd, -1, 1), B.motor / 2); T = tb + tt; Fx += T; N += (tb - tt) * B.multi.x; }        // deux moteurs écartés : l'un en avant, l'autre en arrière, le bateau pivote sur place
   else { T = pousse(S.gas, B.motor); Fx += T; if (S.gas < 0) { N += -T * B.L * .035; Fs += T * .1; } }          // marche arrière : le pas d'hélice chasse l'arrière à bâbord
+  // quille pivotante, ballasts, foil
+  let Df = 0; const mt = B.m + (B.bal ? Math.abs(S.bl) * B.bal.m : 0); if (B.quille) S.q += clamp(S.qT - S.q, -dt * 2 / B.quille.t, dt * 2 / B.quille.t); if (B.bal) S.bl += clamp(S.blT - S.bl, -dt / B.bal.t, dt / B.bal.t);
+  if (B.foil) { S.fo += clamp(S.foT - S.fo, -dt / B.foil.t, dt / B.foil.t); const f = B.foil, qf = .5 * 1025 * f.A * S.u * S.u * S.fo, x = qf * .55 / (B.m * 9.81), l = S.u > 0 ? x / Math.pow(1 + (x / .78) ** 4, .25) : 0; S.vole += (l - S.vole) * Math.min(1, dt * 1.6); Df = S.vole * B.m * 9.81 / 11.5 + qf * .014; }   // la portance croît avec le carré de la vitesse, puis on la limite en réglant l'incidence
   // carène, plan antidérive
   const V = Math.hypot(S.u, S.v), lee = Math.atan2(S.v, Math.abs(S.u) + .05), [KA, ks] = B.keel, kc = B.keelUp ? .15 : 1, st = 14 * RAD, kl = (Math.abs(lee) < st ? ks * lee : Math.sign(lee) * ks * st) * kc, au = Math.abs(S.u);
-  const Yk = -.5 * 1025 * KA * kl * V * V * Math.cos(S.phi) - 564 * B.W * B.td * (B.multi ? 1.7 : 1) * S.v * Math.abs(S.v) - B.m * .08 * S.v, Dk = .5 * 1025 * KA * kl * kl * (B.kd || .14) * V * V, fn = au / Math.sqrt(9.81 * B.W);
-  const Rh = 2.4 * B.S * au * au + B.m * (B.L > 8 ? .006 : .018) * au + B.m * 9.81 * (B.multi ? RWc(fn) * B.multi.fin : lerp(RWd(fn), RWp(fn), B.plan)) * (1 + 1.2 * Math.max(0, Math.abs(S.phi) - .3)) + Dk + B.m * .0036 * E.ws * Math.max(0, Math.cos(S.twa)) * au * (B.L > 8 ? .6 : 1) * (1 - inPort(S.x, S.z)) + (S.cap ? B.m * 1.6 * au : 0) + (S.on || !B.motor ? 0 : .02 * B.S * au * au);
+  const Yk = -.5 * 1025 * KA * kl * V * V * (B.quille ? Math.cos(S.phi - S.q * B.quille.a) + .45 * S.fo : Math.cos(S.phi)) - 564 * B.W * B.td * (B.multi ? 1.7 : 1) * S.v * Math.abs(S.v) - B.m * .08 * S.v, Dk = .5 * 1025 * KA * kl * kl * (B.kd || .14) * V * V, fn = au / Math.sqrt(9.81 * B.W);
+  const Rh = Df + 2.4 * B.S * au * au * (1 - .8 * S.vole) + B.m * (B.L > 8 ? .006 : .018) * au + (mt - S.vole * B.m) * 9.81 * (B.fin ? RWc(fn) * B.fin : lerp(RWd(fn), RWp(fn), B.plan)) * (1 + 1.2 * Math.max(0, Math.abs(S.phi) - .3)) + Dk + B.m * .0036 * E.ws * Math.max(0, Math.cos(S.twa)) * au * (B.L > 8 ? .6 : 1) * (1 - inPort(S.x, S.z)) + (S.cap ? B.m * 1.6 * au : 0) + (S.on || !B.motor ? 0 : .02 * B.S * au * au);
   // safran ; en marche arrière l'effet s'inverse, le remous d'hélice aide à basse vitesse
   S.helm += clamp(S.cmd - S.helm, -dt * (B.wheel ? 1.1 : 6), dt * (B.wheel ? 1.1 : 6)); const [RA, ra] = B.rud, del = S.helm * 36 * RAD, wash = S.gas > 0 ? T / (1025 * .16 * Math.pow(B.L / 6.2, 1.6)) : 0, inflow = del - Math.atan2(S.r * ra - S.v, au + .3) * .55, cr = clamp(2.9 * inflow, -1.15, 1.15), qr = .5 * 1025 * RA * (S.u * au + wash) * Math.max(.25, Math.cos(S.phi * 1.15)), Fr = cr * qr, Rr = .5 * 1025 * RA * (.02 + .3 * cr * cr) * au * au;
   N += Fr * ra + .04 * 1025 * RA * ra * del * au - S.phi * Math.abs(Fx) * B.L * .09;                                                                   // gîte : tendance à lofer
   N -= S.r * B.dc * (.0026 * 1025 * B.L ** 3 * B.draft * (au + .55)) + S.r * Math.abs(S.r) * B.Iz * .35; if (aw < 34 * RAD && au < 1.3 && !S.on && B.SA) N -= Math.sign(S.awa) * .0115 * B.SA * B.L * S.aws * (1.3 - au) * 23 * (sail('foc').up * sail('foc').furl) * .1;
   // amarres, chaîne
   let lx = 0, lz = 0; for (const l of S.lines) { const rx = l.bx * cs - l.bz * sn, rz = l.bx * sn + l.bz * cs, ex = l.x - S.x - rx, ez = l.z - S.z - rz, D = Math.hypot(ex, ez), over = D - l.L; l.D = D; if (over > 0) { const vx = gx - S.r * rz, vz = gz + S.r * rx, rel = -(vx * ex + vz * ez) / D, f = Math.max(0, B.m * (l.k || 1.4) * over + B.m * 1.5 * rel), fx = ex / D * f, fz = ez / D * f; lx += fx; lz += fz; N += rx * fz - rz * fx; l.f = f; } else l.f = 0; }
-  Fx += lx * sn - lz * cs; Fs += lx * cs + lz * sn;
+  S.mh += (Mh + Fw * .8 - S.mh) * Math.min(1, dt * 1.2); Fx += lx * sn - lz * cs; Fs += lx * cs + lz * sn;
   const u0 = S.u; S.u += ((Fx - Math.sign(S.u) * (Rh + Rr)) / (B.m * 1.08) + S.v * S.r * .4) * dt; if (Math.sign(S.u) !== Math.sign(u0) && Math.abs(Fx) < Rh) S.u = 0; S.v += ((Fs + Yk) / (B.m * 1.6) - S.u * S.r * .55) * dt; S.r += N / B.Iz * dt; S.psi = wrap(S.psi + S.r * dt);
   // gîte et chavirage
   if (S.cap === 2) { S.capT += dt; S.phi = S.capS * (Math.PI / 2 + .1) * (1 - smooth(3.5, 7, S.capT)); S.p = 0; if (S.capT > 7) { S.cap = 0; S.phi = 0; } }
-  else { S.crew += ((B.crewM ? clamp(-Mh / (B.crewM * 1.3), -1, 1) : 0) - S.crew) * Math.min(1, dt * (B.dinghy ? 2.6 : 1.7)); const RM = B.dinghy ? B.Mr * GZ(S.phi) : B.Mr * GZ(S.phi); S.p += ((Mh + Fw * .8) * Math.cos(S.phi) + (S.cap ? 0 : S.crew * B.crewM * (Math.cos(S.phi) - (B.dinghy ? .55 * Math.sin(Math.abs(S.phi)) : 0))) - RM - S.p * (B.dinghy ? 900 : Math.sqrt(B.Mr * B.Ix) * .95)) / B.Ix * dt; S.phi = B.multi ? clamp(S.phi + S.p * dt, -3.2, 3.2) : clamp(S.phi + S.p * dt, -1.75, 1.75); if (B.multi) S.ch = lerp(S.ch || 0, Math.abs(Mh) / B.multi.rm, Math.min(1, dt / .8)); if (!S.cap && Math.abs(S.phi) > (B.dinghy ? 1.2 : B.multi ? 1.05 : 9)) { S.cap = 1; S.capS = Math.sign(S.phi); } }
+  else { S.crew += ((B.crewM ? clamp(-Mh / (B.crewM * 1.3), -1, 1) : 0) - S.crew) * Math.min(1, dt * (B.dinghy ? 2.6 : 1.7)); const RM = B.Mr * GZ(S.phi) + (S.rm = appoint(S.phi)); S.p += ((Mh + Fw * .8) * Math.cos(S.phi) + (S.cap ? 0 : S.crew * B.crewM * (Math.cos(S.phi) - (B.dinghy ? .55 * Math.sin(Math.abs(S.phi)) : 0))) - RM - S.p * (B.dinghy ? 900 : Math.sqrt(B.Mr * B.Ix) * .95)) / B.Ix * dt; S.phi = B.multi ? clamp(S.phi + S.p * dt, -3.2, 3.2) : clamp(S.phi + S.p * dt, -1.75, 1.75); if (B.multi) S.ch = lerp(S.ch || 0, Math.abs(Mh) / B.multi.rm, Math.min(1, dt / .8)); if (!S.cap && Math.abs(S.phi) > (B.dinghy ? 1.2 : B.multi ? 1.05 : 9)) { S.cap = 1; S.capS = Math.sign(S.phi); } }
   const n1 = Math.sin(S.psi), n2 = Math.cos(S.psi); S.x += (S.u * n1 + S.v * n2 + cx) * dt; S.z += (-S.u * n2 + S.v * n1 + cz) * dt;
   // talonnage
   const need = B.draft * (B.keelUp ? .3 : 1) * Math.cos(Math.min(1, Math.abs(S.phi)) * .8); if (S.depth < need) { const e = 4, hx = (H(S.x + e, S.z) - H(S.x - e, S.z)), hz = (H(S.x, S.z + e) - H(S.x, S.z - e)), m = Math.hypot(hx, hz) || 1, up = ((S.u * n1 + S.v * n2) * hx + (-S.u * n2 + S.v * n1) * hz) / m; const k = up > 0 ? 9 : 1.2; S.u *= Math.exp(-dt * k); S.v *= Math.exp(-dt * k); S.r *= Math.exp(-dt * 3); if (up > .4) S.hitG = up; S.aground = 1; if (S.depth < need - .25) { S.x -= hx / m * dt * .4; S.z -= hz / m * dt * .4; } } else S.aground = 0;
@@ -172,11 +186,20 @@ function step(dt) {
 // ===== Pilotes =====
 const steerTo = (psi, k = 1) => { const e = wrap(psi - S.psi), tau = B.L < 8 ? 1.1 : B.L < 12 ? .62 : .42, want = clamp(e * tau, -.75, .75) * k; S.cmd = clamp((want - S.r) * (B.L < 8 ? 1.5 : 3.2) * (S.u < -.05 && S.gas <= 0 ? -1 : 1), -1, 1); };
 function pilotTwa(twa) { steerTo(wrap(S.psi + wrap(S.twa - twa))); if (Math.abs(wrap(S.twa - twa)) > 2.6) { /* on garde le sens demandé par l'angle signé */ } }
-function crewTrim(dt, all) { for (const s of S.sl) if (all || !s.man) s.sheet += clamp(s.best - s.sheet, -.55 * dt, .55 * dt); }
+// Bateau de course : ce que ferait un bon skipper avec la quille, les ballasts et les foils. qB, blB : part à mettre au vent ; foB : foil sorti.
+function conseilCourse() {
+  if (!B.quille) return; const a = Math.abs(S.awa), w = S.awm ?? S.aws, q = .5 * 1.225 * w * w, k = 1.3 * Math.max(0, Math.cos(a)) + .3 * Math.sin(a); let M = 0; for (const s of S.sl) M += q * areaOf(s) * (s.d.t === 'spi' ? .8 : 1) * k * (ceOf(s) + .35 * B.draft);
+  const g = 13 * RAD, reste = M * Math.cos(g) - B.Mr * GZ(g) - (S.foB ? S.vole : 0) * B.m * 9.81 * B.foil.x * .9, kq = B.quille.M * (Math.sin(g + B.quille.a) - Math.sin(g)), v = S.u * KN; S.qB = clamp(reste / kq, 0, 1); const r2 = reste - kq; S.blB = r2 > (S.blB ? 0 : .3 * B.bal.M) ? clamp(r2 / B.bal.M, .3, 1) : 0;
+  S.foB = v > (S.foB ? 10.5 : 12) || r2 > (S.foB ? .2 : .8) * B.bal.M && v > 7 ? 1 : 0;
+}
+function crewTrim(dt, all) {
+  if (B.quille) { if (all || !S.qM) S.qT = S.side * S.qB; if (all || !S.blM) S.blT = S.side * S.blB; if (all || !S.foM) S.foT = S.foB; }
+  for (const s of S.sl) if (all || !s.man) s.sheet += clamp(s.best - s.sheet, -.55 * dt, .55 * dt); }
 
 // ===== Géométrie de coque (partagée avec le shader) =====
 // Un multicoque : coqueB est la demi-largeur d'une coque, halfB celle du bateau entier.
-const sq = x => x * x, halfB = (b, t) => (b.multi?.x || 0) + coqueB(b, t), coqueB = (b, t) => (b.multi?.b || b.b) * (t > .38 ? Math.pow(Math.max(0, 1 - Math.pow((t - .38) / .62, 2.2)), .8) : 1 - b.tr * sq((.38 - t) / .38)), sheerB = (b, t) => b.fb[0] + (b.fb[1] - b.fb[0]) * t * t;
+const FO = [.38, 2.2, .8];                                                  // forme vue de dessus : début de l'affinement vers l'avant, puis deux exposants (fo dans la fiche du bateau)
+const sq = x => x * x, halfB = (b, t) => (b.multi?.x || 0) + coqueB(b, t), coqueB = (b, t, [t0, e, f] = b.fo || FO) => (b.multi?.b || b.b) * (t > t0 ? Math.pow(Math.max(0, 1 - Math.pow((t - t0) / (1 - t0), e)), f) : 1 - b.tr * sq((t0 - t) / t0)), sheerB = (b, t) => b.fb[0] + (b.fb[1] - b.fb[0]) * t * t;
 const keelB = (b, t) => -b.Tc * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t - .5) / .5, 2.4)), .8) + b.oh[0] * sq(clamp((.16 - t) / .16, 0, 1)) + b.oh[1] * sq(clamp((t - .82) / .18, 0, 1));
 
 // ===== Autres bateaux et règles de barre =====
