@@ -13,6 +13,8 @@ console.log('\nÉcran de mise à jour');
 await pause(300); veut('pas déclaré prêt tant que rien ne s’affiche', !(await actes()).includes('pret'));
 await page.evaluate(() => { for (let i = 0; i < 25; i++) voile.draw(); }); await pause(400); veut('déclaré prêt après 20 images', (await actes()).includes('pret'));
 await regle({ phase: 'a-jour' }); veut('à jour', (await lit('0.1.12 · à jour')).includes('0.1.12 · à jour'), await mj()); await photo('a-jour');
+await regle({ phase: 'hors-ligne' }); veut('pas de réseau', (await lit('pas de réseau')).includes('pas de réseau'), await mj());
+await regle({ phase: 'bloquee' }); veut('dépôt privé annoncé', (await lit('encore privé')).includes('encore privé'), await mj());
 await regle({ phase: 'telechargement', nom: '0.1.13', fait: 1400000, total: 3200000 }); veut('progression', (await lit('1,3 sur 3,1 Mo')).includes('1,3 sur 3,1 Mo'), await mj()); await photo('telechargement');
 await page.evaluate(() => voile.free(false)); await regle({ phase: 'prete' }); await actes(); await pause(1500); veut('ne coupe pas la navigation', !(await actes()).includes('appliquer'));
 await page.evaluate(() => voile.home()); await pause(1500); veut('appliquée au retour à l’accueil', (await actes()).includes('appliquer'));

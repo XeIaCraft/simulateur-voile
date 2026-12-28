@@ -20,7 +20,7 @@ import org.json.JSONObject;
  * Mise à jour à l'ouverture. La recherche part toute seule, sans attendre la page : une page cassée ne peut donc pas
  * empêcher la mise à jour qui la répare. La page (src/maj.js) lit etat(), affiche, et choisit le moment d'appliquer.
  *
- * Phases : recherche, a-jour, hors-ligne, telechargement, prete (jeu), apk-prete (application à installer), erreur.
+ * Phases : recherche, a-jour, bloquee (rien de lisible sur GitHub), hors-ligne, telechargement, prete (jeu), apk-prete (application à installer), erreur.
  */
 @CapacitorPlugin(name = "Maj")
 public class MajPlugin extends Plugin {
@@ -73,7 +73,7 @@ public class MajPlugin extends Plugin {
             try {
                 Depot.Offre o = depot.chercher();
                 if (o == null) {
-                    phase = "a-jour";
+                    phase = depot.illisible() ? "bloquee" : "a-jour";
                     return;
                 }
                 nom = o.nom();

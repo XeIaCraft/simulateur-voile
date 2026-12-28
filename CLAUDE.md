@@ -14,8 +14,9 @@ Simulateur 3D réaliste pour apprendre la voile, en application Android, avec un
 ```bash
 npm ci                               # dépendances (Node 22)
 npm run build                        # src/ -> www/index.html (app) et dist/artefact.html (page web)
-npm test                             # physique, écran de mise à jour et 24 leçons sur 5 bateaux
+npm test                             # physique, écran de mise à jour, 24 leçons sur 5 bateaux, permis
 node tests/lecons.mjs croiseur 14,20 # une partie seulement
+node tests/permis.mjs cas brume,nuit # permis : questions, cas ou fautes
 node tests/captures.mjs winch        # images dans captures/, à regarder avec Read
 pip install bpy==5.3.1               # Blender en module Python (Python 3.13), aucun GPU
 python3 blender/winch.py 640 400 24 /tmp/essai.jpg   # rendu de contrôle, environ 12 s
@@ -54,6 +55,11 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | `deck.js` | Accastillage `DECK` (positions réelles), écrans en direct, postes `ST`, manœuvres `ROPES`, `haul()` |
 | `vr.js` | Image double avec correction des lentilles, gyroscope, commandes au regard |
 | `maj.js` | Écran des mises à jour, inactif hors de l'application |
+| `feux.js` | Rythmes des feux `RYT` (partagés par les dessins et la mer), feux de navigation vus par secteurs, corne de brume |
+| `questions.js` | Banque du permis côtier `BQ` : `q(thème, énoncé, réponses, explication, source, dessin, nombre de bonnes)`, les bonnes réponses d'abord |
+| `figures.js` | Dessins du permis en SVG : `fig('b:cN')` |
+| `permis.js` | Écran du permis : entraînement, examen blanc, examinateur en navigation libre, `poser()` pour une question en mer |
+| `cas.js` | Cas concrets `CAS`, ajoutés à `LES` après les leçons (`pm: 1`), radio VHF |
 | `game.js` | Leçons `LES`, conseils, interface, carte, son, boucle |
 | `page.html` | Styles et structure |
 
@@ -87,9 +93,17 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 - Une version qui plante ou ne s'affiche pas en 90 s est retirée et la précédente revient (`Depot.java`, testé par `DepotTest.java`).
 - Toucher à `android/` ou aux paquets Capacitor oblige donc la personne à confirmer une installation. Évite-le quand ce n'est pas utile.
 
+## Permis bateau
+
+- Les questions sont écrites pour ce jeu à partir des textes officiels (RIPAM et Signalisation maritime du Shom, division 240, guide des loisirs nautiques, fiche VHF). Ne recopie pas les questions d'un site de bateau-école : elles lui appartiennent. Avant d'ajouter ou de changer une règle, vérifie-la dans le texte officiel et mets la source.
+- Site cité par la personne : loisirs-nautic.fr. Il refuse les visites automatiques (403), seuls ses thèmes ont servi de guide.
+- L'identifiant d'une question vient de son énoncé et de son dessin : changer l'énoncé remet sa progression à zéro.
+- Un cas concret suit les règles d'une leçon (`st`, `ck`, `dm`), avec `q` (la question et quand elle tombe) et `vise` (ce que la caméra regarde). Il n'est validé que si la réponse **et** la manœuvre sont bonnes. Rien à l'écran ne doit donner la réponse avant.
+- Pendant une question, `tick` s'arrête sur `G.q` : la mer bouge, les bateaux attendent.
+
 ## Budget pour téléphone
 
-Mesuré avec le nouveau pont, image entière (vue, ombres et reflets) : 162 appels de dessin et 383 000 triangles à la barre, 143 et 372 000 au winch, 130 et 366 000 au port. Il reste donc très peu de triangles : une nouvelle pièce doit en libérer ailleurs. Au départ du projet : 182 et 214 000 à la barre, 250 et 414 000 au port. L'équipage se dessine en un seul appel (`lotCrew`), tous les bouts du piano aussi (`cordages`), et les bateaux amarrés ont un reflet simplifié. Au-delà de 11 m, le cockpit, la barre, le rouf et le pont deviennent une seule pièce de 9 300 triangles, et les câbles des filières redeviennent des traits du jeu (`majPres`, `blender/loin.py`).
+Depuis le permis : 122 appels et 344 000 triangles à la barre au large, 135 et 398 000 à la barre devant le port, 164 et 426 000 dans l'entrée du port (un peu au-dessus du budget, 490 000 avant). Les bateaux amarrés sont triés par distance (`placeMoored`), les rochers des digues et, depuis le pont, son propre bateau ne sont plus redessinés dans le reflet. Mesuré avec le nouveau pont, image entière (vue, ombres et reflets) : 162 appels de dessin et 383 000 triangles à la barre, 143 et 372 000 au winch, 130 et 366 000 au port. Il reste donc très peu de triangles : une nouvelle pièce doit en libérer ailleurs. Au départ du projet : 182 et 214 000 à la barre, 250 et 414 000 au port. L'équipage se dessine en un seul appel (`lotCrew`), tous les bouts du piano aussi (`cordages`), et les bateaux amarrés ont un reflet simplifié. Au-delà de 11 m, le cockpit, la barre, le rouf et le pont deviennent une seule pièce de 9 300 triangles, et les câbles des filières redeviennent des traits du jeu (`majPres`, `blender/loin.py`).
 
 - Les formes de `blender/cockpit.py` et de `deckProf` dans `src/scene.js` (hiloire : `cote`, `haut`) doivent rester les mêmes : winchs, écoutes et taquets se posent d'après `src/scene.js`.
 - Un long tube n'a de sommets qu'à ses bouts : l'ombre cuite au pied s'étale sur toute sa longueur. `bouts` dans `outils.py` ajoute une section près de chaque bout.

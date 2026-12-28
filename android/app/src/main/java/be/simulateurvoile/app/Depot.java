@@ -63,6 +63,8 @@ public class Depot {
     private JSONObject etat;
 
     /** base : adresse des versions publiées, par exemple https://github.com/x/y/releases/download/ */
+    private volatile boolean illisible;
+
     public Depot(File dossier, Origine origine, int versionApk, String base) throws IOException, JSONException {
         this.dossier = dossier;
         this.origine = origine;
@@ -158,6 +160,11 @@ public class Depot {
 
     // ===== Recherche et téléchargement =====
 
+    /** Vrai si la dernière recherche n'a trouvé aucune version : GitHub répond « introuvable » quand le dépôt est privé. */
+    public boolean illisible() {
+        return illisible;
+    }
+
     /** Interroge les versions publiées. Rend null si le jeu est à jour. Lève IOException sans réseau. */
     public Offre chercher() throws IOException, JSONException {
         JSONObject trouvee = null;
@@ -166,7 +173,8 @@ public class Depot {
             JSONObject f = publiee(c);
             if (f != null && (trouvee == null || f.getInt("version") > trouvee.getInt("version"))) trouvee = f;
         }
-        if (trouvee == null) return null;
+        illisible = trouvee == null;
+        if (illisible) return null;
         int v = trouvee.getInt("version"), ici = actuelle().getInt("version");
         // On ne recule que pour quitter les essais et revenir à la version stable.
         boolean retour = !essai && v < ici && "essai".equals(actuelle().optString("canal"));

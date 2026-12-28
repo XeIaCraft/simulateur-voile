@@ -74,3 +74,11 @@ Terminé quand : les vues barre, winch et piano ne laissent plus voir de forme b
 ## 9. Sons
 
 - Winch, écoute qui file, voile qui claque, eau sur la coque, moteur, gréement dans le vent
+
+## 10. Permis bateau
+
+Fait : 179 questions sourcées, examen blanc, 12 cas concrets, examinateur en navigation libre, feux de nuit, brume.
+
+- Une vedette à moteur pilotable, pour l'épreuve pratique : démarrer, tourner au moteur seul, accoster, mouiller. Les cas se jouent aujourd'hui avec le croiseur au moteur.
+- D'autres cas : ski et tractage, remorqueur et chalutier la nuit, dépassement dans un chenal avec les signaux sonores, avarie et PAN PAN, herbier de posidonies.
+- Panneaux et signaux de port, puis carte marine : tracer une route, lire une hauteur d'eau.

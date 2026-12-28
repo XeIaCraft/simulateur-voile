@@ -5,9 +5,10 @@ const AMB = {
   dore: { n: 'Fin de journée', az: -109, el: 10, sun: [1, .62, .3], si: 3.4, hor: [.86, .62, .43], zen: [.13, .25, .45], deep: [.006, .034, .046], scat: [.03, .13, .12], cov: .5, cl: [[.42, .36, .42], [1.25, .8, .52]], ws: 12, ex: .92, fog: .00042 },
   clair: { n: 'Grand soleil', az: 28, el: 40, sun: [1, .95, .86], si: 3.7, hor: [.56, .74, .88], zen: [.055, .2, .5], deep: [.004, .042, .068], scat: [.015, .19, .2], cov: .56, cl: [[.6, .68, .78], [1.15, 1.13, 1.1]], ws: 11, ex: .86, fog: .0003 },
   gros: { n: 'Gros temps', az: -128, el: 24, sun: [.8, .85, .88], si: 1.5, hor: [.5, .56, .58], zen: [.17, .22, .26], deep: [.008, .035, .04], scat: [.04, .15, .14], cov: .33, cl: [[.2, .235, .26], [.62, .66, .67]], ws: 23, ex: .95, fog: .0008 },
+  brume: { n: 'Brume', az: 40, el: 34, sun: [.95, .97, 1], si: 1, hor: [.6, .645, .665], zen: [.55, .6, .63], deep: [.02, .05, .056], scat: [.05, .13, .13], cov: .3, cl: [[.58, .62, .64], [.68, .72, .74]], ws: 6, ex: .92, fog: .0105 },
   nuit: { n: 'Clair de lune', az: -106, el: 19, sun: [.6, .74, 1], si: .75, hor: [.045, .075, .12], zen: [.006, .013, .032], deep: [.001, .006, .012], scat: [.002, .014, .02], cov: .52, cl: [[.02, .028, .045], [.12, .15, .2]], ws: 10, ex: 1.25, fog: .0005 },
 };
-const O = { amb: 'dore', guide: true, wind: true, coach: true, tiller: true, sound: false, real: false, realU: false, mini: false, traffic: true, cam: 0, boat: 'quillard' };
+const O = { amb: 'dore', guide: true, wind: true, coach: true, tiller: true, sound: false, real: false, realU: false, mini: false, traffic: true, exa: false, cam: 0, boat: 'quillard' };
 const cv = $('c'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
 R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .15, 9000); scene.fog = new THREE.FogExp2(0xffffff, .0004);

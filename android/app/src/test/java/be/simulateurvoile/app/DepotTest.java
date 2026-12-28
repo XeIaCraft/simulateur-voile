@@ -88,8 +88,10 @@ public class DepotTest {
         Depot d = depot(10, "stable", "n1");
         assertNull(d.demarrer());
         assertNull("rien de publié", d.chercher());
+        assertTrue("dépôt privé : ne pas dire « à jour »", d.illisible());
         publier(10, "stable", "n1", livre);
         assertNull("même version", d.chercher());
+        assertFalse(d.illisible());
         publier(9, "stable", "n1", livre);
         assertNull("version plus ancienne", d.chercher());
     }

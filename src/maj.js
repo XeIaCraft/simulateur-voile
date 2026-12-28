@@ -10,7 +10,7 @@ const majTexte = e => {
   if (e.phase === 'prete') return ['v', `<b>Mise à jour ${esc(e.nom)}</b> · c’est prêt, le jeu redémarre<i><u style="width:100%"></u></i>`];
   if (e.refus) return ['v', `${v} · la 0.1.${e.refus} ne démarrait pas, retour à celle-ci`];
   if (MJ.neuf) return ['v', `${v} installée<br>${esc(MJ.neuf)}`];
-  return ['', `${v} · ${{ recherche: 'recherche d’une mise à jour…', 'hors-ligne': 'pas de réseau, le jeu marche quand même', erreur: 'téléchargement interrompu, nouvel essai à la prochaine ouverture' }[e.phase] || 'à jour'}`];
+  return ['', `${v} · ${{ recherche: 'recherche d’une mise à jour…', bloquee: 'mises à jour bloquées, le dépôt GitHub est encore privé', 'hors-ligne': 'pas de réseau, le jeu marche quand même', erreur: 'téléchargement interrompu, nouvel essai à la prochaine ouverture' }[e.phase] || 'à jour'}`];
 };
 function majAffiche() {
   const e = MJ.e, b = $('mj'); if (!e) return; const [c, h] = majTexte(e); b.hidden = false; if (b.className !== c) b.className = c; if (b.dataset.h !== h) b.innerHTML = b.dataset.h = h;
