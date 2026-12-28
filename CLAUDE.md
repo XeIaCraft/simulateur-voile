@@ -50,6 +50,7 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | `phys.js` | Physique pure, sans affichage : `BOATS`, `S` (état du bateau), `E` (vent, courant), `step(dt)`, relief et fonds `H(x,z)`, collisions, amarres, trafic, règles de priorité, pilotes |
 | `scene.js` | Three.js 0.188 : ciel, mer (shader), coques, ponts, voiles. `buildBoat()` reconstruit tout, `updBoat(t)` anime |
 | `modeles.js` | Modèles Blender de `ressources/`, cordages tressés, reflets du bateau dans le métal |
+| `voiles.js` | `toile()` dessine chaque voile en mètres : laizes, renforts, lattes, ris, fenêtres, plis en relief, numéro lisible des deux côtés. `bomeDe()` : bôme et ses poulies |
 | `equipage.js` | Barreur et équipière : squelette et gestes calculés à chaque image : `barrer()` (roue passée main sur main), winch, traversée du cockpit, rappel, regards (`viser`), pas (`pas`), vent dans les cheveux et la veste (`vMou`). `oeil()` donne la place de la caméra du barreur |
 | `world.js` | Terres, port, balises, autres bateaux, ambiances `AMB`, caméras, reflet |
 | `deck.js` | Accastillage `DECK` (positions réelles), écrans en direct, postes `ST`, manœuvres `ROPES`, `haul()` |
