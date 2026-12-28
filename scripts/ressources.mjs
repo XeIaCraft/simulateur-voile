@@ -9,8 +9,8 @@ const imageDecoder = async b => { const p = png.PNG.sync.read(Buffer.from(b)); r
 const ktx = (b, sorte) => encodeToKTX2(new Uint8Array(b), { imageDecoder, generateMipmap: true, enableDebug: false, ...(sorte === 'couleur' ? { isUASTC: false, qualityLevel: 230, compressionLevel: 3, isPerceptual: true, isSetKTX2SRGBTransferFunc: true } : { isUASTC: true, needSupercompression: true, isPerceptual: false, isSetKTX2SRGBTransferFunc: false, enableRDO: true, rdoQualityLevel: sorte === 'relief' ? .8 : 1.4, isNormalMap: sorte === 'relief' }) });
 mkdirSync('ressources', { recursive: true }); const ko = f => (statSync(f).size / 1024).toFixed(0) + ' Ko';
 for (const f of readdirSync(D)) {
-  const nom = f.replace(/\.\w+$/, ''); if (seul && !nom.startsWith(seul)) continue;
-  if (/^(cordage|teck|antiderapant|cuir|toile)_.*png$/.test(f)) { ecrire(`ressources/${nom}.ktx2`, await ktx(lire(D + f), nom.split('_')[1])); console.log(nom, ko(`ressources/${nom}.ktx2`)); }
+  const nom = f.replace(/\.\w+$/, ''); if (seul && !f.startsWith(seul)) continue;
+  if (/^(cordage|teck|antiderapant|cuir|toile|equipage)_.*png$/.test(f)) { ecrire(`ressources/${nom}.ktx2`, await ktx(lire(D + f), nom.split('_')[1])); console.log(nom, ko(`ressources/${nom}.ktx2`)); }
   if (!f.endsWith('.glb')) continue;
   const doc = await io.read(D + f); if (nom !== 'winch') for (const t of doc.getRoot().listTextures()) t.dispose();   // le jeu y met ses matières, par leur nom
   await doc.transform(dedup(), prune({ keepAttributes: true, keepLeaves: true }), weld()); for (const m of doc.getRoot().listMaterials()) m.setDoubleSided(false); let tri = 0; for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) tri += p.getIndices().getCount() / 3;
