@@ -222,14 +222,27 @@ def boite(nom, x0, x1, y0, y1, z0, z1, mat, r=.006, seg=2, u=2):
     for p in me.polygons:
         for li, vi in zip(p.loop_indices, p.vertices): q = me.vertices[vi].co; e = (-q.y - z0) / (z1 - z0) if x1 - x0 > .1 else (q.z - y0) / (y1 - y0) * .5 + (q.x - x0) / (x1 - x0) * .5; lu.data[li].uv = ((u + .16 + .68 * min(1, max(0, e))) / 8, (q.x if x1 - x0 > .1 else q.y) / TV)
     return o
-def ombrer(o, dist=.7, ech=48, mini=.16, autres=()):
+def ombrer(o, dist=.7, ech=48, mini=.16, autres=(), degager=0):
     """Occlusion cuite dans la couleur des sommets. autres : objets qui font de l'ombre aussi."""
     sc = cycles(ech); mo = sc.world or bpy.data.worlds.new('m'); sc.world = mo; mo.light_settings.distance = dist; at = o.data.color_attributes.new('Col', 'BYTE_COLOR', 'POINT'); o.data.color_attributes.active_color = at; o.data.attributes.active_color_name = 'Col'
     sc.render.bake.target = 'VERTEX_COLORS'; sc.render.bake.use_selected_to_active = False
     for x in bpy.context.scene.objects: x.hide_render = x is not o and x not in autres
     choisir([o]); bpy.ops.object.bake(type='AO')
     for x in bpy.context.scene.objects: x.hide_render = False
+    if degager: degage(o, at, degager)
     for q in at.data: a = max(mini, q.color[0]); q.color = (a, a, a, 1)
+def degage(o, at, d):
+    """Un sommet caché sous une pièce posée dessus (tapis, taquet) est tout noir : son ombre déborderait autour. Il prend la teinte de ses voisins découverts."""
+    from mathutils.bvhtree import BVHTree
+    m = o.data; bvh = BVHTree.FromPolygons([v.co for v in m.vertices], [tuple(p.vertices) for p in m.polygons]); n = len(m.vertices); vo = [[] for _ in range(n)]
+    for e in m.edges: a, b = e.vertices; vo[a].append(b); vo[b].append(a)
+    cache = {i for i, v in enumerate(m.vertices) if bvh.ray_cast(v.co + v.normal * 4e-4, v.normal, d)[0] is not None}; val = [q.color[0] for q in at.data]
+    while cache:
+        su = {i: [val[j] for j in vo[i] if j not in cache] for i in cache}; su = {i: sum(L) / len(L) for i, L in su.items() if L}
+        if not su: break
+        for i, a in su.items(): val[i] = a
+        cache -= set(su)
+    for q, a in zip(at.data, val): q.color = (a, a, a, 1)
 def assembler(pieces, nom, poids=60):
     for o in pieces:
         if not o.data.uv_layers: o.data.uv_layers.new(name='UVMap')
