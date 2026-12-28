@@ -1,0 +1,7 @@
+{
+  "appId": "be.simulateurvoile.app",
+  "appName": "Simulateur de voile",
+  "webDir": "www",
+  "backgroundColor": "#08242d",
+  "android": { "allowMixedContent": false }
+}

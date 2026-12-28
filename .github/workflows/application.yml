@@ -1,0 +1,41 @@
+name: Application Android
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md', 'docs/**', 'blender/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: application-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - name: Construire la page et vérifier la physique
+        run: npm run build && node tests/physique.mjs
+      - name: Jouer les leçons
+        run: node tests/lecons.mjs quillard,croiseur,ketch
+      - name: Construire l'application
+        run: |
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk ../simulateur-voile.apk
+          ls -la ../simulateur-voile.apk
+      - name: Mettre à disposition au téléchargement
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCHE: ${{ github.ref_name }}
+        run: |
+          if [ "$BRANCHE" = "main" ]; then V=stable; T="Version stable"; else V=essai; T="Version d'essai ($BRANCHE)"; fi
+          gh release delete "$V" --yes --cleanup-tag 2>/dev/null || true
+          printf 'Construction %s, commit %s.\n\nDepuis le téléphone : touche simulateur-voile.apk, puis ouvre le fichier pour installer.\n' "$GITHUB_RUN_NUMBER" "${GITHUB_SHA::7}" > notes.txt
+          gh release create "$V" simulateur-voile.apk --target "$GITHUB_SHA" --title "$T" --notes-file notes.txt $([ "$V" = essai ] && echo --prerelease)

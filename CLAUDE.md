@@ -1,0 +1,77 @@
+# Simulateur de voile
+
+Simulateur 3D réaliste pour apprendre la voile, en application Android, avec un mode VR. Tout est en français : interface, commentaires, commits, échanges.
+
+## La personne
+
+- Elle n'a **pas d'ordinateur**. Elle travaille uniquement depuis un téléphone Android (onglet Code de l'app Claude). Ne lui demande jamais de lancer une commande, d'ouvrir un terminal ou d'utiliser Android Studio.
+- Elle teste chaque version en installant l'APK de la page Releases. Tu ne vois pas son écran : demande-lui des captures ou des impressions précises quand c'est utile.
+- Objectif exprimé : un réalisme maximal, « comme si on était dans le bateau », avec winchs, enrouleurs et manœuvres à leur vraie place, et des bateaux jusqu'à deux mâts.
+- Réponds court, montre des images. Dis franchement ce qui n'est pas testé ou pas réaliste.
+
+## Commandes
+
+```bash
+npm ci                               # dépendances (Node 22)
+npm run build                        # src/ -> www/index.html (app) et dist/artefact.html (page web)
+npm test                             # physique + 24 leçons sur 5 bateaux
+node tests/lecons.mjs croiseur 14,20 # une partie seulement
+node tests/captures.mjs winch        # images dans captures/, à regarder avec Read
+pip install bpy==5.3.1               # Blender en module Python (Python 3.13), aucun GPU
+python3 blender/winch.py 640 400 24 /tmp/essai.jpg   # rendu de contrôle, environ 12 s
+```
+
+Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible dans la session : c'est GitHub Actions (`.github/workflows/application.yml`) qui fabrique l'APK. Suis la construction avec `gh api repos/XeIaCraft/simulateur-voile/actions/runs` (les commandes `gh pr` et GraphQL sont bloquées, utilise l'API REST).
+
+## Livraison
+
+- Branche de travail et pull request. Chaque push fabrique l'APK « essai » ; `main` fabrique « stable ».
+- Avant de dire que c'est fini : `npm test` passe, captures regardées, construction GitHub verte.
+- Un commit qui ne touche que `docs/`, `blender/` ou des `.md` ne relance pas la construction. Les fichiers `.glb` et textures produits vont dans `ressources/`, copié dans l'app.
+
+## Architecture
+
+`scripts/construire.mjs` concatène les fichiers de `src/` dans une seule page, dans cet ordre, avec une **portée commune** (pas de modules). `game.js` est en dernier et démarre le jeu.
+
+| Fichier | Rôle |
+| --- | --- |
+| `phys.js` | Physique pure, sans affichage : `BOATS`, `S` (état du bateau), `E` (vent, courant), `step(dt)`, relief et fonds `H(x,z)`, collisions, amarres, trafic, règles de priorité, pilotes |
+| `scene.js` | Three.js 0.160 (UMD) : ciel, mer (shader), coques, ponts, voiles, équipage. `buildBoat()` reconstruit tout, `updBoat(t)` anime |
+| `world.js` | Terres, port, balises, autres bateaux, ambiances `AMB`, caméras, reflet |
+| `deck.js` | Accastillage `DECK` (positions réelles), écrans en direct, postes `ST`, manœuvres `ROPES`, `haul()` |
+| `vr.js` | Image double avec correction des lentilles, gyroscope, commandes au regard |
+| `game.js` | Leçons `LES`, conseils, interface, carte, son, boucle |
+| `page.html` | Styles et structure |
+
+`window.voile` expose l'état pour les tests. Avec `window.__stop = 1`, la boucle est arrêtée et les tests appellent `tick`, `frame` et `draw`.
+
+### Conventions
+
+- Monde : x vers l'est, z vers le sud, y vers le haut, en mètres. Cap `S.psi` en radians, sens horaire depuis le nord.
+- Bateau : l'étrave est vers **z négatif**, tribord vers x positif. Vitesses `S.u` (avant) et `S.v` (tribord) en m/s.
+- `S.awa` et `S.twa` positifs : vent venant de tribord. `S.side` vaut 1 dans ce cas. `S.phi` positif : gîte à tribord.
+- `S.cmd` et `S.helm` positifs : le bateau tourne à tribord. Une barre franche se pousse donc à l'opposé.
+- Écoute : 0 choquée, 1 bordée. `s.man` : réglée par le joueur, sinon par l'équipier.
+- Pas de physique : 1/120 s.
+
+### Pièges déjà rencontrés
+
+- `setBoat()` recrée `S.sl`. Pour remettre le même bateau à zéro, passe par `refit()`, sinon les voiles 3D ne suivent plus les écoutes.
+- Dans un shader Three.js, `#include <...>` doit commencer une ligne.
+- Un `<canvas>` 2D visible par-dessus la 3D fait disparaître la scène dans Chrome sans écran : la carte est donc une image et un SVG.
+- Le bateau tourne par rapport au soleil. N'enregistre **pas** la lumière directe du soleil dans les textures : seulement l'occlusion ambiante, les couleurs, le relief et la rugosité. Le soleil et ses ombres restent calculés en direct.
+- Vent debout, la grand-voile bordée empêche d'abattre : `trims()` conseille donc de la soulager.
+- Les bornes de `tests/physique.mjs` sont des garde-fous, pas des mesures. Aucune polaire n'a encore été comparée à un vrai bateau.
+- La clé `android/app/essai.keystore` est versionnée exprès, pour que les mises à jour s'installent par-dessus. Ne la change pas. Une publication sur le Play Store demandera une vraie clé, hors du dépôt.
+
+## Budget pour téléphone
+
+Mesuré aujourd'hui : 159 appels de dessin et 206 000 triangles à la barre, 263 et 434 000 au port.
+
+- Viser moins de 200 appels et 400 000 triangles par image. La VR dessine deux fois.
+- Textures compressées, 2048 px au plus pour les pièces proches. APK sous 150 Mo.
+- Garder la baisse automatique de définition (`pr`, `eco`).
+
+## Qualité visuelle
+
+La cible est `docs/images/objectif-qualite.jpg`, rendue par `blender/winch.py`. Pour chaque modèle : un rendu Blender, puis une capture dans le jeu, comparés côte à côte. Fais les modèles toi-même par script. Si tu utilises un modèle ou une texture externe, vérifie la licence et note-la dans `docs/CREDITS.md`.
