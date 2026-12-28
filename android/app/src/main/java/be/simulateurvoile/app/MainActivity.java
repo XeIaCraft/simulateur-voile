@@ -3,6 +3,7 @@ package be.simulateurvoile.app;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.WindowManager;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -28,6 +29,12 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(etat);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         pleinEcran();
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {                                // à bord, le bouton retour ouvre la pause ; ailleurs il range l'application
+                getBridge().getWebView().evaluateJavascript("!!(window.__retour && window.__retour())", r -> { if (!"true".equals(r)) moveTaskToBack(true); });
+            }
+        });
     }
 
     @Override

@@ -17,6 +17,7 @@ npm run build                        # src/ -> www/index.html (app) et dist/arte
 npm test                             # physique, écran de mise à jour, 43 leçons sur 8 bateaux, carte et relèvements, bouts, image de chaque bateau, permis
 node tests/lecons.mjs croiseur 14,20 # une partie seulement
 node tests/permis.mjs cas brume,nuit # permis : questions, cas ou fautes
+node tests/vue.mjs                   # vue réelle : vrais appuis et glissés, aucune chose à l'écran, les huit bateaux
 node tests/captures.mjs winch        # images dans captures/, à regarder avec Read
 pip install bpy==5.3.1               # Blender en module Python (Python 3.13), aucun GPU
 python3 blender/winch.py 640 400 24 /tmp/essai.jpg   # rendu de contrôle, environ 12 s
@@ -73,7 +74,8 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | `lieux.js` | Simulation, les places à bord et ce qu'on y fait : `lieuxBord`, `objetsDe(place)`, marche d'une place à l'autre, équipier, `majBord(dt)` |
 | `cadrans.js` | Instruments à aiguille : `CAD` (échelles), `cadran()`, `poserAiguilles` |
 | `meteo.js` | Simulation seulement : situation météo qui évolue (`SITU`, `majMeteo`), marée (`hauteurEau`), courants (`flux`), mer selon la distance à la terre (`fetchVent`), soleil et ciel selon l'heure (`ciel`), pluie, bulletin et annuaire |
-| `reel.js` | Simulation, l'écran : `embarquer(o)`, `quitterBord()`, places et objets, tableaux `PAN` (électrique, moteur, compartiment, table à cartes), son du moteur |
+| `reel.js` | Simulation, entrée et sortie : `embarquer(o)`, `quitterBord()`, tableaux `PAN` (électrique, moteur, compartiment, table à cartes), son du moteur |
+| `vue.js` | Simulation, la vue réelle : `VU` (regard, pied, œil), `vueReelle(dt)` (caméra), marche, doigts (`poserDoigt`, `bougerDoigt`, `leverDoigt`), `tousV()` (tout ce qu'on peut toucher), choix posés à côté de la chose, mains, ordres à l'équipier, pause, bouton retour |
 | `game.js` | Leçons `LES`, conseils, interface, son, boucle |
 | `page.html` | Styles et structure |
 
@@ -145,6 +147,17 @@ Demande de la personne : « tout doit se passer comme dans la vraie vie ». C'es
 - Les leçons et la simulation partagent la physique et les bouts. Ce qui est propre à la simulation est derrière `BD.on`, et `quitterBord()` doit tout remettre en place : `tests/bord.mjs` le vérifie et joue un départ complet sur les huit bateaux.
 - Les consommations, pannes et temps de chauffe sont des ordres de grandeur, pas des valeurs de constructeur.
 
+### La vue réelle
+
+Demande de la personne : « un mode vue FPS comme dans la vraie vie, t'as pas de HUD quoi ».
+
+- **Rien n'est posé sur l'image** : ni bouton, ni chiffre, ni repère, ni nom de place. `tests/vue.mjs` échoue si un élément apparaît. Seules exceptions, brèves : ce que je constate ou ce que l'équipier répond (`#coach`, comme un sous-titre), et les gestes possibles quand une chose touchée en a plusieurs (`#choix`). Le coin en haut à droite et le bouton retour d'Android ouvrent la pause.
+- Pouce à gauche : marcher (sur les grands bateaux et au ponton). Doigt ailleurs : tourner la tête. Doigt sur une chose à portée : la prendre et la bouger (roue, manette, bout, winch). Appui bref : faire le geste, en y allant d'abord si c'est loin. Appui sur l'équipier : lui parler, puis lui montrer une chose.
+- Un bout se tire par brassées : le premier sens du glissé compte, la main qui remonte ne lâche rien.
+- L'œil est dans le repère du bateau (`VU.cam`), sauf au ponton où il est dans celui du quai (`VU.q`). Mon propre corps est dessiné (`debout`, `barrer`), la tête est cachée.
+- Ombres et reflet se refont une image sur deux quand `BD.on` : c'est ce qui tient le budget au port.
+- Les tableaux (électrique, moteur, cales, table à cartes) sont encore des gros plans dessinés par-dessus la 3D, fermés en touchant à côté. À remplacer par de vraies surfaces quand la cabine sera modélisée.
+
 ## Budget pour téléphone
 
 Depuis le permis : 122 appels et 344 000 triangles à la barre au large, 135 et 398 000 à la barre devant le port, 164 et 426 000 dans l'entrée du port (un peu au-dessus du budget, 490 000 avant). Les bateaux amarrés sont triés par distance (`placeMoored`), les rochers des digues et, depuis le pont, son propre bateau ne sont plus redessinés dans le reflet. Mesuré avec le nouveau pont, image entière (vue, ombres et reflets) : 162 appels de dessin et 383 000 triangles à la barre, 143 et 372 000 au winch, 130 et 366 000 au port. Il reste donc très peu de triangles : une nouvelle pièce doit en libérer ailleurs. Au départ du projet : 182 et 214 000 à la barre, 250 et 414 000 au port. L'équipage se dessine en un seul appel (`lotCrew`), tous les bouts du piano aussi (`cordages`), et les bateaux amarrés ont un reflet simplifié. Au-delà de 11 m, le cockpit, la barre, le rouf et le pont deviennent une seule pièce de 9 300 triangles, et les câbles des filières redeviennent des traits du jeu (`majPres`, `blender/loin.py`).
@@ -155,6 +168,8 @@ Catamaran : 105 à 153 appels, 307 000 à 394 000 triangles (le pire : à la bar
 IMOCA : 92 à 135 appels, 253 000 à 335 000 triangles (le pire : à la barre, au port). Le modèle compte 62 000 triangles.
 
 Trimaran : 97 à 137 appels, 262 000 à 356 000 triangles (le pire : à la barre, au port). Le modèle compte 57 000 triangles.
+
+Vue réelle (ombres et reflet une image sur deux, l'image la plus lourde des deux) : au ponton 397 000 à 417 000 triangles et 170 à 180 appels, un peu au-dessus du budget ; à la barre au port 308 000 à 318 000 et 126 ; en mer sous voiles 316 000 à 396 000 et 150 à 176.
 
 - Les formes de `blender/cockpit.py` et de `deckProf` dans `src/scene.js` (hiloire : `cote`, `haut`) doivent rester les mêmes : winchs, écoutes et taquets se posent d'après `src/scene.js`.
 - Un long tube n'a de sommets qu'à ses bouts : l'ombre cuite au pied s'étale sur toute sa longueur. `bouts` dans `outils.py` ajoute une section près de chaque bout.

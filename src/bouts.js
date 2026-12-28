@@ -84,14 +84,18 @@ class Vifs {
   }
   teinte(q, c) { const k = new THREE.Color(c), o = q * (VN + 1) * (VK + 1) * 3, e = (VN + 1) * (VK + 1) * 3; for (let i = 0; i < e; i += 3) { this.C[o + i] = k.r; this.C[o + i + 1] = k.g; this.C[o + i + 2] = k.b; } }
   cache(q) { const o = q * (VN + 1) * (VK + 1) * 3; if (this.P[o] === 0 && this.P[o + 3] === 0) return; this.P.fill(0, o, o + (VN + 1) * (VK + 1) * 3); }
-  pose(q, a, c, r, T, t, bat = 0, sol = null) {                                 // T : tension en newtons ; bat : ce que la voile qui claque lui donne de fouet
-    const L = a.distanceTo(c), fl = Math.min(L * .28, L * L / (8 * Math.max(3, T))), dx = c.x - a.x, dy = c.y - a.y, dz = c.z - a.z, h = hyp(dx, dz) || 1, nx = dz / h, nz = -dx / h; let o = q * (VN + 1) * (VK + 1), px = a.x, py = a.y, pz = a.z, l = 0;
-    const pt = i => { const u = i / VN, k = 4 * u * (1 - u), f = bat * k * (Math.sin(t * 13 - u * 8 + q) * .6 + Math.sin(t * 21 + u * 11 + q * 2) * .4); let x = a.x + dx * u + nx * f, y = a.y + dy * u - fl * k + f * .5, z = a.z + dz * u + nz * f; if (sol && i && i < VN) y = Math.max(y, sol(x, z) + r); return [x, y, z]; };
+  suivre(q, pt, r) {                                                            // le long d'un tracé quelconque : pt(0) à pt(VN)
+    let o = q * (VN + 1) * (VK + 1), l = 0, [px, py, pz] = pt(0);
     let A = pt(0); for (let i = 0; i <= VN; i++) {
       const Bp = i < VN ? pt(i + 1) : A, D = i ? [Bp[0] - px, Bp[1] - py, Bp[2] - pz] : [Bp[0] - A[0], Bp[1] - A[1], Bp[2] - A[2]], d = hyp(...D) || 1, tx_ = D[0] / d, ty = D[1] / d, tz = D[2] / d; let ux = -tz, uz = tx_; const ul = hyp(ux, uz) || 1; if (hyp(tx_, tz) < .05) { ux = 1; uz = 0; } else { ux /= ul; uz /= ul; } const vx = ty * uz, vy = tz * ux - tx_ * uz, vz = -ty * ux; if (i) l += hyp(A[0] - px, A[1] - py, A[2] - pz);
       for (let j = 0; j <= VK; j++, o++) { const w = j / VK * 2 * Math.PI, ca = Math.cos(w), sa = Math.sin(w), X = ux * ca + vx * sa, Y = vy * sa, Z = uz * ca + vz * sa; this.N[o * 3] = X; this.N[o * 3 + 1] = Y; this.N[o * 3 + 2] = Z; this.P[o * 3] = A[0] + X * r; this.P[o * 3 + 1] = A[1] + Y * r; this.P[o * 3 + 2] = A[2] + Z * r; this.U[o * 2] = l / (2 * Math.PI * r); this.U[o * 2 + 1] = j / VK; }
       [px, py, pz] = A; A = Bp;
     }
+  }
+  pose(q, a, c, r, T, t, bat = 0, sol = null) {                                 // T : tension en newtons ; bat : ce que la voile qui claque lui donne de fouet
+    const L = a.distanceTo(c), fl = Math.min(L * .28, L * L / (8 * Math.max(3, T))), dx = c.x - a.x, dy = c.y - a.y, dz = c.z - a.z, h = hyp(dx, dz) || 1, nx = dz / h, nz = -dx / h;
+    const pt = i => { const u = i / VN, k = 4 * u * (1 - u), f = bat * k * (Math.sin(t * 13 - u * 8 + q) * .6 + Math.sin(t * 21 + u * 11 + q * 2) * .4); let x = a.x + dx * u + nx * f, y = a.y + dy * u - fl * k + f * .5, z = a.z + dz * u + nz * f; if (sol && i && i < VN) y = Math.max(y, sol(x, z) + r); return [x, y, z]; };
+    this.suivre(q, pt, r);
   }
   fini() { for (const k of ['position', 'normal', 'uv']) this.g.attributes[k].needsUpdate = true; }
 }

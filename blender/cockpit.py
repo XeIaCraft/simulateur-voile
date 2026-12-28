@@ -10,6 +10,7 @@ ICI = os.path.dirname(os.path.abspath(__file__)); SORTIE = os.path.join(ICI, 'so
 # ---------- matières de rendu (le jeu a les siennes, du même nom) ----------
 GEL, SKID = simple('gelcoat', (.76, .745, .70), .24, .3), texture('antiderapant', None, 'antiderapant_relief.png', .5, (.70, .69, .655), .8)
 TECK, NOIR, PLEXI = texture('teck', 'teck_couleur.png', 'teck_relief.png', .72), simple('noir', (.012, .012, .013), .55), simple('plexi', (.006, .010, .013), .05, 1)
+TOILE = simple('toile', (.03, .07, .16), .9)
 
 # ---------- une demi-section : (distance au livet, hauteur) ----------
 def arc(cx, cy, r, a0, a1, n): return [(cx + r * math.cos(math.radians(lerp(a0, a1, i / n))), cy + r * math.sin(math.radians(lerp(a0, a1, i / n)))) for i in range(n + 1)]
@@ -117,7 +118,12 @@ def barre(nom, a, c, l, e, mat, u=0):
 zf = Z1 + .001; yl = LINT(WO); pieces += [barre('mont', P(WO + .012, SEUIL - .03, zf), P(WO + .012, yl + .02, zf), .042, .018, TECK, 1), barre('seuil', P(-.02, SEUIL - .012, zf), P(WO + .033, SEUIL - .012, zf), .046, .024, TECK, 3), barre('lint', P(-.02, yl + .008, zf), P(WO + .033, yl + .008, zf), .040, .020, TECK, 5)]
 pieces += [boite('planche', -.06, WO - .006, SEUIL - .01, SEUIL + .27, Z1 - .022, Z1 - .010, PLEXI, .003, 1)]
 # l'intérieur s'évase derrière la cloison : une paroi vue par la tranche percerait en pointillés
-inter = objet('inter', maille('inter', [P(x, y, z) for z, l, h in ((Z1 - .012, WO + .02, LINT(0) + .02), (Z1 - .35, .62, 1.5), (Z1 - 1.5, .62, 1.5)) for x, y in ((0, -.35), (l, -.35), (l, h), (0, h))], [(k + i, k + 4 + i, k + 5 + i, k + 1 + i) for k in (0, 4) for i in range(3)] + [(9, 8, 11, 10)]), GEL, False); m = bmesh.new(); m.from_mesh(inter.data); bmesh.ops.subdivide_edges(m, edges=m.edges, cuts=3, use_grid_fill=True); m.to_mesh(inter.data); m.free(); tourner(inter, lambda f: (P(.1, .6, Z1 - .7) - f.calc_center_median()).dot(f.normal)); pieces.append(inter)
+inter = objet('inter', maille('inter', [P(x, y, z) for z, l, h in ((Z1 - .012, WO + .02, LINT(0) + .02), (Z1 - .35, .98, 1.47), (Z1 - 2.45, .98, 1.47)) for x, y in ((0, -.35), (l, -.35), (l, h), (0, h))], [(k + i, k + 4 + i, k + 5 + i, k + 1 + i) for k in (0, 4) for i in range(3)] + [(9, 8, 11, 10)]), GEL, False); m = bmesh.new(); m.from_mesh(inter.data); bmesh.ops.subdivide_edges(m, edges=m.edges, cuts=3, use_grid_fill=True); m.to_mesh(inter.data); m.free(); tourner(inter, lambda f: (P(.1, .6, Z1 - .7) - f.calc_center_median()).dot(f.normal)); pieces.append(inter)
+# ce qu'on aperçoit d'en haut : plancher, banquettes, table à abattants, équipets, cloison et sa porte
+zi = lambda q: Z1 - q
+pieces += [boite('sol', -.06, .44, -.36, -.335, zi(2.42), zi(.03), TECK, .003, 1), boite('caisson', .43, .97, -.35, .04, zi(2.42), zi(.75), TECK, .006, 1, 5), boite('assise', .41, .96, .04, .17, zi(2.40), zi(.77), TOILE, .035, 3), boite('dossier', .84, .965, .19, .60, zi(2.40), zi(.77), TOILE, .035, 3),
+           boite('table', -.06, .25, .30, .325, zi(2.05), zi(1.15), TECK, .010, 2, 1), boite('rebord', .238, .25, .322, .345, zi(2.03), zi(1.17), TECK, .004, 1, 1), boite('pied', -.06, .05, -.34, .30, zi(1.64), zi(1.56), TECK, .006, 1, 3), boite('equipet', .80, .97, .78, 1.16, zi(2.42), zi(.40), GEL, .012, 2), boite('lisse', .775, .80, .75, .785, zi(2.42), zi(.38), TECK, .006, 1, 2),
+           boite('cloison', .27, .98, -.35, 1.47, zi(2.44), zi(2.40), TECK, .004, 1, 6), boite('porte', -.06, .255, -.31, 1.38, zi(2.445), zi(2.42), TECK, .006, 1, 4), boite('bati', .245, .29, -.33, 1.42, zi(2.43), zi(2.38), TECK, .005, 1, 2), boite('meuble', .46, .97, -.35, .52, zi(.73), zi(.06), TECK, .006, 1, 7), boite('plan', .44, .97, .52, .555, zi(.75), zi(.05), GEL, .010, 2)]
 for k in range(4): pieces.append(boite(f'marche{k}', -.06, .23, .52 - .26 * k, .55 - .26 * k, Z1 - .24 - .09 * k, Z1 - .06 - .09 * k, TECK, .004, 1, k))
 
 # ---------- capot coulissant ----------
@@ -149,7 +155,7 @@ w = ck.modifiers.new('n', 'WEIGHTED_NORMAL'); w.keep_sharp = True; w.weight = 60
 ombrer(ck, mini=0); at = ck.data.color_attributes['Col']
 for q, v in zip(at.data, ck.data.vertices):
     x, y, z = abs(v.co.x), v.co.z, -v.co.y; a = q.color[0]
-    if z < Z1 - .003 and x < .63 and y < s1 + .53: a *= .5 * max(.12, 1 - (Z1 - z) / 1.7) * min(1, .45 + max(0, y) * .5)   # l'intérieur : la lumière n'entre que par la descente
+    if z < Z1 - .003 and x < 1.0 and y < s1 + .53: a = max(a, .34) * .62 * max(.38, 1 - (Z1 - z) / 3.2) * min(1, .55 + max(0, y) * .4)   # l'intérieur : la lumière n'entre que par la descente
     else: a = max(.45 if FEN[0] - .01 < z < FEN[1] + .01 and H(z) - x < .688 and SE < y < SH(z) + haut(z) - .02 and H(z) - x > .45 else .16, a)
     q.color = (a, a, a, 1)
 print('sommets', len(ck.data.vertices), 'faces', len(ck.data.polygons)); exporter([ck], os.path.join(SORTIE, 'cockpit.glb'))
