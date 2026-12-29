@@ -2,14 +2,14 @@
 // Le geste d'un bout garde son sens : on tire, la main remonte sans rien lâcher, on tire encore. Repartir du haut vers le haut fait mollir.
 // Un doigt sur une chose à portée la saisit : la roue, une manette, un bout, un winch. Ailleurs il tourne la tête, ou fait marcher s'il part du bas à gauche.
 // Une touche brève fait le geste. Loin de la main, on y va d'abord. y, t : où l'on regarde, en angle depuis l'avant et depuis l'horizon.
-const VU = { y: 0, t: -.12, pied: V3(), oeil: V3(), cam: V3(), pe: 0, pv: null, vers: null, regarde: null, libre: false, loupe: null, zoom: 1, zo: 1, q: null, marche: null, vit: 0, pas: 0, ph: 0, main: [null, null], appui: null, apres: null, choix: null, ordre: 0, pause: false, dit: '', cap: 0 };
+const VU = { y: 0, t: -.12, pied: V3(), oeil: V3(), cam: V3(), pe: 0, pv: null, vers: null, regarde: null, libre: false, loupe: null, zoom: 1, zo: 1, q: null, marche: null, vit: 0, pas: 0, ph: 0, main: [null, null], appui: null, apres: null, choix: null, ordre: 0, pause: false, dit: '', cap: 0, surf: null };
 const vraie = () => BD.on && O.cam === 1 && !VR.on, auPoste1 = () => BD.lieu === 'barre' && !ST.id && !BD.tr, TAILLE = 1.62, PORTEE = 1.2;
-const solV = (x, z) => petit() ? B.co[2] : surfY(B, x, z);
+const solV = (x, z) => CAB.ded ? SC : petit() ? B.co[2] : surfY(B, x, z);
 const versV = p => { const w = p.clone().applyMatrix4(boat.matrixWorld).sub(VU.cam); return [wrap(Math.atan2(w.x, -w.z) - S.psi), Math.asin(clamp(w.y / (w.length() || 1), -1, 1))]; };
 const tourner = (p, k, dt) => { const [y, t] = versV(p), e = 1 - Math.exp(-k * dt); VU.y = wrap(VU.y + wrap(y - VU.y) * e); VU.t += (t - VU.t) * e; };
 
 function entrerVue() {
-  Object.assign(VU, { y: 0, t: -.12, pe: 0, pv: null, vers: null, regarde: null, libre: false, loupe: null, zoom: 1, zo: 1, marche: null, vit: 0, apres: null, ordre: 0, pause: false, dit: '', appui: null }); DO.clear(); fermeChoix(); $('pause').hidden = true; VU.q = { u: clamp(surQuai(BD.qp, S.x, S.z).u - .4, -BD.qp.m + .4, BD.qp.m - .4), d: -1.5 };
+  Object.assign(VU, { y: 0, t: -.12, pe: 0, pv: null, vers: null, regarde: null, libre: false, loupe: null, surf: null, zoom: 1, zo: 1, marche: null, vit: 0, apres: null, ordre: 0, pause: false, dit: '', appui: null }); DO.clear(); fermeChoix(); $('pause').hidden = true; VU.q = { u: clamp(surQuai(BD.qp, S.x, S.z).u - .4, -BD.qp.m + .4, BD.qp.m - .4), d: -1.5 };
   const [e, g] = oeilDe('ponton'); VU.oeil.copy(e); VU.pied.set(e.x, 0, e.z); VU.cam.copy(e).applyMatrix4(boat.matrixWorld); [VU.y, VU.t] = versV(g); try { if (!history.state?.bord) history.pushState({ bord: 1 }, ''); } catch (x) {}
 }
 
@@ -19,20 +19,22 @@ function vueReelle(dt) {
   if (BD.tr) { const [p, g] = regardBord(dt); e = p.clone(); if (!VU.libre) tourner(g, 3.2, dt); VU.pied.set(p.x, 0, p.z); VU.vit = 1.4; vif = 30; if (!BD.tr) arrivee(); }
   else if (poste) { e = (oeil() || BD.L.barre.e).clone(); VU.pied.set(e.x, 0, e.z); VU.vit = 0; vif = 18; }
   else { marcher(dt); e = hautV(); }
+  if (VU.surf && PRS[VU.surf].e) { e = V3(...PRS[VU.surf].e); vif = 5; }
   VU.pe = am(VU.pe, VU.vers ? 1 : 0, VU.vers ? 4.5 : 3.5, dt); if (VU.vers) VU.pv = VU.vers.clone(); if (VU.pe > .004 && VU.pv) e.lerp(pencheV(e, VU.pv, poste), VU.pe);
   if (dt > .4 || BD.lieu === 'ponton' && !BD.tr) VU.oeil.copy(e); else amV(VU.oeil, e, vif, dt); const p = VU.oeil.clone(); VU.pas += dt * VU.vit * 4.4; p.y += Math.abs(Math.sin(VU.pas)) * .032 * Math.min(1, VU.vit); { const n = Math.floor(VU.pas / Math.PI); if (n !== VU.np) { VU.np = n; if (VU.vit > .3) bruit(58 + Math.random() * 18, .05); } }
   // la tête pivote sur le cou
   p.applyMatrix4(M); { const n = Math.max(0, -VU.t), a = S.psi + VU.y; p.x += Math.sin(a) * .11 * Math.sin(n); p.z -= Math.cos(a) * .11 * Math.sin(n); p.y -= .06 * (1 - Math.cos(n)); } VU.cam.copy(p); const but = VU.loupe?.() || VU.regarde; if (but && !VU.libre && !BD.tr) tourner(but, 5, dt);
-  VU.t = clamp(VU.t, -1.45, 1.35); VU.r = am(VU.r || 0, (S.phi + pose.r) * .4, 4, dt); const a = S.psi + VU.y, c = Math.cos(VU.t), l = V3(Math.sin(a) * c, Math.sin(VU.t), -Math.cos(a) * c); VU.zo = am(VU.zo, VU.zoom * (VU.loupe ? 2.6 : 1), 7, dt);
-  const f = por ? 78 : 62, up = V3(Math.sin(VU.r) * Math.cos(S.psi), 1, Math.sin(VU.r) * Math.sin(S.psi)); if (Math.abs(VU.t) > 1.2) up.addScaledVector(V3(Math.sin(a), 0, -Math.cos(a)), -Math.sign(VU.t) * (Math.abs(VU.t) - 1.2)); return [p, l.multiplyScalar(5).add(p), up, 2 * Math.atan(Math.tan(f * RAD / 2) / VU.zo) / RAD];
+  VU.t = clamp(VU.t, -1.45, 1.35); VU.r = am(VU.r || 0, (S.phi + pose.r) * .4, 4, dt); const a = S.psi + VU.y, c = Math.cos(VU.t), l = V3(Math.sin(a) * c, Math.sin(VU.t), -Math.cos(a) * c); const f = por ? 78 : 62; VU.zo = am(VU.zo, VU.zoom * (VU.surf ? zoomSurf(f, cam.aspect) : VU.loupe ? 2.6 : 1), 7, dt);
+  const up = V3(Math.sin(VU.r) * Math.cos(S.psi), 1, Math.sin(VU.r) * Math.sin(S.psi)); if (Math.abs(VU.t) > 1.2) up.addScaledVector(V3(Math.sin(a), 0, -Math.cos(a)), -Math.sign(VU.t) * (Math.abs(VU.t) - 1.2)); return [p, l.multiplyScalar(5).add(p), up, 2 * Math.atan(Math.tan(f * RAD / 2) / VU.zo) / RAD];
 }
-const hautV = () => { if (BD.lieu === 'ponton') { const q = quaiLocal(VU.q.u, VU.q.d, BD.qp.y + TAILLE); VU.pied.set(q.x, 0, q.z); return q.clone(); } if (petit()) { const e = BD.L[BD.lieu].e; VU.pied.set(e.x, 0, e.z); return e.clone(); } return V3(VU.pied.x, solV(VU.pied.x, VU.pied.z) + TAILLE, VU.pied.z); };
+const hautV = () => { if (BD.lieu === 'ponton') { const q = quaiLocal(VU.q.u, VU.q.d, BD.qp.y + TAILLE); VU.pied.set(q.x, 0, q.z); return q.clone(); } if (petit()) { const e = BD.L[BD.lieu].e; VU.pied.set(e.x, 0, e.z); return e.clone(); } if (CAB.ded) return oeilC(VU.pied.x, VU.pied.z, BD.L[BD.lieu]?.h); return V3(VU.pied.x, solV(VU.pied.x, VU.pied.z) + TAILLE, VU.pied.z); };
 // Se pencher sur ce qu'on touche, plier les genoux si c'est bas ; à la barre, on garde les pieds où ils sont.
 function pencheV(e, p, poste) { const h = V3(e.x - p.x, 0, e.z - p.z), d = h.length() || 1, q = V3(p.x, 0, p.z).addScaledVector(h.divideScalar(d), Math.min(d, .46)), v = V3(q.x - e.x, 0, q.z - e.z).clampLength(0, poste ? .40 : .95); return V3(e.x + v.x, clamp(p.y + .52, e.y - (poste ? .32 : petit() ? .5 : .95), e.y), e.z + v.z); }
 
 // ----- marcher -----
 // On marche partout où l'on tient debout. Une marche trop haute, le vide, le mât et la roue arrêtent.
 function passe(x, z, dx, dz) {
+  if (CAB.ded) return passeC(x, z);
   const y0 = solV(VU.pied.x, VU.pied.z), y = surfY(B, x, z), l = Math.hypot(dx, dz) || 1, y1 = surfY(B, x + dx / l * .2, z + dz / l * .2); if (y < -3 || y1 < -3 || z > B.zs - .2 || z < B.zb + .5 || y1 - y0 > .62 || y0 - y1 > .75) return false;
   if (!B.multi && Math.abs(x) > halfB(B, clamp((B.zs - z) / B.L, 0, 1)) - .20) return false; const loin = (px, pz, r) => Math.hypot(x - px, z - pz) > r || Math.hypot(x - px, z - pz) > Math.hypot(VU.pied.x - px, VU.pied.z - pz);
   for (const m of B.masts) if (!loin(0, m.z, .30)) return false; return !B.wheel || !(Math.abs(x) < K.wr + .04 && Math.abs(z - B.wz + .1) < .30) || !(Math.abs(VU.pied.x) >= K.wr + .04 || Math.abs(VU.pied.z - B.wz + .1) >= .30);
@@ -41,12 +43,13 @@ function marcher(dt) {
   const m = VU.marche, quai = BD.lieu === 'ponton', k = m && (quai || !petit()) ? Math.min(1, Math.hypot(m.x, m.y)) : 0; VU.vit = am(VU.vit, k * 1.45 * (1 - .5 * Math.min(1, Math.abs(S.phi) * 1.6)), 8, dt); if (k < .08) { if (VU.qb != null && quai) { const e = VU.qb - VU.q.u; VU.q.u += Math.sign(e) * Math.min(Math.abs(e), 1.45 * dt); VU.vit = Math.abs(e) > .05 ? 1.4 : 0; if (Math.abs(e) <= .05) { VU.qb = null; arrivee(); } } return; }
   VU.qb = null; VU.vers = null; VU.regarde = null; const f = -m.y / (k || 1) * VU.vit * dt, d = m.x / (k || 1) * VU.vit * dt, a = VU.y + (quai ? S.psi : 0), dx = Math.sin(a) * f + Math.cos(a) * d, dz = -Math.cos(a) * f + Math.sin(a) * d;
   if (quai) { const q = BD.qp; VU.q.u = clamp(VU.q.u + dx * q.dx + dz * q.dz, -q.m + .4, q.m - .4); VU.q.d = clamp(VU.q.d + dx * q.nx + dz * q.nz, -2.1, -.35); return; }
-  const { x, z } = VU.pied; if (passe(x + dx, z + dz, dx, dz)) { VU.pied.x += dx; VU.pied.z += dz; } else if (Math.abs(dx) > 1e-4 && passe(x + dx, z, dx, 0)) VU.pied.x += dx; else if (Math.abs(dz) > 1e-4 && passe(x, z + dz, 0, dz)) VU.pied.z += dz; else VU.vit = 0;
-  let b = 1e9, id = BD.lieu; for (const l of Object.values(BD.L)) { if (l.id === 'ponton' || l.id === 'barre') continue; const q = Math.hypot(l.e.x - VU.pied.x, l.e.z - VU.pied.z) + (l.id === BD.lieu ? -.25 : 0); if (q < b) { b = q; id = l.id; } } if (id !== BD.lieu) { BD.lieu = id; ST.id = id; ST.post = BD.L[id]; } lacherBout();
+  const { x, z } = VU.pied; if (BD.L[BD.lieu]?.h && k > .5) return vaA('cuisine'); if (B.id === 'croiseur' && !BD.t && (CAB.ded ? z > 1.15 && dz > .3 * VU.vit * dt : BD.lieu === 'descente' && Math.abs(x) < .4 && z < 2.75 && dz < -.6 * VU.vit * dt)) { VU.marche = null; return ouverte() ? vaA(CAB.ded ? 'descente' : 'cuisine') : vois(fermeeDit()); }
+  if (passe(x + dx, z + dz, dx, dz)) { VU.pied.x += dx; VU.pied.z += dz; } else if (Math.abs(dx) > 1e-4 && passe(x + dx, z, dx, 0)) VU.pied.x += dx; else if (Math.abs(dz) > 1e-4 && passe(x, z + dz, 0, dz)) VU.pied.z += dz; else VU.vit = 0;
+  let b = 1e9, id = BD.lieu; for (const l of Object.values(BD.L)) { if (l.id === 'ponton' || l.id === 'barre' || !!l.ded !== CAB.ded || l.h) continue; const q = Math.hypot(l.e.x - VU.pied.x, l.e.z - VU.pied.z) + (l.id === BD.lieu ? -.25 : 0); if (q < b) { b = q; id = l.id; } } if (id !== BD.lieu) { BD.lieu = id; ST.id = id; ST.post = BD.L[id]; } lacherBout();
 }
 const lacherBout = () => { if (ST.rope && ST.w && K.deck.win[ST.w].p.distanceTo(VU.oeil) > 2.1) { ST.rope = null; ST.w = null; } };
 function vaA(id, apres = null) {                                               // y aller à pied, puis faire ce qu'on voulait y faire
-  fermeChoix(); VU.vers = VU.regarde = VU.loupe = null; VU.libre = false; VU.zoom = 1; VU.apres = apres; if (id === BD.lieu && !(id === 'barre' && ST.id)) return arrivee();
+  fermeChoix(); VU.vers = VU.regarde = VU.loupe = VU.surf = null; VU.libre = false; VU.zoom = 1; VU.apres = apres; if (id === BD.lieu && !(id === 'barre' && ST.id)) return arrivee();
   if (ST.id) ST.ce = VU.oeil.clone(); if (id === 'barre' && BD.lieu === 'barre') { BD.lieu = 'descente'; } allerA(id); if (!BD.tr) VU.apres = null;
 }
 function arrivee() {
@@ -62,7 +65,7 @@ const ecarter = () => { ST.id = 'barre'; ST.post = BD.L.barre; const x = B.wheel
 const ecranV = p => { const q = p.clone().applyMatrix4(boat.matrixWorld).project(cam); return q.z < 1 ? [(q.x * .5 + .5) * W, (-q.y * .5 + .5) * Hh] : null; };
 const loinV = p => BD.lieu === 'ponton' ? Math.hypot(p.x - VU.oeil.x, p.z - VU.oeil.z) - .5 : Math.hypot(p.x - VU.oeil.x, p.z - VU.oeil.z);
 function tousV() {                                                              // les objets de toutes les places, chacun une fois : la place où je suis passe d'abord
-  const vus = new Set(), L = []; for (const id of [BD.lieu, ...Object.keys(BD.L).filter(k => k !== BD.lieu)]) for (const o of objetsDe(id)) { const k = o.id + (id === 'ponton' ? 'q' : ''); if (vus.has(o.id) && !(id === 'ponton') || !o.p) continue; vus.add(o.id); o.l = id; o.k = k; L.push(o); } for (const o of dessusV()) L.push(o); return L;
+  const vus = new Set(), L = []; for (const id of [BD.lieu, ...Object.keys(BD.L).filter(k => k !== BD.lieu)]) if (!!BD.L[id].ded === CAB.ded) for (const o of objetsDe(id)) { const k = o.id + (id === 'ponton' ? 'q' : ''); if (vus.has(o.id) && !(id === 'ponton') || !o.p) continue; vus.add(o.id); o.l = id; o.k = k; L.push(o); } if (!CAB.ded) for (const o of dessusV()) L.push(o); return L;
 }
 // Ce que le reste du jeu ne connaît pas comme un objet : les winchs, et sur les petits bateaux les écoutes qu'on tient dans la main.
 function dessusV() {
@@ -93,7 +96,7 @@ function poserDoigt(e) {
 function tenirBarre() { if (BD.barre === 'eq') return; held = true; if (BD.barre !== 'moi') { BD.barre = 'moi'; S.auto = null; if (BD.eq) BD.eq.vent = false; } if (S.lock) vois('La roue ne tourne pas : son frein est serré.', '', 2.5); }
 function bougerDoigt(e) {
   const d = DO.get(e.pointerId); if (!d) return; const x = e.clientX, y = e.clientY, dx = x - d.x, dy = y - d.y; if (d.tap && Math.hypot(x - d.x0, y - d.y0) > 9) { d.tap = false; if (d.r === 'prise') prendre(d); } if (d.tap && d.r !== 'roue') return; d.x = x; d.y = y;
-  if (d.r === 'regard') { const L = [...DO.values()].filter(q => q.r === 'regard'); if (L.length > 1) { const [a, b] = L, r = Math.hypot(a.x - b.x, a.y - b.y); if (pinV) VU.zoom = clamp(VU.zoom * r / pinV, 1, 3.4); pinV = r; return; } const k = .0052 / VU.zo * clamp(700 / Math.max(W, Hh), .7, 1.3) * (O.sensI ? -1 : 1); VU.y = wrap(VU.y + dx * k); VU.t -= dy * k; VU.libre = true; VU.loupe = null; if (Math.hypot(x - d.x0, y - d.y0) > 40) fermeChoix(); }
+  if (d.r === 'regard') { const L = [...DO.values()].filter(q => q.r === 'regard'); if (L.length > 1) { const [a, b] = L, r = Math.hypot(a.x - b.x, a.y - b.y); if (pinV) VU.zoom = clamp(VU.zoom * r / pinV, 1, 3.4); pinV = r; return; } const k = .0052 / VU.zo * clamp(700 / Math.max(W, Hh), .7, 1.3) * (O.sensI ? -1 : 1); VU.y = wrap(VU.y + dx * k); VU.t -= dy * k; VU.libre = true; VU.loupe = VU.surf = null; if (Math.hypot(x - d.x0, y - d.y0) > 40) fermeChoix(); }
   else if (d.r === 'marche') { const r = Math.min(72, W * .12); VU.marche = V3(clamp((x - d.x0) / r, -1, 1), clamp((y - d.y0) / r, -1, 1), 0); fermeChoix(); if (BD.t) { BD.t = null; } }
   else if (d.r === 'roue') { if (S.lock || BD.barre === 'eq') return; let c; const q = d.cr && roueV(x, y); if (q && q[1] > .3) { c = wrap(q[0] - d.a) / 2.6; d.a = q[0]; if (Math.abs(c) > .5) c = 0; } else c = dx * (B.wheel ? 1 : dirS()) / (B.wheel ? 230 : 150); S.cmd = clamp(S.cmd + c, -1, 1); }
   else if (d.r === 'gaz') { d.a = d.a.map(a => clamp(a - dy / 125, -1, 1)); const g = d.a.map(a => Math.abs(a) < .14 ? 0 : (a - Math.sign(a) * .14) / .86), l = K.deck.thr2 ? [S.gasT - S.gdT, S.gasT + S.gdT] : [S.gasT]; d.m.forEach((i, k) => { if ((l[i] === 0) !== (g[k] === 0)) clac(1); l[i] = g[k]; }); if (l.length > 1) { S.gasT = (l[0] + l[1]) / 2; S.gdT = (l[1] - l[0]) / 2; } else S.gasT = l[0]; }
@@ -115,12 +118,12 @@ cv.addEventListener('wheel', e => { if (vraie()) VU.zoom = clamp(VU.zoom * (1 - 
 // ----- une touche -----
 const equipierV = (x, y) => { const c = K.crew[1]; if (!BD.eq || !c?.g.visible || !c.P.tete) return false; const a = ecranV(c.P.tete), b = ecranV(c.P.bassin); if (!a || !b) return false; const D = VU.oeil.distanceTo(c.P.tete), l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, u = clamp(((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / l / l, 0, 1); return Math.hypot(x - lerp(a[0], b[0], u), y - lerp(a[1], b[1], u)) < Math.max(24, l * .5) && D > .4; };
 function toucherV(x, y, d = {}) {
-  if (BD.tr) return; const ouvert = !!VU.choix; fermeChoix(); if (d.r === 'gaz') return; if (VU.loupe) { VU.loupe = null; return; } if (VU.ordre > 0) return ordonner(x, y); const o = sousDoigt(x, y), pres = o && loinV(o.p) < PORTEE; if (o && pres) return faireV(o); if (equipierV(x, y) && !(o && VU.oeil.distanceTo(o.p) < VU.oeil.distanceTo(K.crew[1].P.tete))) return parler();
-  if (!auPoste1() && !petit()) { const q = roueV(x, y); if (q && q[1] < 1.15) return BD.barre === 'eq' ? parler() : vaA('barre'); } if (o) return ouvert ? null : BD.lieu === 'ponton' && o.l === 'ponton' ? longer(o) : vaA(o.l, () => faireV(revoir(o), true)); if (d.r === 'roue') return; let b = Math.min(130, W * .3), id = null; for (const l of Object.values(BD.L)) { if (l.id === BD.lieu && !(l.id === 'barre' && ST.id)) continue; const e = oeilDe(l.id)[0], q = l.id === 'ponton' ? ecranV(e.clone().setY(e.y - 1.5)) : ecranV(V3(e.x, solV(e.x, e.z) + .4, e.z)); if (!q) continue; const r = Math.hypot(q[0] - x, q[1] - y); if (r < b) { b = r; id = l.id; } } if (id && !ouvert) vaA(id);
+  if (BD.tr) return; const ouvert = !!VU.choix; fermeChoix(); if (d.r === 'gaz') return; if (CAB.vu && !(VU.ordre > 0) && toucheCab(x, y)) return; if (VU.loupe) { VU.loupe = VU.surf = null; return; } if (VU.ordre > 0) return ordonner(x, y); const o = sousDoigt(x, y), pres = o && loinV(o.p) < PORTEE; if (o && pres) return faireV(o); if (equipierV(x, y) && !(o && VU.oeil.distanceTo(o.p) < VU.oeil.distanceTo(K.crew[1].P.tete))) return parler();
+  if (!auPoste1() && !petit()) { const q = roueV(x, y); if (q && q[1] < 1.15) return BD.barre === 'eq' ? parler() : vaA('barre'); } if (o) return ouvert ? null : BD.lieu === 'ponton' && o.l === 'ponton' ? longer(o) : vaA(o.l, () => faireV(revoir(o), true)); if (d.r === 'roue') return; let b = Math.min(130, W * .3), id = null; for (const l of Object.values(BD.L)) { if (l.id === BD.lieu && !(l.id === 'barre' && ST.id) || !!l.ded !== CAB.ded && l.id !== 'descente' && l.id !== 'cuisine') continue; const e = oeilDe(l.id)[0], q = !!l.ded !== CAB.ded ? ecranV(V3(0, 1.15, 1.85)) : l.id === 'ponton' ? ecranV(e.clone().setY(e.y - 1.5)) : ecranV(V3(e.x, solV(e.x, e.z) + .4, e.z)); if (!q) continue; const r = Math.hypot(q[0] - x, q[1] - y); if (r < b) { b = r; id = l.id; } } if (id && !ouvert) vaA(id);
 }
 const revoir = o => tousV().find(q => q.id === o.id && q.l === o.l) || o, longer = o => { VU.libre = false; VU.regarde = o.p.clone(); VU.apres = () => faireV(revoir(o), true); VU.qb = clamp(surQuai(BD.qp, ...mondeB(o.p.x, o.p.z)).u, -BD.qp.m + .4, BD.qp.m - .4); };
 function faireV(o, arrive) {
-  if (!o) return; const montre = () => { VU.vers = o.p.clone(); if (arrive || !dansVue(o.p)) { VU.libre = false; VU.regarde = o.p.clone(); } }; if (o.pan) { appui(o); return ouvrePan(o.pan); } if (o.loupe) { VU.loupe = o.loupe; VU.libre = false; return; }
+  if (!o) return; const montre = () => { VU.vers = o.p.clone(); if (arrive || !dansVue(o.p)) { VU.libre = false; VU.regarde = o.p.clone(); } }; if (o.surf) return voirSurf(o.surf); if (o.pan) { appui(o); return ouvrePan(o.pan); } if (o.loupe) { VU.loupe = o.loupe; VU.libre = false; return; }
   if (o.ec) { appui(o); o.ec.co = !o.ec.co; o.ec.man = true; return clac(o.ec.co); }
   if (o.winch) { montre(); const k = ST.w === o.winch && ST.rope ? ST.rope.k : boutDuWinch(o.winch); return k && tenue(ROPES[k]) === 'winch' ? choisirV(o.p, ROPES[k].nb || ROPES[k].n, [[MOTS.winch[etat(k).f ? 0 : 1], () => basculer(k)]]) : lacheV(1.2); }
   if (o.bout) { montre(); const m = tenue(ROPES[o.bout]); if (arrive) return lacheV(2.2); if (m === 'winch') { selRope(o.bout); return choisirV(o.p, o.n, [[MOTS.winch[etat(o.bout).f ? 0 : 1], () => basculer(o.bout)]]); } if (ST.rope?.k !== o.bout) selRope(o.bout); appui(o); basculer(o.bout); return lacheV(1.6); }
@@ -141,7 +144,7 @@ function parler() {
   VU.ordre = 14; e.regarde = 5; vois(e.t || e.bout ? '« Je finis ça. »' : '« Oui ? »', '', 2); choisirV(K.crew[1].P.tete, BD.barre === 'eq' ? 'À la barre' : 'Ou montre-lui quelque chose', L);
 }
 function ordonner(x, y) {
-  if (equipierV(x, y)) { VU.ordre = 0; return; } const e = BD.eq; if (BD.barre === 'eq') { VU.ordre = 0; return vois('« Je suis à la barre ! »', '', 2.5); } BD.qui = 'eq'; const o = sousDoigt(x, y, q => !q.pan && !q.loupe && !q.winch && !q.ec, 48); BD.qui = 'moi';
+  if (equipierV(x, y)) { VU.ordre = 0; return; } const e = BD.eq; if (BD.barre === 'eq') { VU.ordre = 0; return vois('« Je suis à la barre ! »', '', 2.5); } BD.qui = 'eq'; const o = sousDoigt(x, y, q => !q.pan && !q.loupe && !q.winch && !q.ec && !q.surf, 48); BD.qui = 'moi';
   if (!o) { let b = 110, id = null; for (const l of Object.values(BD.L)) { const q = ecranV(l.id === 'ponton' ? oeilDe('ponton')[0] : V3(l.e.x, solV(l.e.x, l.e.z) + .5, l.e.z)), r = q ? Math.hypot(q[0] - x, q[1] - y) : 1e9; if (r < b) { b = r; id = l.id; } } VU.ordre = 0; if (id && id !== e.lieu) { envoyer(id); if (e.tr > 0) vois('« J’y vais. »', '', 2); } return; }
   const faire = f => { VU.ordre = 0; if (e.t || e.bout) return vois('« Je finis ça d’abord. »', '', 2.5); if (e.lieu !== o.l) { envoyer(o.l); if (e.lieu !== o.l) return; vois('« J’y vais. »', '', 2); } e.apres = f; };
   if (o.bout) return choisirV(o.p, o.n, ordreBout(o).map(([n, s]) => [n, () => faire(() => { e.bout = { k: o.bout, s }; e.p = o.p.clone(); })])); BD.qui = 'eq'; const A = o.ac(); BD.qui = 'moi'; if (!A.length) { VU.ordre = 0; return vois('« Il n’y a rien à faire là. »', '', 2.5); }
@@ -181,6 +184,6 @@ function ouvrePause() {
 function fermePause() { VU.pause = false; $('pause').hidden = true; try { if (BD.on && !history.state?.bord) history.pushState({ bord: 1 }, ''); } catch (x) {} }
 $('pause').onclick = async e => { const b = e.target.closest('button'); if (!b) return e.target.id === 'pause' ? fermePause() : null; const { p, s, v, w } = b.dataset; if (p === 'fin') return fermePause(); if (p === 'sortir') { fermePause(); return home(); } if (s === 'tps') { const g = guetter(); if (+v > 1 && g) { fermePause(); return vois(g === 'x' ? 'Pas maintenant.' : g); } TPS.k = +v; TPS.ws = E.ws; return fermePause(); } if (w === 'gyro') { if (VR.gyro) { VR.gyro = false; } else { b.disabled = true; VR.gyro = VR.has || await askMotion(); VR.yaw0 = null; if (!VR.gyro) vois('Aucun capteur d’orientation trouvé.'); } VU.pause = false; return ouvrePause(); } O[w] = !O[w]; if (w === 'sound') audio(); VU.pause = false; ouvrePause(); };
 $('coin').onclick = () => ouvrePause();
-const retourV = () => { if (!BD.on) return false; if (BD.pan) fermePan(); else if (!$('map').hidden) toggle(''); else if (VU.pause) fermePause(); else ouvrePause(); return true; };
+const retourV = () => { if (!BD.on) return false; if (BD.pan) fermePan(); else if (!$('map').hidden) toggle(''); else if (VU.surf) quitterSurf(); else if (VU.pause) fermePause(); else ouvrePause(); return true; };
 window.__retour = () => retourV(); addEventListener('popstate', () => { if (retourV()) try { history.pushState({ bord: 1 }, ''); } catch (x) {} }); document.addEventListener('visibilitychange', () => { if (!BD.on) return; if (document.hidden) { garderVoyage(); garderBord(); VU.parti = Date.now(); return ouvrePause(); } if (MR && VU.parti && Date.now() - VU.parti > 3e5) reprendre(); });
 $('pan').addEventListener('click', e => { if (BD.on && (e.target.id === 'pan' || e.target.id === 'pd')) fermePan(); });

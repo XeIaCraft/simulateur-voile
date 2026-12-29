@@ -28,6 +28,8 @@ python3 blender/textures.py; python3 blender/cockpit.py /tmp/ck.jpg   # teck et 
 python3 blender/barre.py /tmp/ba.jpg   # les quatre postes de barre (croiseur, ketch, goélette, catamaran), roues, manettes, traceur sur son bras ; le plan (`plan` : place des cadrans, du compas, des manettes, du frein) voyage dans le modèle et se lit dans `K.pb`
 python3 blender/rouf.py /tmp/ro.jpg   # rouf, hublots, panneaux, bloqueurs, poulies, rail d'écoute, arceau des écrans, capote
 python3 blender/pont.py /tmp/po.jpg   # filières, balcons, taquets, guindeau, ancre, enrouleur, échelle, bouée
+python3 blender/cabine.py   # intérieur du croiseur et sa lumière cuite (15 min) ; `--vite` : cuisson grossière en 2 min 30, avec en plus un nom d'image : cinq rendus sans cuisson, 1 min ; `--ombre` : l'enveloppe qui arrête le soleil, 2 s. À refaire si le rouf ou le cockpit changent d'ouvertures ; puis `node scripts/ressources.mjs cabine`, `ombre`
+python3 blender/moteur.py   # moteur du croiseur derrière l'échelle (5 s) ; avec un nom d'image : quatre rendus, 1 min
 python3 blender/loin.py   # version légère de tout cela pour les vues de loin : à refaire après chaque changement du cockpit, de la barre, du rouf ou du pont
 python3 blender/marins.py   # barreur et équipière (12 s) : humains Microsoft Rocketbox (licence MIT, avatars.py les télécharge), têtes et corps assemblés, vêtements reteints, gilets, cheveux ; puis `node scripts/ressources.mjs` pour equipage.glb, cheveux, skipper_couleur, skipper_matiere, equipiere_couleur, equipiere_matiere (un nom par appel ; les « matiere » prennent une minute)
 python3 blender/deriveur.py; python3 blender/quillard.py /tmp/qu.jpg   # dériveur et quillard, avec les outils communs d'accastillage.py (poulies, taquets, lattes, ridoirs, moulures) ; sans nom d'image pour cuire l'ombre des creux, sinon le modèle sort sans
@@ -90,6 +92,7 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | `meteo.js` | Simulation seulement : situation météo qui évolue (`SITU`, `majMeteo`), marée (`hauteurEau`), courants (`flux`), mer selon la distance à la terre (`fetchVent`), soleil et ciel selon l'heure (`ciel`), pluie, bulletin et annuaire |
 | `reel.js` | Simulation, entrée et sortie : `embarquer(o)`, `quitterBord()`, tableaux `PAN` (électrique, moteur, compartiment, table à cartes), son du moteur |
 | `vue.js` | Simulation, la vue réelle : `VU` (regard, pied, œil), `vueReelle(dt)` (caméra), marche, doigts (`poserDoigt`, `bougerDoigt`, `leverDoigt`), `tousV()` (tout ce qu'on peut toucher), choix posés à côté de la chose, mains, ordres à l'équipier, pause, bouton retour |
+| `cabine.js` | Simulation, l'intérieur du croiseur : `CAB`, descente, places, surfaces qu'on lit et qu'on touche (`PRS`), lumière du dedans |
 | `game.js` | Leçons `LES`, conseils, interface, son, boucle |
 | `page.html` | Styles et structure |
 
@@ -176,9 +179,16 @@ Demande de la personne : « un mode vue FPS comme dans la vraie vie, t'as pas de
 - Un bout se tire par brassées : le premier sens du glissé compte, la main qui remonte ne lâche rien.
 - L'œil est dans le repère du bateau (`VU.cam`), sauf au ponton où il est dans celui du quai (`VU.q`). Mon propre corps est dessiné (`debout`, `barrer`), la tête est cachée.
 - Ombres et reflet se refont une image sur deux quand `BD.on` : c'est ce qui tient le budget au port.
-- Les tableaux (électrique, moteur, cales, table à cartes) sont encore des gros plans dessinés par-dessus la 3D, fermés en touchant à côté. À remplacer par de vraies surfaces quand la cabine sera modélisée.
+- Sur le croiseur, la cabine est vraie (`src/cabine.js`) : capot et panneaux de descente (`BD.capot`, `BD.pann`), places du dedans (`ded: 1` dans `BD.L`), chemins par l'échelle (`cheminCab`), murs (`SOLS`). `CAB.ded` : on est dedans ; `CAB.vu` : la cabine se dessine, et l'ancien intérieur simplifié (`interieur` dans cockpit.glb) se cache.
+- Le tableau électrique, la carte, le livre de bord, la VHF, le GPS, l'horloge et le baromètre y sont des surfaces dessinées dans des images (`redessine`) : un premier appui se penche dessus (`VU.surf`, `PRS`), le suivant agit. Le tableau partage ses zones avec `PAN.elec` ; ses boutons sont de vraies pièces.
+- Le moteur (`moteur.glb`) n'est dessiné que si l'échelle est décrochée (`BD.ech`). Chaque pièce mobile est posée par `plan` ; `majMoteur` les fait suivre l'état de `BD.mot[0]`. Les gestes sont ceux de `PAN.cale`, partagés avec les autres bateaux.
+- Lumière de la cabine : `cabine_lumiere` porte le jour en rouge, les plafonniers en vert, la lampe rouge en bleu, en racine carrée ; elle est compressée sans perte supplémentaire (sinon les parois blanches se marbrent). `cabine_reflet` est ce que les métaux reflètent. Le soleil entre pour de vrai, par la carte d'ombre : `ombre.glb` bouche les coins. `EXPO.k` est l'œil qui s'habitue.
+- Dans le modèle, la première coordonnée de texture de la matière `uni` ne place pas une image : elle porte la rugosité et le métal.
+- Sur les autres bateaux, et pour le moteur du croiseur, les tableaux sont encore des gros plans dessinés par-dessus la 3D, fermés en touchant à côté.
 
 ## Budget pour téléphone
+
+Cabine du croiseur : 39 000 triangles, dessinée seulement dedans ou devant la descente ouverte. Vu d'en bas, le rouf, les leviers et les winchs détaillés se cachent, les bateaux voisins se simplifient et le reflet de la mer se refait une image sur huit : au pire 181 appels et 358 000 triangles (devant le moteur). Mesurer en alternant `frame` et `draw` une trentaine de fois : `BUD.k` met ce temps à s'adapter, et une mesure à froid donne 60 000 triangles de trop.
 
 Depuis le permis : 122 appels et 344 000 triangles à la barre au large, 135 et 398 000 à la barre devant le port, 164 et 426 000 dans l'entrée du port (un peu au-dessus du budget, 490 000 avant). Les bateaux amarrés sont triés par distance (`placeMoored`), les rochers des digues et, depuis le pont, son propre bateau ne sont plus redessinés dans le reflet. Mesuré avec le nouveau pont, image entière (vue, ombres et reflets) : 162 appels de dessin et 383 000 triangles à la barre, 143 et 372 000 au winch, 130 et 366 000 au port. Il reste donc très peu de triangles : une nouvelle pièce doit en libérer ailleurs. Au départ du projet : 182 et 214 000 à la barre, 250 et 414 000 au port. L'équipage se dessine en un seul appel (`lotCrew`), tous les bouts du piano aussi (`cordages`), et les bateaux amarrés ont un reflet simplifié. Au-delà de 11 m, le cockpit, la barre, le rouf et le pont deviennent une seule pièce de 9 300 triangles, et les câbles des filières redeviennent des traits du jeu (`majPres`, `blender/loin.py`).
 

@@ -70,7 +70,7 @@ function piano(b, D, dk, L) {
   const bouts = cordages(L); boat.add(bouts); dk.lev = lev; dk.levM = leviers(lev);
   // trois écrans sur l'arceau, une seule image
   const [ye, ze, inc, ep, pe, le, he] = ecrans, s = troisCadrans(dk, [0, ye, ze], ep, pe, le, he, inc);
-  K.pres.push(bouts, ...dk.levM, K.tv.gv.car, s.m);
+  K.pres.push(bouts, ...dk.levM, K.tv.gv.car, s.m); for (const o of [bouts, ...dk.levM, K.tv.gv.car, MOD.rouf.rouf]) o.userData.haut = true;   // rien de tout cela ne se voit d'en bas
   return [-1, 1].flatMap(sd => [[sd * px, 0, zb, .15, .165, .55], [sd * xv, 0, zv, .115, .05, .5], [sd * xm, 0, zm, .10, .05, .5]]);
 }
 const mLev = new THREE.Matrix4(), mLev2 = new THREE.Matrix4();
@@ -110,7 +110,7 @@ function buildDeck(b) {
   const [wx, wz, wk] = D.win; for (const sd of [-1, 1]) { const x = sd * (D.wx ?? halfB(b, tz(wz)) - wx), y = surfY(b, x, wz) + .005; const cz = V3(x - sd * .4, 0, wz + .36); cz.y = surfY(b, cz.x, cz.z); dk.win[sd < 0 ? 'gB' : 'gT'] = mkWinch(sd < 0 ? 'gB' : 'gT', x, y, wz, wk, b, sd, pointF(b, sd, D.carz), cz); }
   // étrave : tambour d'enrouleur, davier, ancre, guindeau
   const [[j0, j1], [j2, j3]] = b.stay, by = surfY(b, 0, j1), filer = []; if (neuf) {
-    const { bosse: q, tambour: t } = MOD.pont.pont.userData, f = new THREE.Group(), a = new THREE.Group(); f.position.set(...t); f.quaternion.setFromUnitVectors(UP, V3(0, j2 - j0, j3 - j1).normalize()); f.add(dk.furl = MOD.pont.tambour); a.add(dk.anchor = MOD.pont.ancre); boat.add(f, a); K.pres.push(f, a);
+    const { bosse: q, tambour: t } = MOD.pont.pont.userData, f = new THREE.Group(), a = new THREE.Group(); f.position.set(...t); f.quaternion.setFromUnitVectors(UP, V3(0, j2 - j0, j3 - j1).normalize()); f.add(dk.furl = MOD.pont.tambour); a.add(dk.anchor = MOD.pont.ancre); boat.add(f, a); K.pres.push(f, a); f.userData.haut = a.userData.haut = true;
     const P = [V3(-.07, t[1] + .05, t[2] + .02)]; for (let i = 0; i < q.length; i += 3) P.push(V3(q[i], q[i + 1], q[i + 2])); filer.push([P.flatMap((p, i) => i ? [P[i - 1].clone().lerp(p, .02), P[i - 1].clone().lerp(p, .98), p] : [p]), .0045, '#2c6f9e']);
   } else if (b.L > 8) {                                                         // ketch et goélette : tambour du croiseur, un peu plus gros, et sa bosse qui file le long du bord
     const f = new THREE.Group(); f.position.set(0, j0 + .02, j1 + .01); f.scale.setScalar(1.25); f.quaternion.setFromUnitVectors(UP, V3(0, j2 - j0, j3 - j1).normalize()); f.add(dk.furl = MOD.pont.tambour); dk.anchor = fait.ancre || new THREE.Group(); boat.add(f, dk.anchor); if (!b.multi) for (const x of [-.02, .02]) M.bar(V3(x, by - .02, j1 + .03), V3(x * .6, j0 + .03, j1 + .01), .007, metal);
@@ -156,7 +156,7 @@ function updDeck(t) {
     // cliquet : le tambour et la manivelle n'avancent qu'en bordant ; en choquant, le bout glisse sur le tambour arrêté
     const da = w.a - w.a0; w.a0 = w.a; w.dr += da * .45; if (da < 0) { w.t += da * .45; w.hr += (ST.id ? da : Math.max(da, -.16)) * w.sens; } w.d.rotation.y = w.t; w.m.defiler(w.dr * 1.74);
     const here = ST.id && ST.w === w.id, charge = act ? areaOf(fo) > .3 : !g; w.h.visible = here || (act && !ST.id); w.h.rotation.y = w.hr + (here ? 0 : 1.2); w.pg.rotation.y = -w.hr;
-    const pres = w.g.getWorldPosition(vPres).distanceTo(cam.position) < 2.7; for (const o of w.pres) o.visible = pres; w.loin.material = pres ? mFantome : w.lm; w.lb.visible = !pres;   // de loin, la version légère
+    const pres = !CAB.ded && w.g.getWorldPosition(vPres).distanceTo(cam.position) < 2.7; for (const o of w.pres) o.visible = pres; w.loin.material = pres ? mFantome : w.lm; w.lb.visible = !pres;   // de loin, la version légère
     w.bouts.forEach((o, i) => { o.visible = pres && charge === !i; if (o.userData.suite) o.userData.suite.visible = charge === !i; });
   }
   if (dk.furl) dk.furl.rotation.y = fo.furl * 60; if (dk.anchor) dk.anchor.visible = BD.on ? BD.anc.L < 1.2 : S.lines[0]?.t !== 'ancre'; if (dk.card) { dk.card.rotation.z = S.psi; dk.comp.rotation.set(-pose.p * .7, 0, (S.phi + pose.r) * .75); } if (dk.thr) dk.thr.rotation.x = -clamp(S.gas - S.gd, -1, 1) * .85; if (dk.thr2) dk.thr2.rotation.x = -clamp(S.gas + S.gd, -1, 1) * .85; const fv = S.lines[0]?.t === 'amarre' || inPort(S.x, S.z) > .4; dk.fend.forEach((f, i) => { f.visible = BD.on ? !!BD.pb[i < dk.fend.length / 2 ? 0 : 1] : fv; }); if (dk.mot) { const o = (BD.on ? BD.mot[0].bas : S.on || fv) ? 0 : -.96; dk.mot.rotation.x += (o - dk.mot.rotation.x) * .04; }

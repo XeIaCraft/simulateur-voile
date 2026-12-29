@@ -8,7 +8,7 @@ vide(); hexa = lambda h: [((int(h[i:i + 2], 16) / 255 + .055) / 1.055) ** 2.4 fo
 def moyenne(f): a = np.asarray(Image.open(os.path.join(SORTIES, f)).convert('RGB')) / 255; return list((((a + .055) / 1.055) ** 2.4).mean((0, 1)))
 # mêmes couleurs que MAT dans src/modeles.js ; le métal, qui reflète le ciel, devient un gris clair
 COUL = dict(gelcoat=hexa('#dedbd1'), antiderapant=hexa('#cfccc2'), teck=moyenne('teck_couleur.png'), noir=hexa('#17181a'), plexi=hexa('#0a0f12'), inox=(.42, .45, .48), alu=(.36, .38, .40), cuir=moyenne('cuir_couleur.png'), corde=hexa('#cfc8b4'), rouge=hexa('#b3261c'), toile=hexa('#1b466b'), bosse=hexa('#2c6f9e'), bouee=hexa('#f0bf1c'), etiquette=(.5, .5, .5))
-WZ, garde = 3.5, {'cockpit': 1, 'rouf': 1, 'poste': 1, 'table': 1, 'roue': 1, 'pont': 1, 'tambour': 1}; L = []
+WZ, garde = 3.5, {'cockpit': 1, 'capot': 1, 'panneaux': 1, 'rouf': 1, 'poste': 1, 'table': 1, 'roue': 1, 'pont': 1, 'tambour': 1}; L = []
 for f in ('cockpit', 'barre', 'rouf', 'pont'):
     avant = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(SORTIES, f + '.glb'))
     for o in set(bpy.data.objects) - avant:
@@ -36,7 +36,7 @@ for f in ('cockpit', 'barre', 'rouf', 'pont'):
         me.materials.clear(); L.append(o)
 m = bpy.data.materials.new('loin')
 for o in L:
-    o.data.materials.append(m); n = len(o.data.polygons); cible = {'cockpit': 2600, 'rouf': 3400, 'poste': 700, 'table': 60, 'roue': 420, 'pont': 2000, 'tambour': 120}[o.name.split('.')[0]]
+    o.data.materials.append(m); n = len(o.data.polygons); cible = {'cockpit': 2600, 'capot': 160, 'panneaux': 80, 'rouf': 3400, 'poste': 700, 'table': 60, 'roue': 420, 'pont': 2000, 'tambour': 120}[o.name.split('.')[0]]
     d = o.modifiers.new('d', 'DECIMATE'); d.ratio = min(1, cible / sum(len(p.vertices) - 2 for p in o.data.polygons)); d.use_collapse_triangulate = True; choisir([o]); bpy.ops.object.modifier_apply(modifier='d'); print(o.name, n, '->', len(o.data.polygons))
 o = assembler(L, 'loin', 0); o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons)); o.data.set_sharp_from_angle(angle=math.radians(38)); o.data.attributes.active_color_name = o.data.attributes.default_color_name = 'Loin'
 exporter([o], os.path.join(SORTIES, 'loin.glb'))

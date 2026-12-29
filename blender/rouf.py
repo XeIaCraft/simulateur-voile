@@ -25,6 +25,11 @@ def pont_av(x, z): h = H(z); Q = [(1, 0), (.9, .011), (.8, .018), (.65, .027), (
 def pont_lat(x, z): h, w = H(z), cabW(z); m = (h + w) / 2; return SH(z) + (lerp(0, .015, (h - x) / (h - m)) if x > m else lerp(.015, .03, min(1, (m - x) / (m - w - .03))))
 pieces.append(nappe('raccord', [[P(x, max(pont_lat(x, z) if z > ZF else 0, pont_av(x, z) if z < ZF + .03 else 0) + e, z) for x in [lerp(H(z) * .94, .3, i / 9) for i in range(10)]] for z, e in ((ZF + .075, -.001), (ZF + .068, .0022), (ZF + .02, .0022), (ZF, .0022), (ZF - .02, .0022), (ZF - .068, .0022), (ZF - .075, -.001))], GEL)); tourner(pieces[-1], lambda f: f.normal.z)
 
+# ouverture de la descente, sous le capot coulissant : le toit est coupé net, puis ouvert
+bm = bmesh.new(); bm.from_mesh(moule.data)
+for co, no in ((P(.286, 0, 0), P(1, 0, 0)), (P(0, 0, 1.24), P(0, 0, 1))): bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces], plane_co=co, plane_no=no, dist=1e-5)
+bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().x < .286 and -f.calc_center_median().y > 1.24], context='FACES'); bm.to_mesh(moule.data); bm.free()
+
 # ---------- hublots : plexiglas fumé collé dans la paroi, joint noir autour ----------
 def paroi(z, v, off=0):
     r = RH(z); s = SH(z); w = cabW(z); k = min(1, r / .3); a, c = Vector((w, s + .033 + .03 * k)), Vector((w - .07 * chute(z), s + r - .055 * k)); p = a.lerp(c, v); n = Vector((c.y - a.y, a.x - c.x)).normalized(); return p + n * off, (c - a).length

@@ -40,3 +40,19 @@ Image.fromarray(u8(srgb(c))).save(D + '/cuir_couleur.png'); Image.fromarray(u8(r
 # ---------- toile de bateau : armure simple, 32 x 32 fils sur 32 mm ----------
 n = 256; y, x = np.mgrid[0:n, 0:n] / n * 32; ix, iy = np.floor(x), np.floor(y); a, b_ = x - ix - .5, y - iy - .5; dessus = (ix + iy) % 2 == 0; h = np.where(dessus, np.cos(np.pi * a) ** .7 * (.55 + .45 * np.cos(np.pi * b_)), np.cos(np.pi * b_) ** .7 * (.55 + .45 * np.cos(np.pi * a))) * .00022
 Image.fromarray(u8(relief(h, .032 / n, .032 / n))).save(D + '/toile_relief.png')
+
+# ---------- intérieur : placage de teck verni (1,2 m de large, 2,4 m de haut) et plancher à filets clairs (8 lattes de 60 mm, 1,92 m de long) ----------
+W, H = 1024, 1024; X, Y = np.meshgrid(np.arange(W) / W, np.arange(H) / H); PL = 4; lp = W // PL; onde, fin, pores = bruit(H, W, 2, 5, 2.), bruit(H, W, 9, 300, 1.2), bruit(H, W, 26, 420, 1.1)
+ph = np.zeros((H, W)); ton = np.zeros((H, W))
+for i in range(PL):                                                            # quatre feuilles de placage posées en livre : le dessin se répond de l'une à l'autre
+    s = slice(i * lp, i * lp + lp); p = (np.arange(lp) + .5) / lp; p = p if i % 2 else 1 - p; w = onde[:, :lp] if i % 2 else onde[:, :lp][:, ::-1]; bosse = np.exp(-((Y[:, :lp] - .5) / .33) ** 2)
+    ph[:, s] = 7.5 * p[None, :] + 1.9 * bosse * (1 - p[None, :]) ** 2 + .16 * w; ton[:, s] = .012 * i * (i % 2 * 2 - 1)
+ph += .10 * np.sin(2 * np.pi * (Y * 2 + X)); cernes = (ph % 1) ** 2.4; pore = np.clip((pores - 1.25) / .9, 0, 1); large = bruit(H, W, 2, 3, 2.)
+m = np.clip(.24 + .40 * cernes + .060 * fin + .030 * large + ton + .30 * pore, 0, 1)[..., None]; c = np.array([.43, .215, .085]) * (1 - m) + np.array([.150, .062, .022]) * m
+Image.fromarray(u8(srgb(c))).save(D + '/bois_couleur.png')
+N = 8; L = W // N; x = (np.arange(W) % L + .5) / L; fin, lent, pores = bruit(H, W, 12, 330, 1.3), bruit(H, W, 3, 20), bruit(H, W, 36, 420, 1.1); c = np.zeros((H, W, 3))
+for i in range(N):
+    s = slice(i * L, i * L + L); p = np.arange(L)[None, :] / L; a, b = rng.uniform(3, 8), rng.uniform(-.6, 1.6); q = (((p - b) ** 2 * a + lent[:, s] * .3 + .3 * np.sin(2 * np.pi * (Y[:, s] + rng.random()))) % 1) ** 2.6
+    m = np.clip(.30 + .30 * q + .075 * fin[:, s] + .35 * np.clip((pores[:, s] - 1.2) / .9, 0, 1) + rng.normal(0, .06), 0, 1)[..., None]; c[:, s] = np.array([.37, .19, .080]) * (1 - m) + np.array([.150, .068, .027]) * m
+bord = np.minimum(x, 1 - x) * .06; filet = np.clip((.0032 - bord) / .0004 + .5, 0, 1)[None, :, None]; c = c * (1 - filet) + np.array([.56, .43, .27]) * (1 + .05 * fin[..., None]) * filet; c *= 1 - .35 * np.exp(-((bord - .0034) / .0005) ** 2)[None, :, None]
+Image.fromarray(u8(srgb(c))).save(D + '/plancher_couleur.png')

@@ -105,8 +105,8 @@ def ybas(x):
     return bas[-1][1]
 xsb = sorted({0., .15, WO, *[x for x, _ in bas], *[cab * k for k in (.3, .45, .62, .8)], cab - .07, cab - .035, cab - .002}); xsb = [x for i, x in enumerate(xsb) if x == WO or not any(abs(x - y) < .004 for y in xsb[:i] + ([WO] if x < WO else []))]; LINT = lambda x: ytoit(x) - .05
 niv = lambda x: [ybas(x) - .012, *[max(ybas(x) + .002 * i, y) for i, y in enumerate((.60, .70, .78, SEUIL))], *[max(ybas(x) + .01, lerp(SEUIL, LINT(x), i / 3)) for i in (1, 2, 3)], ytoit(x) - .022]
-grille_ = [[P(x, min(y, ytoit(x) - .022), Z1) for y in niv(x)] for x in xsb]; pieces.append(nappe('mur', grille_, GEL, lambda i, j: xsb[i] < WO - 1e-6 and 4 <= j < 7))
-R = [[P(x, ytoit(x) - .022 + .022 * math.sin(a), Z1 - (Z1 - ZR) * (1 - math.cos(a))) for x in xsb] for a in [math.pi / 2 * i / 4 for i in range(5)]]; pieces.append(nappe('arrondi', [list(r) for r in R], GEL))
+grille_ = [[P(x, min(y, ytoit(x) - .022), Z1) for y in niv(x)] for x in xsb]; pieces.append(nappe('mur', grille_, GEL, lambda i, j: xsb[i] < WO - 1e-6 and j >= 4))   # ouverte jusqu'en haut : le capot la coiffe
+R = [[P(x, ytoit(x) - .022 + .022 * math.sin(a), Z1 - (Z1 - ZR) * (1 - math.cos(a))) for x in xsb] for a in [math.pi / 2 * i / 4 for i in range(5)]]; pieces.append(nappe('arrondi', [list(r) for r in R], GEL, lambda i, j: xsb[j] < WO - 1e-6))
 # encadrement en teck, panneau du bas en plexi fumé, intérieur et échelle
 def barre(nom, a, c, l, e, mat, u=0):
     """Tasseau aux arêtes cassées, de a à c. l : largeur en travers, e : épaisseur vers l'arrière."""
@@ -115,20 +115,23 @@ def barre(nom, a, c, l, e, mat, u=0):
     for p in me.polygons:
         for li, vi in zip(p.loop_indices, p.vertices): x = v[vi]; lu.data[li].uv = ((u + .16 + .68 * ((x - a).dot(t) / l + .5)) / 8, (x - a).dot(d) / TV + u * .13)
     return tourner(objet(nom, me, mat, True, 30), lambda f: -f.normal.y)
-zf = Z1 + .001; yl = LINT(WO); pieces += [barre('mont', P(WO + .012, SEUIL - .03, zf), P(WO + .012, yl + .02, zf), .042, .018, TECK, 1), barre('seuil', P(-.02, SEUIL - .012, zf), P(WO + .033, SEUIL - .012, zf), .046, .024, TECK, 3), barre('lint', P(-.02, yl + .008, zf), P(WO + .033, yl + .008, zf), .040, .020, TECK, 5)]
-pieces += [boite('planche', -.06, WO - .006, SEUIL - .01, SEUIL + .27, Z1 - .022, Z1 - .010, PLEXI, .003, 1)]
+zf = Z1 + .001; yl = LINT(WO); pieces += [barre('mont', P(WO + .012, SEUIL - .03, zf), P(WO + .012, yl + .034, zf), .042, .018, TECK, 1), barre('seuil', P(-.02, SEUIL - .012, zf), P(WO + .033, SEUIL - .012, zf), .046, .024, TECK, 3)]
+# ce qui s'ouvre : deux panneaux de descente qui se tirent vers le haut, un capot qui coulisse vers l'avant
+HP = (yt0 := s1 + .588) - SEUIL + .006; panneaux = [boite('panneau_b', -.06, WO - .004, SEUIL - .008, SEUIL + HP / 2 - .002, Z1 - .020, Z1 - .008, TECK, .003, 1, 3), boite('panneau_h', -.06, WO - .004, SEUIL + HP / 2, SEUIL + HP - .004, Z1 - .020, Z1 - .008, PLEXI, .003, 1)]
+vieux = []                                                                      # l'intérieur simple, vu de loin seulement
 # l'intérieur s'évase derrière la cloison : une paroi vue par la tranche percerait en pointillés
-inter = objet('inter', maille('inter', [P(x, y, z) for z, l, h in ((Z1 - .012, WO + .02, LINT(0) + .02), (Z1 - .35, .98, 1.47), (Z1 - 2.45, .98, 1.47)) for x, y in ((0, -.35), (l, -.35), (l, h), (0, h))], [(k + i, k + 4 + i, k + 5 + i, k + 1 + i) for k in (0, 4) for i in range(3)] + [(9, 8, 11, 10)]), GEL, False); m = bmesh.new(); m.from_mesh(inter.data); bmesh.ops.subdivide_edges(m, edges=m.edges, cuts=3, use_grid_fill=True); m.to_mesh(inter.data); m.free(); tourner(inter, lambda f: (P(.1, .6, Z1 - .7) - f.calc_center_median()).dot(f.normal)); pieces.append(inter)
+inter = objet('inter', maille('inter', [P(x, y, z) for z, l, h in ((Z1 - .012, WO + .02, LINT(0) + .02), (Z1 - .35, .98, 1.47), (Z1 - 2.45, .98, 1.47)) for x, y in ((0, -.35), (l, -.35), (l, h), (0, h))], [(k + i, k + 4 + i, k + 5 + i, k + 1 + i) for k in (0, 4) for i in range(3)] + [(9, 8, 11, 10)]), GEL, False); m = bmesh.new(); m.from_mesh(inter.data); bmesh.ops.subdivide_edges(m, edges=m.edges, cuts=3, use_grid_fill=True); m.to_mesh(inter.data); m.free(); tourner(inter, lambda f: (P(.1, .6, Z1 - .7) - f.calc_center_median()).dot(f.normal)); vieux.append(inter)
 # ce qu'on aperçoit d'en haut : plancher, banquettes, table à abattants, équipets, cloison et sa porte
 zi = lambda q: Z1 - q
-pieces += [boite('sol', -.06, .44, -.36, -.335, zi(2.42), zi(.03), TECK, .003, 1), boite('caisson', .43, .97, -.35, .04, zi(2.42), zi(.75), TECK, .006, 1, 5), boite('assise', .41, .96, .04, .17, zi(2.40), zi(.77), TOILE, .035, 3), boite('dossier', .84, .965, .19, .60, zi(2.40), zi(.77), TOILE, .035, 3),
+vieux += [boite('sol', -.06, .44, -.36, -.335, zi(2.42), zi(.03), TECK, .003, 1), boite('caisson', .43, .97, -.35, .04, zi(2.42), zi(.75), TECK, .006, 1, 5), boite('assise', .41, .96, .04, .17, zi(2.40), zi(.77), TOILE, .035, 3), boite('dossier', .84, .965, .19, .60, zi(2.40), zi(.77), TOILE, .035, 3),
            boite('table', -.06, .25, .30, .325, zi(2.05), zi(1.15), TECK, .010, 2, 1), boite('rebord', .238, .25, .322, .345, zi(2.03), zi(1.17), TECK, .004, 1, 1), boite('pied', -.06, .05, -.34, .30, zi(1.64), zi(1.56), TECK, .006, 1, 3), boite('equipet', .80, .97, .78, 1.16, zi(2.42), zi(.40), GEL, .012, 2), boite('lisse', .775, .80, .75, .785, zi(2.42), zi(.38), TECK, .006, 1, 2),
            boite('cloison', .27, .98, -.35, 1.47, zi(2.44), zi(2.40), TECK, .004, 1, 6), boite('porte', -.06, .255, -.31, 1.38, zi(2.445), zi(2.42), TECK, .006, 1, 4), boite('bati', .245, .29, -.33, 1.42, zi(2.43), zi(2.38), TECK, .005, 1, 2), boite('meuble', .46, .97, -.35, .52, zi(.73), zi(.06), TECK, .006, 1, 7), boite('plan', .44, .97, .52, .555, zi(.75), zi(.05), GEL, .010, 2)]
-for k in range(4): pieces.append(boite(f'marche{k}', -.06, .23, .52 - .26 * k, .55 - .26 * k, Z1 - .24 - .09 * k, Z1 - .06 - .09 * k, TECK, .004, 1, k))
+for k in range(4): vieux.append(boite(f'marche{k}', -.06, .23, .52 - .26 * k, .55 - .26 * k, Z1 - .24 - .09 * k, Z1 - .06 - .09 * k, TECK, .004, 1, k))
 
 # ---------- capot coulissant ----------
 z_ = lambda q: Z1 - q; yt = s1 + .59
-pieces += [boite('capot', -.06, .345, yt + .004, yt + .052, z_(.76), z_(-.022), GEL, .016, 3), boite('vitre', -.06, .285, yt + .046, yt + .0565, z_(.66), z_(.07), PLEXI, .004, 1), boite('garage', -.06, .40, yt - .02, yt + .075, z_(1.42), z_(.72), GEL, .024, 3), boite('rail', .352, .378, yt - .04, yt + .022, z_(.74), z_(.0), TECK, .004, 1, 4)]
+capot = [boite('capot', -.06, .345, yt + .004, yt + .052, z_(.70), z_(-.022), GEL, .016, 3), boite('vitre', -.06, .285, yt + .046, yt + .0565, z_(.62), z_(.07), PLEXI, .004, 1), boite('poignee_c', -.06, .07, yt + .012, yt + .034, z_(-.022), z_(-.048), TECK, .006, 2, 2)]
+pieces += [boite('garage', -.06, .40, yt - .02, yt + .075, z_(1.42), z_(.72), GEL, .024, 3), boite('rail', .352, .378, yt - .04, yt + .022, z_(.74), z_(.0), TECK, .004, 1, 4)]
 # ---------- liston en teck, de l'arrière à l'étrave ----------
 zz = [zs - .002 - L * .965 * i / 64 for i in range(65)]; pr = [(.004, -.012), (.004, .024), (.0, .034), (-.008, .040), (-.026, .040), (-.034, .034), (-.038, .024), (-.038, -.004)]
 v, u, f = [], [], []; lo = 0
@@ -142,22 +145,23 @@ for p in me.polygons:
 pieces.append(tourner(objet('liston', me, TECK, True, 50), lambda f: f.normal.z))
 
 # ---------- assemblage : symétrie, normales, occlusion par sommet, export ----------
-for o in pieces:
-    if not o.data.uv_layers: l = o.data.uv_layers.new(name='UVMap')
 tourner(moule, lambda f: f.normal.z)
 for o in pieces:
     if o.name.startswith(('mur', 'arrondi', 'raccord')): tourner(o, lambda f: f.normal.dot(P(0, .5, 1)))
-choisir(pieces); bpy.ops.object.join(); ck = pieces[0]; ck.name = ck.data.name = 'cockpit'
-m = ck.modifiers.new('miroir', 'MIRROR'); m.use_axis = (True, False, False); m.use_bisect_axis = (True, False, False); m.use_clip = True; m.merge_threshold = 2e-4; choisir([ck]); bpy.ops.object.modifier_apply(modifier='miroir')
-bm = bmesh.new(); bm.from_mesh(ck.data); bmesh.ops.triangulate(bm, faces=[p for p in bm.faces if len(p.verts) > 4]); bm.to_mesh(ck.data); bm.free()
-bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.object.mode_set(mode='OBJECT')
-w = ck.modifiers.new('n', 'WEIGHTED_NORMAL'); w.keep_sharp = True; w.weight = 60; bpy.ops.object.modifier_apply(modifier='n')
-ombrer(ck, mini=0); at = ck.data.color_attributes['Col']
+def monter(L, nom):
+    """Assemble, complète l'autre bord, adoucit les normales."""
+    for o in L:
+        if not o.data.uv_layers: o.data.uv_layers.new(name='UVMap')
+    choisir(L); bpy.ops.object.join(); ck = L[0]; ck.name = ck.data.name = nom
+    m = ck.modifiers.new('miroir', 'MIRROR'); m.use_axis = (True, False, False); m.use_bisect_axis = (True, False, False); m.use_clip = True; m.merge_threshold = 2e-4; choisir([ck]); bpy.ops.object.modifier_apply(modifier='miroir')
+    bm = bmesh.new(); bm.from_mesh(ck.data); bmesh.ops.triangulate(bm, faces=[p for p in bm.faces if len(p.verts) > 4]); bm.to_mesh(ck.data); bm.free()
+    w = ck.modifiers.new('n', 'WEIGHTED_NORMAL'); w.keep_sharp = True; w.weight = 60; bpy.ops.object.modifier_apply(modifier='n'); return ck
+ck, vx, cp_, pn = monter(pieces, 'cockpit'), monter(vieux, 'interieur'), monter(capot, 'capot'), monter(panneaux, 'panneaux'); ombrer(ck, mini=0); at = ck.data.color_attributes['Col']
 for q, v in zip(at.data, ck.data.vertices):
-    x, y, z = abs(v.co.x), v.co.z, -v.co.y; a = q.color[0]
-    if z < Z1 - .003 and x < 1.0 and y < s1 + .53: a = max(a, .34) * .62 * max(.38, 1 - (Z1 - z) / 3.2) * min(1, .55 + max(0, y) * .4)   # l'intérieur : la lumière n'entre que par la descente
-    else: a = max(.45 if FEN[0] - .01 < z < FEN[1] + .01 and H(z) - x < .688 and SE < y < SH(z) + haut(z) - .02 and H(z) - x > .45 else .16, a)
-    q.color = (a, a, a, 1)
-print('sommets', len(ck.data.vertices), 'faces', len(ck.data.polygons)); exporter([ck], os.path.join(SORTIE, 'cockpit.glb'))
+    x, y, z = abs(v.co.x), v.co.z, -v.co.y; a = max(.45 if FEN[0] - .01 < z < FEN[1] + .01 and H(z) - x < .688 and SE < y < SH(z) + haut(z) - .02 and H(z) - x > .45 else .16, q.color[0]); q.color = (a, a, a, 1)
+ombrer(vx, mini=0, autres=[ck])
+for q, v in zip(vx.data.color_attributes['Col'].data, vx.data.vertices): y, z = v.co.z, -v.co.y; a = max(q.color[0], .34) * .62 * max(.38, 1 - (Z1 - z) / 3.2) * min(1, .55 + max(0, y) * .4); q.color = (a, a, a, 1)   # la lumière n'entre que par la descente
+ombrer(cp_, mini=.5, autres=[ck]); ombrer(pn, mini=.5, autres=[ck])
+print('sommets', len(ck.data.vertices), 'faces', len(ck.data.polygons)); exporter([ck, vx, cp_, pn], os.path.join(SORTIE, 'cockpit.glb'))
 
-if len(sys.argv) > 1: rendre(sys.argv[1], [((.55, 2.35, 4.75), (-.25, .85, 2.3)), ((-1.9, 2.3, 4.6), (.1, .9, 2.6)), ((.05, 1.75, 3.5), (-.1, 1.1, 1.9)), ((.2, 1.9, 2.1), (-1.0, 1.1, 3.4))])
+if len(sys.argv) > 1: rendre(sys.argv[1], [((.55, 2.35, 4.75), (-.25, .85, 2.3)), ((-1.9, 2.3, 4.6), (.1, .9, 2.6)), ((.05, 1.75, 3.5), (-.1, 1.1, 1.9)), ((.1, 2.9, 2.9), (0, 1.1, 1.3))])

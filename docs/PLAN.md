@@ -26,7 +26,7 @@ La pédagogie et les graphismes viennent après.
 - ~~Carte de 20 km sur 24 : côte, îles, cinq ports avec leur balisage, dangers, phares ; temps accéléré sous pilote~~ fait
 - ~~Météo qui évolue, bulletin et baromètre, marée et courants qui tournent, mer selon la distance à la côte, jour et nuit~~ fait. Reste : longue houle du large, orage, vent dévié par les reliefs
 - ~~Postes de barre d'après les photos envoyées par la personne le 28 décembre 2026 (roue inox ou gainée, colonne et compas sous dôme, arceau, deux manettes et pupitre du catamaran)~~ fait
-- ~~Vue réelle : première personne, aucun élément à l'écran, on touche les vraies choses (roue, manette, bouts, leviers), on marche librement à bord, l'équipier se voit et s'appelle en le touchant~~ fait. Reste : descendre dans une vraie cabine modélisée, où le tableau électrique, la carte et le moteur sont de vrais objets et non des gros plans ; tenir un objet en main ; le port à pied en entier
+- ~~Vue réelle : première personne, aucun élément à l'écran, on touche les vraies choses (roue, manette, bouts, leviers), on marche librement à bord, l'équipier se voit et s'appelle en le touchant~~ fait. La cabine du croiseur est modélisée : on y descend par l'échelle, le tableau électrique, la carte, le livre de bord et la VHF sont de vrais objets. Derrière l'échelle, le moteur : vannes, filtres, jauge, pompe à eau, courroie. Reste : les cabines des autres bateaux ; tenir un objet en main ; le port à pied en entier
 - **Le monde entier** (demandé le 28 décembre 2026) : ~~relief et fonds réels, côtes, bâtiments, rues, arbres et ports réels, marée de 5 575 stations, Soleil et Lune à l'heure vraie, recentrage au large, voyage qui continue application fermée, climat de la région sans réseau, vrai vent, vraie houle, vrais courants d'Open-Meteo, couleurs du sol d'après les images satellites, vraies balises, vrais phares, roches qui découvrent, coffres avec leurs bateaux, prise de coffre à la gaffe~~ fait. Reste : balises là où OpenStreetMap en a peu (États-Unis : cartes libres de la NOAA), hauteur exacte des roches, déferlement et vagues qui tournent autour des pointes. Les leçons gardent leur plan d'eau inventé
 - Fatigue et froid, avaries (bout qui casse, voile déchirée, filet dans l'hélice)
 
@@ -54,7 +54,7 @@ Terminé quand : les vues barre, winch et piano ne laissent plus voir de forme b
 
 - Mains et avant-bras réalistes à la barre, au winch et sur les bouts
 - Équipier crédible, ou absent si le résultat n'est pas bon
-- Intérieur : descente, carré, table à cartes, cuisine
+- ~~Intérieur : descente, carré, table à cartes, cuisine~~ fait sur le croiseur
 
 ## 5. Les bateaux
 
