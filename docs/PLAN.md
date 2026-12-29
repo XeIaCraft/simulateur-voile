@@ -2,102 +2,221 @@
 
 **L'idée, dans les mots de la personne** : l'équivalent de Microsoft Flight Simulator, mais pour la voile, et sur mobile. À côté des leçons, on est un personnage au port : on s'y promène, on prépare son bateau, et on part en mer depuis le ponton.
 
-L'ordre ci-dessous peut changer : la chaîne « modèle Blender, textures, jeu » du cockpit sert ensuite à tout le reste.
-
 Chaque étape se termine par une version installable et des images comparées à `images/objectif-qualite.jpg`.
 
 ## Déjà fait
 
-- Huit bateaux : dériveur, quillard, croiseur, ketch, goélette, catamaran habitable, IMOCA, trimaran de course
-- Port, balisage, coffres, haut-fond, île, courant, trafic avec priorités
-- 43 leçons avec démonstrations, toutes jouées par le pilote automatique
-- Bouts réels : bloqueurs, taquets, self-tailers et frein de guindeau qu'on ouvre et ferme ; un bout que rien ne retient file sous sa charge ; hale-bas et bordure changent la forme et la force de la voile ; écoutes tendues ou molles selon la charge
-- Navigation : table à cartes tactile (route, sondes, symboles), relèvements aux jumelles à compas, estime, courant, alignement, feux
-- Simulation en conditions réelles sur les huit bateaux : bateau froid et amarré, batteries, vannes, gazole et panne sèche, hors-bord au lanceur, amarres, housse, drisse, goupille de l'enrouleur à l'étrave, ris, changement de voile d'avant, mouillage, équipier à qui on montre un geste ; instruments à aiguille
-- Postes à bord : barre, winchs, piano, étrave (complets sur les trois grands bateaux)
+- Huit voiliers : dériveur, quillard, croiseur, ketch, goélette, catamaran habitable, IMOCA, trimaran de course
+- 43 leçons avec démonstrations, toutes jouées par le pilote automatique ; écran des leçons allégé
+- Simulation en conditions réelles, à la première personne, sans rien à l'écran : armer le bateau, voiles, bouts, moteur, amarres, avaries, chute à la mer, montée au mât, bout dans l'hélice à couper sous l'eau
+- Cabine et moteur du croiseur en vraie 3D
+- Le monde entier : relief, fonds, ports, balises et phares réels, marée, vent, houle et courants du jour, Soleil et Lune à l'heure vraie, voyage qui continue application fermée
+- Port à pied : pontons, passerelle et quai
+- Tuto et aides qu'on montre ou cache ; manette PS4 dans tous les modes
+- Permis côtier : 517 questions, examen blanc, 12 cas concrets, examinateur en navigation libre
 - VR sur téléphone, testée seulement avec des capteurs simulés
-- Fabrication automatique de l'APK
-- Mises à jour automatiques à l'ouverture de l'application, avec retour en arrière si une version ne démarre pas
+- APK fabriquée par GitHub, essai sur un téléphone virtuel, mises à jour à l'ouverture avec retour en arrière
 
-## 0. Simulation : la suite (priorité demandée le 28 décembre 2026)
+## Ordre proposé (29 décembre 2026)
 
-La pédagogie et les graphismes viennent après.
+1. **Petits défauts et retours du premier essai à la manette** (A)
+2. **Un seul accueil pour tous les modes** (B) : les permis, l'atelier et les bateaux à moteur viendront s'y ranger
+3. **Le son** (C)
+4. **L'atelier : pannes et réparations du moteur** (D), sur le croiseur d'abord
+5. **Un premier bateau à moteur** (E), puis la pratique du permis côtier (F)
+6. **Le permis hauturier** (F)
+7. **Les intérieurs** (G) : catamaran, ketch, goélette, IMOCA, trimaran
+8. **Les ports** (H)
+9. **Les eaux intérieures** (F) : canaux et écluses, un nouveau terrain de jeu
+10. **Plongée** (K), **personnalisation** (L)
 
-- ~~Carte de 20 km sur 24 : côte, îles, cinq ports avec leur balisage, dangers, phares ; temps accéléré sous pilote~~ fait
-- ~~Météo qui évolue, bulletin et baromètre, marée et courants qui tournent, mer selon la distance à la côte, jour et nuit~~ fait. Reste : longue houle du large, orage, vent dévié par les reliefs
-- ~~Postes de barre d'après les photos envoyées par la personne le 28 décembre 2026 (roue inox ou gainée, colonne et compas sous dôme, arceau, deux manettes et pupitre du catamaran)~~ fait
-- ~~Vue réelle : première personne, aucun élément à l'écran, on touche les vraies choses (roue, manette, bouts, leviers), on marche librement à bord, l'équipier se voit et s'appelle en le touchant~~ fait. La cabine du croiseur est modélisée : on y descend par l'échelle, le tableau électrique, la carte, le livre de bord et la VHF sont de vrais objets. Derrière l'échelle, le moteur : vannes, filtres, jauge, pompe à eau, courroie. Reste : les cabines des autres bateaux ; tenir un objet en main ; le port à pied en entier
-- ~~Rester à bord : ligne de vie, gilet et longe, chutes par gros temps, homme à la mer pour soi et pour l'équipier, retour au moteur, bouée, bout, échelle~~ fait. Reste : l'équipier qui revient à la voile seule, hélitreuillage et fusées, balise de détresse
-- **Le monde entier** (demandé le 28 décembre 2026) : ~~relief et fonds réels, côtes, bâtiments, rues, arbres et ports réels, marée de 5 575 stations, Soleil et Lune à l'heure vraie, recentrage au large, voyage qui continue application fermée, climat de la région sans réseau, vrai vent, vraie houle, vrais courants d'Open-Meteo, couleurs du sol d'après les images satellites, vraies balises, vrais phares, roches qui découvrent, coffres avec leurs bateaux, prise de coffre à la gaffe~~ fait. Reste : balises là où OpenStreetMap en a peu (États-Unis : cartes libres de la NOAA), hauteur exacte des roches, déferlement et vagues qui tournent autour des pointes. Les leçons gardent leur plan d'eau inventé
-- ~~Gros temps : embruns, paquets de mer, pont mouillé, eau dans la cale, froid, sommeil, voile déchirée, écoute cassée, courroie, filtre encrassé, avec leurs réparations~~ fait
-- ~~Drisse de grand-voile qui s'use et qui casse, balancine à la place, montée au mât en chaise, à deux au winch ou seul au palan, têtes de mât modélisées~~ fait sur les six grands bateaux. Reste : l'équipier qui monte à ma place, une ampoule grillée là-haut, les drisses de foc et de spi qui s'usent elles aussi
-- ~~Vraies falaises : relief au laser, roche du pays, éboulis au pied, arbres là où l'image du ciel en montre~~ fait. Reste : aiguilles et arches, qu'une carte de hauteurs ne peut pas porter (Étretat) ; bâtiments remarquables ; vagues qui déferlent sur les roches
-- ~~Vent dévié par le relief : dévent, rafales qui tombent des parois, matelas d'air, accélération aux caps, visibles sur l'eau~~ fait. Reste : brises de terre et de mer (celles de la météo seulement), vent catabatique la nuit, champ plus fin que 128 m dans les calanques étroites
-- ~~Ce qui se prend : casiers et filets, bout dans l'hélice à couper à la gaffe puis au couteau en plongée, algues dans le filtre à eau de mer, tour qui mord sur le winch~~ fait. Reste : algues sur la quille, dérive de l'annexe ou d'un cordage du bord dans l'hélice
+Les graphismes (I) et la physique (J) avancent à chaque étape.
 
-## 1. Le cockpit du croiseur à la qualité du winch
+# Liste complète
 
-- Three.js récent et chargement de modèles glTF (fait). Les tests doivent rester verts.
-- Scripts Blender dans `blender/` : winchs, hiloires, bancs et plancher en teck, roue et console, compas, piano et bloqueurs, descente, filières, rouf.
-- Dépliage, puis textures : couleur, relief, rugosité et métal, occlusion ambiante. Pas de soleil enregistré.
-- Export `.glb` compressé dans `ressources/`, chargement dans le jeu. Les pièces mobiles restent séparées : tambours, manivelles, roue, manette, bloqueurs, chariots.
-- Garder les positions de `DECK` et les postes actuels.
+Demandée le 29 décembre 2026. Les idées de la personne sont marquées ★.
 
-Terminé quand : les vues barre, winch et piano ne laissent plus voir de forme brute, les leçons passent toutes, et le jeu reste fluide sur le téléphone.
+## A. À régler vite
 
-## 2. Lumière, ciel et mer
+- A1. Corriger d'après l'essai d'une vraie manette PS4 ; VR à la manette : voiles et bouts
+- A2. Écran couché : la marque du but passe sur une pastille ; écrans VR, jumelles et permis à mettre au style allégé
+- A3. Bras hérissés quand on baisse les yeux à la barre de l'IMOCA et du trimaran
+- A4. Ports serrés avec du vent (Camaret) : sortir sans rester collé au ponton, garde montante et équipier au ponton
+- A5. Budget dépassé à pied dans les grands ports ; arbres qui apparaissent d'un coup
+- A6. Panne d'Android vue une fois sur le téléphone virtuel, cause inconnue
+- A7. Bouton « envoyer un rapport » : image, réglages, fluidité et dernières erreurs dans un seul fichier à partager
+- A8. Sauvegarde qu'on exporte et qu'on reprend sur un autre téléphone
+- A9. Réglage de qualité (économe, normal, beau) et mesure de fluidité sur un vrai téléphone
 
-- Ciel et éclairage plus réalistes pour chaque ambiance, reflets cohérents sur l'inox et le gelcoat
-- Mer : ~~embruns, gouttes~~ fait ; écume, transparence près du bord, étrave qui fend l'eau
+## B. Les modes, lissés ★
 
-## 3. Voiles et cordages
+- B1. Un accueil unique avec les mêmes écrans partout : apprendre la voile, naviguer, bateaux à moteur, permis, atelier, mon bateau et moi
+- B2. Un seul carnet de progression : leçons, questions, milles parcourus, manœuvres réussies, avaries réparées
+- B3. Passer d'un mode à l'autre sans rupture : une question ratée ouvre la manœuvre, une manœuvre ratée ouvre la leçon
+- B4. Les leçons jouées dans la vue réelle, avec les mêmes gestes que la simulation, et dans de vrais ports
+- B5. Trois niveaux d'aide partout : guidé, aides à la demande, rien
+- B6. Leçons manquantes : hisser et affaler, départ et arrivée au ponton à la voile, empannage de spi, gros temps, réduire en route, échouage, remorquage, navigation à deux, réglages fins
+- B7. Scénarios : convoyage, sauvetage, brume, panne au mauvais moment, entrée de nuit
+- B8. Régates et défis : départ, règles de course, fantôme de son meilleur parcours, polaires
+- B9. Plus tard : naviguer à plusieurs
 
-- Tissu avec coutures, lattes, plis et transparence. Faseyement crédible.
-- Cordages tressés, tendus ou mous selon la charge (fait pour les écoutes et le hale-bas), qui passent vraiment par les poulies et les chariots (à faire : l'écoute de génois va droit au chariot, le bout qui file ne s'étale pas dans le cockpit)
+## C. Le son ★
 
-## 4. Présence à bord
+Aujourd'hui les sons sont fabriqués par le téléphone : vent, eau, voile, moteur, cliquet de winch.
 
-- Mains et avant-bras réalistes à la barre, au winch et sur les bouts
-- Équipier crédible, ou absent si le résultat n'est pas bon
-- ~~Intérieur : descente, carré, table à cartes, cuisine~~ fait sur le croiseur
+- C1. Son placé dans l'espace : on entend d'où vient la voile, le moteur, un autre bateau
+- C2. Vrais enregistrements libres de droits, ou synthèse bien plus fine : vent dans les haubans selon la force, voile qui faseye, claque ou se gonfle, écoute qui file, poulies, bôme, bloqueurs, chaîne et guindeau
+- C3. Moteurs : préchauffage, démarreur, ralenti, charge, chaque panne à son bruit ; hors-bord
+- C4. Eau sur la coque selon la vitesse et l'endroit, étrave qui tape, sillage, vagues sur les rochers et la plage
+- C5. Dedans : bruits étouffés, craquements, pompe de cale, vaisselle, pluie sur le pont
+- C6. Port : drisses qui battent, goélands, passants, cloche, sirène, corne de brume ; ambiances selon le lieu et l'heure
+- C7. Voix de l'équipier, de la VHF et du bulletin
+- C8. Sous l'eau : souffle, bulles, hélice d'un bateau qui passe
 
-## 5. Les bateaux
+## D. L'atelier : pannes et réparations ★
 
-- Même qualité pour le quillard, le ketch, la goélette et le dériveur
-- Postes manquants : artimon, misaine, piano du quillard, tous les postes du dériveur
-- **Catamaran habitable** (fait) : deux coques, poste de barre surélevé, deux moteurs et deux manettes, réduction d'après le vent apparent, chavirage sans retour. Reste à faire : l'intérieur du carré, voir à travers les vitres, l'annexe qu'on met à l'eau, le spi ou le gennaker, l'équipier dans le cockpit du bas
-- **IMOCA** (fait) : 60 pieds, course au large en solitaire, quille pivotante, foils, ballasts, mât-aile, gennaker, bastaques. Reste à faire : le J3 et le grand gennaker sur emmagasineur, le matossage des voiles, la bastaque qu'on choque et borde soi-même, dormir et pilote automatique réglable, l'intérieur
-- **Trimaran de course** (fait) : 21 m, trois coques, foils courbes dans les flotteurs, mât-aile qui pivote, coque centrale qui vole, chavirage. Reste à faire : le mât qui bascule au vent, la dérive et le safran central qu'on relève, les gerbes d'eau aux étraves, l'intérieur, l'équipage au complet
-- La physique connaît la stabilité à deux coques et deux moteurs. Elle connaît aussi la portance des foils, la quille pivotante et les ballasts. Elle doit encore apprendre la coque qui vole. Comparer à des polaires publiées.
+Déjà là : vannes, filtre à eau de mer, turbine, courroie, filtre à gazole, purge, huile, batteries, panne sèche, bout dans l'hélice, voile déchirée, écoute et drisse cassées, voie d'eau.
 
-## 6. Le port à pied
+- D1. Trouver la panne aux signes : fumée noire, blanche ou bleue, eau à l'échappement, température, alarme, bruit, odeur, voyants
+- D2. Démonter pour de vrai : outils en main, vis, colliers, joints, pièces posées, remontage dans l'ordre, erreurs qui se paient
+- D3. Pannes de démarrage : batterie, cosse oxydée, coupe-batterie, démarreur, relais, préchauffage, tirette d'arrêt
+- D4. Pannes de gazole : eau ou bactéries dans le réservoir, prise d'air, pompe, injecteur, réservoir encrassé
+- D5. Pannes d'eau : vanne, durite, collier, échangeur, calorstat, coude d'échappement, sac plastique sur la prise d'eau
+- D6. Pannes de charge et de transmission : alternateur, courroie, câble de gaz et d'inverseur, inverseur, presse-étoupe, anode, hélice
+- D7. Hors-bord : bougie noyée, lanceur cassé, clavette ou goupille d'hélice, carburateur, coupe-circuit, refroidissement bouché
+- D8. Entretien : vidange, heures, filtres, anodes, hivernage et remise en route ; pièces de rechange en quantité limitée
+- D9. Le reste du bord : électricité, fusibles, pompes, toilettes et vannes, gaz, guindeau, pilote, propulseur ; ampoule grillée en tête de mât, drisses de foc et de spi qui s'usent
+- D10. Avaries graves : barre cassée et barre de secours, hauban, démâtage, enrouleur bloqué, ancre coincée, collision, incendie
+- D11. Mode atelier : la pièce sur l'établi, vue éclatée, puis la même panne en mer
+- D12. Carénage : sortir le bateau, laver, antifouling, passe-coques, hélice
 
-- Un personnage à la première personne : marcher sur les quais, les pontons et les passerelles, monter à bord et en descendre
-- Choisir son bateau au ponton, à la place d'un menu
-- Préparer le bateau : consulter la météo et la carte, ouvrir les vannes, vérifier moteur et batteries, ôter les housses, gréer et passer les écoutes, régler les défenses, puis larguer les amarres dans le bon ordre selon le vent
-- Au retour : accoster, amarrer, ranger
-- Les leçons restent accessibles directement
+## E. Bateaux à moteur ★
 
-## 7. Comportement
+En mer, un voilier se conduit sans permis : les permis ont surtout du sens avec ces bateaux.
 
-- Comparer les vitesses et la gîte à des polaires publiées pour des bateaux proches, et citer les sources
-- Vagues qui freinent et font enfourner, départ au lof, écoutes qui filent, vrilles et creux réglables
+- E1. Physique : déjaugeage, trim, saut de vague, virage serré, effet de pas de l'hélice, marche arrière, un ou deux moteurs, propulseur
+- E2. Semi-rigide, coque ouverte à hors-bord, pêche-promenade, vedette à deux moteurs
+- E3. Moto marine, avec ses règles
+- E4. Bateau fluvial de location, puis péniche
+- E5. Leçons : démarrer, accoster, créneau au ponton, mouiller, prendre une vague, remorquer, ski
+- E6. Consommation et autonomie, plein, coupe-circuit porté au poignet
+- E7. Pêche de loisir : lignes, tailles et quotas
 
-## 8. Manette, VR et gants
+## F. Les permis ★
 
-- Fait : manette PS4 (et toute manette reconnue par Android) dans tous les modes, avec point de visée, aides et réglage bouton par bouton. À essayer sur une vraie manette. En casque, seuls la barre et ✕ sont branchés : il manque les voiles et les bouts.
-- Réglage de l'écart des lentilles et du recentrage, essais sur le téléphone
-- **Gants faits maison à base d'ESP32**, après la manette : flexion des doigts, position du poignet (centrale inertielle), vibration. Se présenter au téléphone comme une manette Bluetooth (BLE HID) pour marcher avec le même code, puis un mode plus riche en Bluetooth LE pour la main complète. Prévoir le code de l'ESP32 et la liste des pièces dans le dépôt.
-- Plus tard, version pour casque Quest, avec les mains sur la roue et la manivelle
+- F1. **Côtier** : la pratique en entier sur un bateau à moteur, avec un moniteur et le livret à valider ; plus de cas concrets (tractage, dépassement avec signaux, herbiers, port encombré)
+- F2. **Hauturier** : épreuve d'1 h 30 sur carte, à refaire à l'identique : règle, compas à pointes sèches, relèvements, phares, déclinaison et déviation, dérive, courant, estime, marée par la règle des douzièmes, météo, aides électroniques, matériel de sécurité ; corrigé tracé pas à pas, puis la même route en mer
+- F3. **Eaux intérieures** : 40 questions, 5 erreurs admises ; panneaux, balisage des rives, signaux sonores, montant et avalant, écluses, barrages, ponts
+- F4. Un vrai terrain fluvial : canaux, écluses qui se remplissent, rivières avec du courant et des crues, ponts et tirant d'air
+- F5. **Grande plaisance eaux intérieures** : formation pratique sur un grand bateau
+- F6. **Certificat radio (CRR)** : examen, alphabet, vraie VHF à manipuler
+- F7. Niveaux de voile, du débutant au chef de bord
+- F8. Questions tenues à jour des textes, avec leur date
+- F9. Examens d'autres pays, plus tard
 
-## 9. Sons
+Le détail des programmes hauturier et fluvial est à prendre dans l'arrêté du 28 septembre 2007 modifié avant d'écrire la première question.
 
-- Winch, écoute qui file, voile qui claque, eau sur la coque, moteur, gréement dans le vent
+## G. Bateaux et intérieurs ★
 
-## 10. Permis bateau
+- G1. Catamaran : carré, cuisine, cabines des deux coques, vitres transparentes, deux moteurs à découvrir
+- G2. Ketch et goélette : carré en bois, table à cartes, couchettes, cale moteur
+- G3. IMOCA et trimaran : cellule de vie, siège, matossage des sacs, ballasts, moteur
+- G4. Quillard et dériveur : coffres, abri d'avant, gréer et dégréer, mise à l'eau sur la cale et remorque
+- G5. La vie à bord : cuisiner, gaz, eau douce, toilettes, dormir, ranger avant de partir, ce qui n'est pas rangé vole
+- G6. Annexe : la gonfler, la mettre à l'eau, rames et petit moteur, la remorquer
+- G7. Voiles et gréement manquants : J3, grand gennaker, spi symétrique et tangon, trinquette, artimon et misaine à leur poste, bastaques à la main, dérive et safran qui se relèvent, mât qui bascule
+- G8. Autres voiliers : Optimist, dériveur solitaire, catamaran de sport, planche et foil, voilier de voyage en aluminium, vieux gréement, First 40, Mini 6.50
+- G9. Usure visible : salissures, sel, voiles fatiguées, rayures, coque sale qui freine
+- G10. Objets tenus en main : manivelle, gaffe, jumelles, lampe, couteau
 
-Fait : 517 questions sourcées, dont neuf séries de 338 questions corrigées et expliquées, 171 à vivre en mer (111 situations différentes) ; examen blanc, 12 cas concrets, examinateur en navigation libre, feux de nuit, marques de jour, feux de port, sémaphore, VHF, brume. Dix navires à moteur modélisés, avec vague d'étrave et sillage.
+## H. Les ports ★
 
-- Une vedette à moteur pilotable, pour l'épreuve pratique : démarrer, tourner au moteur seul, accoster, mouiller. Les cas se jouent aujourd'hui avec le croiseur au moteur.
-- D'autres cas : ski et tractage, dépassement dans un chenal avec les signaux sonores, herbier de posidonies.
-- Panneaux de port, puis la marée : hauteur d'eau, règle des douzièmes, courants qui tournent. La carte marine et la route sont faites.
+- H1. Vrais chenaux et vraies places : aujourd'hui ils sont calculés, pas relevés
+- H2. Les bâtiments à leur vraie forme : toits, façades, clochers, phares, remparts, enseignes ; aujourd'hui les façades sont inventées
+- H3. La vie : passants, plaisanciers, pêcheurs, voitures, chariots, chiens, terrasses, lumières du soir
+- H4. Capitainerie : place à demander à la VHF, bulletin affiché, horaires de marée, prix de la nuit, sanitaires
+- H5. Matériel : grue, cale, aire de carénage, bornes d'eau et d'électricité, station de carburant, bouées, panneaux, échelles
+- H6. Choisir son bateau en marchant sur le ponton ; monter sur les autres bateaux
+- H7. Portes de bassin, écluses et seuils, ponts mobiles, quais à la bonne hauteur, passerelle qui suit la marée
+- H8. Autres bateaux qui manœuvrent, ferries, pêcheurs qui rentrent ; amarrage à couple, cul à quai, pendille, corps-mort
+- H9. Commerces : accastilleur, voilerie, avitaillement
+- H10. Mouillages : criques, plages, descendre à terre et s'y promener
+
+## I. Graphismes ★
+
+- I1. Mer : vagues qui déferlent, écume qui reste, étrave qui fend l'eau, sillage en relief, transparence, reflets, vagues sur les rochers et les plages, gerbes aux étraves
+- I2. Ciel : vrais nuages en volume, orage, arc-en-ciel, brume accrochée aux reliefs, étoiles et Voie lactée exactes
+- I3. Lumière : soleil bas, contre-jour, éblouissement, nuit au port, phares dans la brume, gouttes sur les lunettes
+- I4. Matières : bois, inox, gelcoat et cordages au niveau du winch de l'image objectif, sur les huit bateaux
+- I5. Voiles : plis vivants, faseyement, spi en vrai tissu, ombre à travers la toile
+- I6. Cordages : bout qui file et s'étale dans le cockpit, sacs à bouts, nœuds, lovage
+- I7. Terre : arbres et maisons proches, rochers, plages, aiguilles et arches, monuments
+- I8. Faune : goélands, dauphins, fous de Bassan, méduses, phoques, baleines
+- I9. Moteur graphique : essai de WebGPU, textures par morceaux, détail selon la distance ; sans gain sur le téléphone, on garde l'actuel
+
+## J. Mer, météo et physique
+
+- J1. Vitesses et gîte comparées à des polaires publiées, sources citées
+- J2. Vagues : surf, enfournement, départ au lof, vagues qui tournent autour des pointes et se creusent sur les fonds et contre le courant
+- J3. Voiles : creux, vrille et chariots réglables avec effet visible, penons, interaction entre les voiles
+- J4. Coque qui vole, foils et chavirage plus justes ; carène sale ; bateau chargé
+- J5. Orages et foudre, grains, brises de terre et de mer, vent de nuit descendant, rafales plus fines dans les calanques
+- J6. Marées et courants locaux : raz, bancs, barres de rivière
+- J7. Échouage : béquilles, talonner, attendre, se déhaler sur une ancre
+- J8. Mouillage : nature du fond, longueur de chaîne, évitage, ancre qui chasse, ancre empennelée
+- J9. Amarres et pare-battages : chocs, frottements, dégâts visibles
+
+## K. Plongée ★
+
+Aujourd'hui on plonge en apnée sous la coque, seulement pour dégager l'hélice.
+
+- K1. Plonger quand on veut depuis l'échelle, l'annexe ou la plage : palmes, masque, tuba, combinaison, lestage
+- K2. Travaux : hélice, anodes, safran, carène à gratter, ancre coincée, passe-coque, objet perdu
+- K3. Le fond : sable, roche, posidonies, algues, laminaires, poissons, épaves, couleurs qui s'éteignent, visibilité, courant
+- K4. Bouteille : équilibrage, consommation, paliers, narcose, remontée ; niveaux et règles
+- K5. Sécurité : pavillon, distance des bateaux, plongeur en surface, chasse sous-marine réglementée
+
+## L. Personnages et personnalisation ★
+
+- L1. Bateau : nom et port d'attache, couleurs de coque, pont, bandes, voiles, taud, numéro, pavillon
+- L2. Équipement qui change le jeu : ancre, voiles, pilote, panneaux solaires, éolienne, électronique, radeau, annexe
+- L3. Soi : visage, corps, âge, peau, cheveux, barbe, tatouages, lunettes, tenues selon le temps, bottes, gants, harnais
+- L4. Équipiers à choisir, avec un caractère et des compétences ; enfants, chien
+- L5. Naturel : démarche, équilibre, regard, gestes des mains, expressions, fatigue, mal de mer, froid
+- L6. Mieux se comprendre : ordres à la voix, réponses de l'équipier, tâches confiées
+- L7. L'équipier qui revient chercher à la voile, qui monte au mât, qui prend le quart
+
+## M. Navigation, sécurité et vie en mer
+
+- M1. Radar, AIS, pilote réglable, sondeur à images, GPS à alarmes ; panne d'électronique et retour au papier
+- M2. Sextant et navigation aux astres
+- M3. Livre de bord complet, préparation de croisière, waypoints, routage météo
+- M4. Quarts, sommeil, repas, eau et vivres sur les longs voyages
+- M5. Détresse : fusées, balise, radeau, hélitreuillage, remorquage, premiers secours
+- M6. Équipement obligatoire selon la distance, contrôle des autorités, formalités, zones interdites, parcs marins
+- M7. Ce qui dérive : conteneurs, troncs, filets, algues sur la quille
+- M8. Balises et cartes là où OpenStreetMap en a peu (États-Unis : cartes libres de la NOAA), hauteur des roches
+
+## N. Manette, VR et gants
+
+- N1. Vibration selon l'effort ; autres manettes ; clavier et souris
+- N2. Casque : écart des lentilles, recentrage, confort, toutes les commandes
+- N3. Gants maison à base d'ESP32 : flexion des doigts, poignet, vibration, reconnus comme une manette Bluetooth ; code et liste des pièces dans le dépôt
+- N4. Version pour casque autonome, mains sur la roue et la manivelle
+- N5. Vraie barre ou vrai winch branché, si l'envie vient
+
+## O. L'application
+
+- O1. Fluidité, chauffe et batterie mesurées sur plusieurs téléphones ; démarrage plus rapide ; tablettes
+- O2. Ports à télécharger d'avance pour jouer sans réseau
+- O3. Mode photo, film et rejeu d'une manœuvre vue du dessus, pour comprendre son erreur
+- O4. Textes agrandis, daltonisme, main gauche, jeu à une main, sous-titres des sons
+- O5. Autres langues ; vocabulaire marin expliqué au toucher
+- O6. Avant toute diffusion large : vraie clé de signature, licences affichées, confidentialité, avertissement « pas pour naviguer », fiche de magasin
+- O7. Ordre dans le code : fichiers inutiles à retirer, essais du port à pied, `CLAUDE.md` à jour
+
+## Règles qui ne bougent pas
+
+- Le réalisme passe avant le nombre d'éléments. Une pièce ratée se refait.
+- Moins de 200 appels de dessin et de 400 000 triangles par image.
+- Les leçons passent toutes, et chaque nouveauté a son essai.
