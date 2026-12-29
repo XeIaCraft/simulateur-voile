@@ -110,9 +110,9 @@ def boudin(nom, C, gros, mat):
     for i, c in enumerate(C):
         t = (Vector(C[min(i + 1, len(C) - 1)]) - Vector(C[max(i - 1, 0)])).normalized(); n_ = Vector((-t.y, t.x)); g = gros(i); R.append([P(XF + c[0] + n_.x * .060 * g * k_(math.cos(a)), YF + c[1] + n_.y * .060 * g * k_(math.cos(a)), ZF + .046 * g * k_(math.sin(a))) for a in [2 * math.pi * j / 12 for j in range(12)]])
     return anneaux(nom, R, mat, 60)
-k_ = lambda v: math.copysign(abs(v) ** .8, v); u0, u1 = Vector(ax[0]), Vector(ax[-1]); d0, d1 = (u0 - Vector(ax[1])).normalized(), (u1 - Vector(ax[-2])).normalized()
+BANDE = simple('bouee_b', (.62, .63, .63), .4); k_ = lambda v: math.copysign(abs(v) ** .8, v); u0, u1 = Vector(ax[0]), Vector(ax[-1]); d0, d1 = (u0 - Vector(ax[1])).normalized(), (u1 - Vector(ax[-2])).normalized()
 corps = [tuple(u0 + d0 * .034), tuple(u0 + d0 * .024)] + ax + [tuple(u1 + d1 * .024), tuple(u1 + d1 * .034)]; m = len(corps); centre.append(boudin('bouee', corps, lambda i: {0: .45, 1: .80}.get(min(i, m - 1 - i), 1), JAUNE))
-for i in (2, 6, 10, 14): c0_, c1_ = Vector(ax[i]), Vector(ax[i + 1 if i < 14 else i + 1]); d_ = (c1_ - c0_).normalized(); centre.append(boudin('sangle', [tuple(c0_ - d_ * .019), tuple(c0_ - d_ * .0185), tuple(c0_ + d_ * .0185), tuple(c0_ + d_ * .019)], lambda j: (.9, 1.045, 1.045, .9)[j], GEL))
+for i in (2, 6, 10, 14): c0_, c1_ = Vector(ax[i]), Vector(ax[i + 1 if i < 14 else i + 1]); d_ = (c1_ - c0_).normalized(); centre.append(boudin('sangle', [tuple(c0_ - d_ * .019), tuple(c0_ - d_ * .0185), tuple(c0_ + d_ * .0185), tuple(c0_ + d_ * .019)], lambda j: (.9, 1.045, 1.045, .9)[j], BANDE))
 for s in (-1, 1): centre.append(tige('crochet', [(XF + s * .105, ye - .006, zs - .012), (XF + s * .105, ye + .020, zs - .040), (XF + s * .105, ye - .030, zs - .128), (XF + s * .105, ye - .085, zs - .128)], .0045, INOX, 6, .018, 3))
 # ---------- pataras ----------
 a = Vector((0, SH(zs) + .02, zs - .10)); c = Vector((0, 16.3, ZM)); d = (c - a).normalized(); centre += [orienter(tournee('ridoir', [(.006, 0), (.006, .05), (.0125, .052), (.0125, .085), (.0095, .09), (.0095, .28), (.0125, .285), (.0125, .315), (.006, .318), (.006, .38)], INOX, (0, 0, 0), 'y', 10), a, d), boite('cadene', -.004, .004, SH(zs), SH(zs) + .06, zs - .118, zs - .082, INOX, .002, 1)]

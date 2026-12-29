@@ -7,7 +7,7 @@ from PIL import Image
 vide(); hexa = lambda h: [((int(h[i:i + 2], 16) / 255 + .055) / 1.055) ** 2.4 for i in (1, 3, 5)]
 def moyenne(f): a = np.asarray(Image.open(os.path.join(SORTIES, f)).convert('RGB')) / 255; return list((((a + .055) / 1.055) ** 2.4).mean((0, 1)))
 # mêmes couleurs que MAT dans src/modeles.js ; le métal, qui reflète le ciel, devient un gris clair
-COUL = dict(gelcoat=hexa('#dedbd1'), antiderapant=hexa('#cfccc2'), teck=moyenne('teck_couleur.png'), noir=hexa('#17181a'), plexi=hexa('#0a0f12'), inox=(.42, .45, .48), alu=(.36, .38, .40), cuir=moyenne('cuir_couleur.png'), corde=hexa('#cfc8b4'), rouge=hexa('#b3261c'), toile=hexa('#1b466b'), bosse=hexa('#2c6f9e'), bouee=hexa('#f0bf1c'), etiquette=(.5, .5, .5))
+COUL = dict(gelcoat=hexa('#dedbd1'), antiderapant=hexa('#cfccc2'), teck=moyenne('teck_couleur.png'), noir=hexa('#17181a'), plexi=hexa('#0a0f12'), inox=(.42, .45, .48), alu=(.36, .38, .40), cuir=moyenne('cuir_couleur.png'), corde=hexa('#cfc8b4'), rouge=hexa('#b3261c'), toile=hexa('#1b466b'), bosse=hexa('#2c6f9e'), bouee=hexa('#f0bf1c'), bouee_b=hexa('#cfd4d4'), etiquette=(.5, .5, .5))
 WZ, garde = 3.5, {'cockpit': 1, 'capot': 1, 'panneaux': 1, 'rouf': 1, 'poste': 1, 'table': 1, 'roue': 1, 'pont': 1, 'tambour': 1}; L = []
 for f in ('cockpit', 'barre', 'rouf', 'pont'):
     avant = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(SORTIES, f + '.glb'))

@@ -34,10 +34,16 @@ function assembler(noms, source) {                                              
   const g = new THREE.BufferGeometry(); for (const [nom, e] of [['position', 3], ['normal', 3], ['uv', 2], ['skinWeight', 4], ['creux', 1], ['genre', 1], ['mou', 2]]) g.setAttribute(nom, new THREE.Float32BufferAttribute(L[nom], e)); g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(L.skinIndex, 4)); g.setIndex(I); g.userData.garde = true; return [g, T];
 }
 const peauE = (g, m, sk) => { const o = new THREE.SkinnedMesh(g, m); o.bindMode = 'detached'; o.bind(sk, new THREE.Matrix4()); o.frustumCulled = false; o.boundingSphere = new THREE.Sphere(V3(0, 1, 0), 3); o.receiveShadow = true; return o; };
+// Le gilet (matière 3) est rangé à la fin de la tranche : sans lui, on dessine moins loin. ANNEAU : sa boucle, où se croche la longe.
+const ANNEAU = {};
+function trierGilet(q, g, a, z) {
+  const I = g.index.array, ge = g.attributes.genre, p = g.attributes.position, C = [], G = []; for (let i = a; i < z; i += 3) (ge.getX(I[i]) === 3 ? G : C).push(I[i], I[i + 1], I[i + 2]); I.set(C, a); I.set(G, a + C.length);
+  const b = V3(0, 0, 9); for (const i of G) if (Math.abs(p.getX(i)) < .03 && p.getZ(i) < b.z) b.fromBufferAttribute(p, i); ANNEAU[q] = b.setX(0); return a + C.length;
+}
 function corps(q) {                                                               // tête, tronc, membres, puis la version légère : un seul objet, dont on ne dessine qu'une tranche
   const [g, T] = assembler(['tete', 'tronc', 'membres', 'ombre'].map(m => q + '_' + m), MOD.equipage), os = OSN.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; });
-  const sk = new THREE.Skeleton(os, OSN.map(k => { const t = REPOS[q][k]; return new THREE.Matrix4().makeTranslation(-t.x, -t.y, -t.z); })), o = peauE(g, mEquipage[q], sk); o.castShadow = true; const fin = T.membres[0] + T.membres[1], tranche = (a, b) => g.setDrawRange(a, b), leger = () => tranche(...T.ombre);
-  o.onBeforeRender = (_, __, cm) => { if (cm !== cam && !VR.on || o.userData.loin) leger(); else { const a = o.userData.sansTete ? T.tronc[0] : 0; tranche(a, fin - a); } }; o.onBeforeShadow = leger;   // l'ombre et le reflet n'ont pas besoin des boutons
+  const sk = new THREE.Skeleton(os, OSN.map(k => { const t = REPOS[q][k]; return new THREE.Matrix4().makeTranslation(-t.x, -t.y, -t.z); })), o = peauE(g, mEquipage[q], sk); o.castShadow = true; const fin = T.membres[0] + T.membres[1], nu = trierGilet(q, g, T.tronc[0], fin), tranche = (a, b) => g.setDrawRange(a, b), leger = () => tranche(...T.ombre);
+  o.onBeforeRender = (_, __, cm) => { if (cm !== cam && !VR.on || o.userData.loin) leger(); else { const a = o.userData.sansTete ? T.tronc[0] : 0; tranche(a, (o.userData.sansGilet ? nu : fin) - a); } }; o.onBeforeShadow = leger;   // l'ombre et le reflet n'ont pas besoin des boutons
   o.userData.cheveux = peauE(assembler([q + '_cheveux'], MOD.cheveux)[0], mCheveux, sk); return corpsE[q] = o;
 }
 for (const q of 'AB') corps(q);
@@ -80,7 +86,7 @@ function vivre(c, po, dt) {
 // ----- poses -----
 const rY = a => new THREE.Quaternion().setFromAxisAngle(UP, a), rX = a => new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), a), rZ = a => new THREE.Quaternion().setFromAxisAngle(V3(0, 0, 1), a);
 const oeil = () => { const c = K.crew[0]; return c.P.tete && c.P.tete.clone().add(sub(c.r.oeil, c.r.tete).applyQuaternion(c.Q.torse)).add(V3(0, .03, B.wheel ? .13 : .06)); };   // d'où voit le barreur : un peu en retrait, pour garder ses mains dans l'image
-function majCrew() { const loin = O.cam !== 1 && cam.position.distanceTo(boat.position) > 13; for (const c of K.crew) { c.o.userData.loin = loin; c.o.userData.cheveux.visible = !loin && !c.o.userData.sansTete; } }
+function majCrew() { const loin = O.cam !== 1 && cam.position.distanceTo(boat.position) > 13; for (const c of K.crew) { c.o.userData.loin = loin; c.o.userData.cheveux.visible = !loin && !c.o.userData.sansTete; } porterGilet(); }
 // Tout ce qui bouge suit une cible avec un peu de retard : am(valeur, cible, vivacité, dt).
 const am = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), amV = (a, b, k, dt) => a.lerp(b, 1 - Math.exp(-k * dt)), penche = (h, f) => new THREE.Quaternion().setFromUnitVectors(UP, UP.clone().lerp(h, f).normalize()), hasard = (a, b) => a + Math.random() * (b - a);
 let causeT = 12;                                                                 // de temps en temps ils se parlent : chacun regarde l'autre
@@ -111,8 +117,8 @@ function poseCrew(grab, pull, t) {
     // l'équilibre : le corps cherche la verticale avec un temps de retard, et les genoux encaissent les vagues
     if (!c.h || saut) { c.h = haut.clone(); c.hv = V3(); } else { const n = Math.ceil(dt / .02), e = dt / n; for (let i = 0; i < n; i++) { c.hv.addScaledVector(sub(haut, c.h), 46 * e).multiplyScalar(Math.exp(-8.5 * e)); c.h.addScaledVector(c.hv, e); } } c.fl = am(c.fl || 0, clamp(ay * .014, -.02, .07), 6, dt); if ((c.aT = (c.aT || 0) - dt) < 0) { c.app = c.app > 0 ? -1 : 1; c.aT = hasard(6, 17); } c.ap = am(c.ap || 0, c.app, 1.6, dt);
     const T = t + c.t, vie = .012 * Math.sin(T * 1.5), chv = r.piedG.y + .008, os = r.bassin.y - r.cuisse1G.y, cui = r.cuisse1G.distanceTo(r.jambeG), jambe = cui + r.jambeG.distanceTo(r.piedG), po = { mains: [], pieds: [] }, vue1 = O.cam === 1 && !c.n;
-    const role = !BD.on ? c.n ? 'assis' : 'barre' : c.n ? BD.barre === 'eq' ? 'barre' : BD.eq && (BD.eq.lieu !== 'barre' || BD.eq.tr > 0) ? 'debout' : 'assis' : auPoste1() ? 'barre' : 'debout', bar = role === 'barre'; if (c.role !== role) { c.role = role; if (c.pos) c.pos.copy(c.P.bassin ? V3(c.P.bassin.x, 0, c.P.bassin.z) : c.pos); }
-    if (role === 'debout') debout(c, po, c.n ? equipierDebout(dt, T) : { x: VU.pied.x, z: VU.pied.z, sol: BD.lieu === 'ponton' ? VU.oeil.y - TAILLE : solV(VU.pied.x, VU.pied.z), oeil: VU.oeil, cap: -VU.y, tan: VU.t, vit: VU.vit, moi: 1, mains: mainsV(T) }, { dt, T, chv, os, jambe, vie });
+    const role = !BD.on ? c.n ? 'assis' : 'barre' : c.n ? BD.hm ? 'debout' : BD.barre === 'eq' ? 'barre' : BD.eq && (BD.eq.lieu !== 'barre' || BD.eq.tr > 0) ? 'debout' : 'assis' : auPoste1() ? 'barre' : 'debout', bar = role === 'barre'; if (c.role !== role) { c.role = role; if (c.pos) c.pos.copy(c.P.bassin ? V3(c.P.bassin.x, 0, c.P.bassin.z) : c.pos); }
+    if (role === 'debout') debout(c, po, c.n ? BD.hm ? nageur(dt, T) : equipierDebout(dt, T) : BD.mer ? nageurMoi(T) : { x: VU.pied.x, z: VU.pied.z, sol: BD.lieu === 'ponton' ? VU.oeil.y - TAILLE : solV(VU.pied.x, VU.pied.z), oeil: VU.oeil, cap: -VU.y, tan: VU.t, vit: VU.vit, moi: 1, mains: mainsV(T) }, { dt, T, chv, os, jambe, vie });
     else if (B.wheel && bar) barrer(c, po, { s, sg, dt, T, vie, chv, os, jambe, vue1, gv, fo, X: BD.on && !c.n ? mainsV(T) : null });
     else {
       const gros = B.wheel, mou = c.n && !bar && K.mou, X = BD.on && !c.n ? mainsV(T) : null, hk = gros || B.race ? 0 : clamp(Math.abs(S.crew) * 1.15 - .1, 0, 1) * a, sol = B.co[2] + (gros ? 0 : (ft - B.co[2]) * hk), siege = gros ? B.co[3] : sy - .17; let x = mou ? 0 : gros ? sg * (sx - .27) : s * (sx + hx * hk), z = mou ? mou.z + .50 : bar ? B.hz : c.z, cap = mou ? 0 : clamp(s * 1.6, -1, 1) * Math.PI / 2, lev = gros || mou ? 0 : 1 - smooth(.25, .7, a), w = null, puits = 0;

@@ -56,7 +56,7 @@ function updSpray(dt) {
 }
 // Un paquet de mer : la coque tape, le bateau ralentit, tout tremble.
 function paquet(f) {
-  MOUIL.choc = Math.min(1, (f - .8) * .5); MOUIL.vy -= 1.6 * MOUIL.choc; if (BD.on && f > 1.5) entrerEau((f - 1.4) * 22 * trouDes() * Math.random(), 'Une gerbe entre par la descente et dévale l’échelle.'); if (BD.on && B.L < 30) S.u *= 1 - Math.min(.10, (f - 1) * .045); if (!ac || !O.sound) return; const n = ac.currentTime, h = Math.random, v = clamp((f - .8) * .28, .04, .6) * (CAB.ded ? 1.5 : 1);
+  secousse(f); MOUIL.choc = Math.min(1, (f - .8) * .5); MOUIL.vy -= 1.6 * MOUIL.choc; if (BD.on && f > 1.5) entrerEau((f - 1.4) * 22 * trouDes() * Math.random(), 'Une gerbe entre par la descente et dévale l’échelle.'); if (BD.on && B.L < 30) S.u *= 1 - Math.min(.10, (f - 1) * .045); if (!ac || !O.sound) return; const n = ac.currentTime, h = Math.random, v = clamp((f - .8) * .28, .04, .6) * (CAB.ded ? 1.5 : 1);
   if (!pB) return; const bruitE = (f0, f1, q, d, g, ret) => { const s = ac.createBufferSource(), l = ac.createBiquadFilter(), e = ac.createGain(); s.buffer = pB.b; l.type = q ? 'bandpass' : 'lowpass'; if (q) l.Q.value = q; l.frequency.setValueAtTime(f0, n + ret); l.frequency.exponentialRampToValueAtTime(f1, n + ret + d); e.gain.setValueAtTime(1e-4, n + ret); e.gain.exponentialRampToValueAtTime(g, n + ret + .025); e.gain.exponentialRampToValueAtTime(1e-4, n + ret + d); s.connect(l).connect(e).connect(ac.destination); s.start(n + ret, h() * .4, d + .05); };
   bruitE(CAB.ded ? 170 : 260, 60, 0, .34, v * 1.6, 0); if (!CAB.ded) bruitE(1900 + 900 * h(), 700, .7, .85 + .5 * h(), v * .42, .10 + .15 * h());   // le coup sourd, puis l'eau qui retombe
 }
