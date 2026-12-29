@@ -61,7 +61,8 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | `phys.js` | Physique pure, sans affichage : `BOATS`, `S` (état du bateau), `E` (vent, courant), `step(dt)`, relief et fonds `H(x,z)`, collisions, amarres, trafic, règles de priorité, pilotes |
 | `scene.js` | Three.js 0.188 : ciel, mer (shader), coques, ponts, voiles. `buildBoat()` reconstruit tout, `updBoat(t)` anime |
 | `modeles.js` | Modèles Blender de `ressources/`, cordages tressés, reflets du bateau dans le métal |
-| `voiles.js` | `toile()` dessine chaque voile en mètres : laizes, renforts, lattes, ris, fenêtres, plis en relief, numéro lisible des deux côtés. `bomeDe()` : bôme et ses poulies |
+| `voiles.js` | `toile()` dessine chaque voile en mètres sur quatre plans : couleur, relief, épaisseur, coutures. `voileMat` : zigzag net de près, fronces du guindant quand la drisse est molle, plis d'écoute, lumière à travers la toile. `bomeDe()` : bôme et ses poulies |
+| `greement.js` | Le gréement de près : `monterCables` (haubans à leur vraie grosseur, jamais sous un pixel), mât et bôme modelés, `voileBord` (coulisseaux, bosses de ris, sac de grand-voile, lazy-jacks), `rouleau` (génois roulé), `pointEcoute` (anneau et nœuds de chaise) |
 | `equipage.js` | Barreur et équipière : squelette et gestes calculés à chaque image : `barrer()` (roue passée main sur main), winch, traversée du cockpit, rappel, regards (`viser`), visage et doigts (`vivre`), pas (`pas`), vent dans les cheveux et la veste (`vMou`). `oeil()` donne la place de la caméra du barreur |
 | `terres.js` | Relief affiché : carreaux de 375 m près du bateau, panorama en secteurs au loin, texture des fonds qui suit le bateau, tout fabriqué par petites tranches (`majTerres`) |
 | `world.js` | Terres, port, balises, autres bateaux, ambiances `AMB`, caméras, reflet |
