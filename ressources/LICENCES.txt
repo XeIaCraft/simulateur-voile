@@ -1,3 +1,7 @@
+Cartes, relief, marées, météo et arbres : voir SOURCES.txt.
+
+Arbres : EZ-Tree, © 2024 Daniel Greenheck. Allègement des modèles et lecture des ressources : meshoptimizer, © 2016-2026 Arseny Kapoulkine. Tous deux sous la licence MIT ci-dessous.
+
 Personnages : Microsoft Rocketbox Avatar Library, https://github.com/microsoft/Microsoft-Rocketbox (vêtements reteints, têtes et corps assemblés, gilets ajoutés).
 
 MIT License

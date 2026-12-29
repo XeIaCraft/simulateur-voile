@@ -33,7 +33,13 @@ const toutDeSuite = g => { let r; do r = g.next(); while (!r.done); return r.val
 const FIXES = [];                                                                // ce qui tient au sol : la marée le fait monter et descendre par rapport à l'eau
 function majMer() { const y = -E.mar; for (const m of FIXES) m.position.y = y; for (const m of panoM) m.position.y = y; for (const m of CAR.m.values()) if (m) m.position.y = y; wu.uMar.value = E.mar; }
 const TER = { fo: null, fx: 0, fz: 0 };
+// Le fond autour du bateau, lu par la mer. Rend vrai tant qu'un nouveau relevé est en cours.
+function fondsMer(x, z, vite) {
+  const cx = DM.x + DM.s / 2, cz = DM.z + DM.s / 2, d = Math.max(Math.abs(x - cx), Math.abs(z - cz)); if (d > 620 && !TER.fo) { TER.fx = Math.round((x + Math.sin(S.cog) * S.sog * 60 - DM.s / 2) / 50) * 50; TER.fz = Math.round((z - Math.cos(S.cog) * S.sog * 60 - DM.s / 2) / 50) * 50; TER.fo = fonds(TER.fx, TER.fz); }
+  if (TER.fo) { let q, n = vite ? 1e6 : d > 900 ? 5 : d > 760 ? 2 : 1; do q = TER.fo.next(); while (!q.done && --n > 0); if (q.done) { DM.x = TER.fx; DM.z = TER.fz; texDepth.image.data.set(q.value); texDepth.needsUpdate = true; wu.uDm.value.set(DM.x, DM.z, DM.s); TER.fo = null; } }
+}
 function majTerres(vite) {                                                     // une tranche de travail par image, tout d'un coup au chargement ou quand on change de port
+  if (MR) return MR.maj(vite);
   CAR.t = 0; const x = S.x, z = S.z, { l, r, m: M } = CAR, i0 = Math.floor((x - r - MONDE.x0) / l), i1 = Math.floor((x + r - MONDE.x0) / l), j0 = Math.floor((z - r - MONDE.z0) / l), j1 = Math.floor((z + r - MONDE.z0) / l), ec = (i, j) => Math.hypot(Math.max(0, Math.abs(MONDE.x0 + (i + .5) * l - x) - l / 2), Math.max(0, Math.abs(MONDE.z0 + (j + .5) * l - z) - l / 2));
   const loin = !PANO.c || Math.hypot(x - PANO.c[0], z - PANO.c[1]) > 900; vite ||= loin; const Mq = []; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d = ec(i, j), k = i + ',' + j; if (d < r && !M.has(k)) Mq.push([d, i, j, k]); }
   if (vite) { for (const [, i, j, k] of Mq) M.set(k, toutDeSuite(dalle(i, j))); CAR.e = null; if (loin) { PANO.j = null; poserPano(x, z, toutDeSuite(panorama(x, z))); } }
@@ -41,8 +47,7 @@ function majTerres(vite) {                                                     /
   else if (PANO.j) { const q = PANO.j.g.next(); if (q.done) { poserPano(PANO.j.x, PANO.j.z, q.value); PANO.j = null; } } else if (Math.hypot(x - PANO.c[0], z - PANO.c[1]) > 130) PANO.j = { x, z, g: panorama(x, z) };
   else if (ATT.length && ATT[0].g.next().done) ATT.shift();
   if (M.size > 70) for (const [k, m] of M) { const [i, j] = k.split(',').map(Number); if (ec(i, j) > r * 1.5) { if (m) { scene.remove(m); m.geometry.dispose(); } M.delete(k); } }
-  const cx = DM.x + DM.s / 2, cz = DM.z + DM.s / 2, d = Math.max(Math.abs(x - cx), Math.abs(z - cz)); if (d > 620 && !TER.fo) { TER.fx = Math.round((x + Math.sin(S.cog) * S.sog * 60 - DM.s / 2) / 50) * 50; TER.fz = Math.round((z - Math.cos(S.cog) * S.sog * 60 - DM.s / 2) / 50) * 50; TER.fo = fonds(TER.fx, TER.fz); }
-  if (TER.fo) { let q, n = vite ? 1e6 : d > 900 ? 5 : d > 760 ? 2 : 1; do q = TER.fo.next(); while (!q.done && --n > 0); if (q.done) { DM.x = TER.fx; DM.z = TER.fz; texDepth.image.data.set(q.value); texDepth.needsUpdate = true; wu.uDm.value.set(DM.x, DM.z, DM.s); TER.fo = null; } }
+  fondsMer(x, z, vite);
   for (const h of decors) { const q = Math.hypot(x - h.x, z - h.z); h.m.visible = q < 7000; if (h.r) { h.r.visible = q < 1400; h.f.visible = q < 2600; } }
   majMer();
 }

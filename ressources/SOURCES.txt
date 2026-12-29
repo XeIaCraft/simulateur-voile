@@ -1,0 +1,19 @@
+D’OÙ VIENT LE MONDE DU JEU
+
+Côtes, quais, pontons, rues, bâtiments, arbres et occupation du sol
+Overture Maps Foundation, overturemaps.org. Contient des données © les contributeurs d’OpenStreetMap, sous licence ODbL (openstreetmap.org/copyright), ainsi que des données d’Esri, de Google, de Microsoft et de l’ESA (WorldCover), sous les licences indiquées sur docs.overturemaps.org/attribution.
+
+Relief et fonds marins
+« Terrain Tiles », Mapzen et Amazon Web Services.
+ArcticDEM : images DigitalGlobe, financées par la National Science Foundation (1043681, 1559691, 1542736). Australie : © Commonwealth of Australia (Geoscience Australia) 2017. Autriche : © offene Daten Österreichs, Digitales Geländemodell. Canada : Open Government Licence – Canada. Europe : données et informations Copernicus financées par l’Union européenne, couches EU-DEM. Monde : ETOPO1, U.S. National Oceanic and Atmospheric Administration. Mexique : INEGI, Continental relief, 2016. Nouvelle-Zélande : Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand Government. Norvège : © Kartverket. Royaume-Uni : © Environment Agency copyright and/or database right 2015. États-Unis, GMTED2010 et SRTM : U.S. Geological Survey.
+
+Marées
+Constantes harmoniques : NOAA (domaine public), TICON-4 (DGFI-TUM, d’après GESLA, licence CC BY 4.0) et Kartverket (CC BY 4.0), réunies par The Neaps Tide Database. Seules les stations dont la licence permet cet usage sont gardées. Le calcul de la marée est celui du jeu.
+
+Vent, mer et courants
+Open-Meteo.com, licence CC BY 4.0, d’après les services météorologiques nationaux et le service Copernicus.
+
+Arbres
+Dessinés avec EZ-Tree, © Daniel Greenheck, licence MIT. Écorces de texturecan.com et polyhaven.com, licence CC0.
+
+Aucune de ces données ne remplace une carte marine ni un annuaire officiels : ne t’en sers pas pour naviguer pour de vrai.

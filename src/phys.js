@@ -100,7 +100,9 @@ function ile(o, x, z) {
   const dx = x - o.x, dz = z - o.z; if (Math.abs(dx) > o.rx + 1500 || Math.abs(dz) > o.rx + 1500) return -99; o.c ??= Math.cos(o.a); o.sn ??= Math.sin(o.a); const r = o.rz, u = (dx * o.c + dz * o.sn) / o.rx, v = (-dx * o.sn + dz * o.c) / r, q = Math.sqrt(u * u + v * v); let d = q > .02 ? (q - 1) * Math.hypot(dx, dz) / q : -r; d += (vnoise(x * .9 / r + o.s, z * .9 / r + o.s) - .5) * r * 1.1 + (fbm(x * 2.3 / r + o.s, z * 2.3 / r) - .5) * r * .85 + (vnoise(x * .011 + o.s, z * .011) - .5) * 44;
   if (d > 0) return -.4 - d * (d < 14 ? .16 : .042) - (d < 14 ? 0 : 1.65); return 1.6 + smooth(4, 46, -d) * (3 + o.h * .09) * (.5 + fbm(x * .02, z * .02)) + smooth(20, r * .8, -d) * o.h * (.28 + .95 * fbm(x * .0035 + o.s, z * .0035));
 }
+let MR = null;                                                                 // le monde réel (globe.js), quand il est ouvert : il remplace le terrain inventé
 function terre(x, z) {                                                         // le terrain sans les ports
+  if (MR) return MR.h(x, z);
   if (Math.abs(z) < PRES && x > -PRES) return H0(x, z); const w = smooth(PRES, 2700, Math.max(Math.abs(z), -x)), [cx, k] = COTE.en(z), fd = lerp(32, 24 + 44 * fbm(x * .00045 + 11, z * .00045), w); let d = (x - cx) * lerp(1, k, w), h; if (d > -900) d += w * ((fbm(x * .0021 + 31, z * .0021) - .5) * 330 * smooth(-900, -200, d) + (vnoise(x * .014, z * .014) - .5) * 26);
   if (d > 0) h = 2.4 + smooth(38, 330, d) * (18 + 95 * fbm(x * .0042 + 5, z * .0042)) + smooth(6, 40, d) * 9 * fbm(x * .02, z * .02) + smooth(400, 3200, d) * 170 * fbm(x * .0008 + 3, z * .0008) * w; else h = -Math.min(fd, .4 - d * (d > -14 ? .16 : .034) + (d > -14 ? 0 : 1.76));
   for (const o of ILES) h = Math.max(h, ile(o, x, z)); for (const o of ROCHES) { const r = Math.hypot(x - o.x, z - o.z); if (r < o.r) { const c = r + (vnoise(x * .05, z * .05) - .5) * 22 * (o.t > 0 ? 1 : .4); h = Math.max(h, lerp(o.t, -30, smooth(o.r * .06, o.r, c))); } }
@@ -111,6 +113,7 @@ function terre(x, z) {                                                         /
 const HAVRES = [{ n: 'Port-Émeraude', x: 641.5, z: 0, a: 0, hx: 70, hz: PORT.hz, ent: 16 }];
 const local = (o, x, z) => { const dx = x - o.x, dz = z - o.z; return [dx * o.c + dz * o.sn, -dx * o.sn + dz * o.c]; }, monde = (o, u, v) => [o.x + u * o.c - v * o.sn, o.z + u * o.sn + v * o.c];
 function H(x, z) {
+  if (MR) return MR.h(x, z);
   let h = terre(x, z); for (let i = 1; i < HAVRES.length; i++) { const o = HAVRES[i], dx = x - o.x, dz = z - o.z; if (dx * dx + dz * dz > 490000) continue; const [u, v] = local(o, x, z), av = Math.abs(v);
     const pl = smooth(o.hx - 2, o.hx + 3, u) * smooth(o.hx + 190, o.hx + 90, u) * smooth(o.hz + 100, o.hz + 34, av); if (pl > 0) h = lerp(h, 2.4 + smooth(o.hx + 30, o.hx + 190, u) * 9, pl); const ba = smooth(o.hz + 14, o.hz - 6, av) * smooth(-o.hx - 40, -o.hx, u) * smooth(o.hx + 3, o.hx - 1, u), ch = smooth(44, 28, av) * smooth(-o.hx - 520, -o.hx - 470, u) * smooth(-o.hx + 40, -o.hx, u), k = Math.max(ba, ch); if (k > 0) h = Math.min(h, lerp(h, -o.p, k)); else if (u < o.hx + 2 && u > -o.hx - 30 && h > -1) h = lerp(h, -1, smooth(-.5, .5, 1) * smooth(o.hz + 40, o.hz + 16, av)); }
   return h;
@@ -120,7 +123,7 @@ function H(x, z) {
   Object.assign(HAVRES[0], { c: 1, sn: 0, p: 5.6 }); const g = ILES[0], j = ILES[1];
   poser('Port-Argent', g.x + 2300, g.z + 900, Math.PI + .38, { hx: 58, hz: 50, gaz: 1 }); poser('Les Genêts', j.x + 500, j.z - 1700, Math.PI / 2 + .12, { hx: 46, hz: 40, p: 3.8, ent: 13 }); poser('Le Corbeau', -900, -6500, .08, { hx: 64, hz: 54, p: 5, gaz: 1 }); poser('Port-Blanc', -5200, 7500, .35, { hx: 60, hz: 52, p: 5 });
 }
-const inPort = (x, z) => { const k = smooth(PORT.x0 - 12, PORT.x0 + 14, x) * smooth(PORT.hz + 12, PORT.hz - 4, Math.abs(z)); if (k > 0) return k; for (let i = 1; i < HAVRES.length; i++) { const o = HAVRES[i]; if (Math.abs(x - o.x) > 130 || Math.abs(z - o.z) > 130) continue; const [u, v] = local(o, x, z); if (u < o.hx + 8) return smooth(-o.hx - 12, -o.hx + 14, u) * smooth(o.hz + 12, o.hz - 4, Math.abs(v)); } return 0; };
+const inPort = (x, z) => { if (MR) return MR.port(x, z); const k = smooth(PORT.x0 - 12, PORT.x0 + 14, x) * smooth(PORT.hz + 12, PORT.hz - 4, Math.abs(z)); if (k > 0) return k; for (let i = 1; i < HAVRES.length; i++) { const o = HAVRES[i]; if (Math.abs(x - o.x) > 130 || Math.abs(z - o.z) > 130) continue; const [u, v] = local(o, x, z); if (u < o.hx + 8) return smooth(-o.hx - 12, -o.hx + 14, u) * smooth(o.hz + 12, o.hz - 4, Math.abs(v)); } return 0; };
 let shT = 0, shV = 1;
 function shelterWind(x, z) {                                                 // dévent sous une côte haute
   const ux = Math.sin(E.twd), uz = -Math.cos(E.twd); let m = 0; for (const d of [30, 70, 120, 190]) { const h = H(x + ux * d, z + uz * d); if (h > 3) m = Math.max(m, h / d); } return (1 - .6 * clamp(m * 1.7, 0, 1)) * (1 - .22 * inPort(x, z));

@@ -4,9 +4,9 @@
 //   dist/artefact.html       version à coller dans un artefact Claude : tout dans un seul fichier, polices en ligne
 import { readFileSync as lire, writeFileSync as ecrire, mkdirSync, copyFileSync, readdirSync, cpSync, rmSync } from 'node:fs';
 import { buildSync } from 'esbuild'; import { createHash } from 'node:crypto'; import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
-const ORDRE = ['scene', 'modeles', 'voiles', 'equipage', 'terres', 'world', 'deck', 'bouts', 'bord', 'lieux', 'cadrans', 'vr', 'maj', 'feux', 'questions', 'figures', 'permis', 'cas', 'carte', 'meteo', 'reel', 'vue', 'game'];                 // l'ordre compte : portée commune, game.js démarre le jeu
+const ORDRE = ['scene', 'modeles', 'allege', 'voiles', 'equipage', 'terres', 'world', 'deck', 'bouts', 'bord', 'globe', 'maree', 'lieux', 'cadrans', 'vr', 'maj', 'feux', 'questions', 'figures', 'permis', 'cas', 'carte', 'meteo', 'reel', 'voyage', 'large', 'vue', 'game'];                 // l'ordre compte : portée commune, game.js démarre le jeu
 const src = f => lire(new URL(`../src/${f}`, import.meta.url), 'utf8'), racine = p => new URL(`../${p}`, import.meta.url);
-const page = src('page.html'), code = `<script>\n${src('phys.js')}</script>\n<script>\n(async () => {\n${ORDRE.map(f => src(f + '.js')).join('')}})();\n</script>\n</body>\n</html>\n`;
+const page = src('page.html'), code = `<script>\n${src('phys.js')}</script>\n<script>\n(async () => {\nconst ATELIER = ${JSON.stringify(src('atelier.js')).replace(/<\/script/g, '<\\/script')};\n${ORDRE.map(f => src(f + '.js')).join('')}})();\n</script>\n</body>\n</html>\n`;
 const LIB = '<script src="three.min.js"></script>', POL = /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]+>/;
 if (!page.includes(LIB) || !POL.test(page)) throw new Error('page.html : balise three.js ou polices introuvable, le script de construction doit être adapté');
 rmSync(racine('www'), { recursive: true, force: true }); for (const d of ['www/polices', 'dist']) mkdirSync(racine(d), { recursive: true });

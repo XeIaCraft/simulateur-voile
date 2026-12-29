@@ -17,6 +17,8 @@ npm run build                        # src/ -> www/index.html (app) et dist/arte
 npm test                             # physique, écran de mise à jour, 43 leçons sur 8 bateaux, carte et relèvements, bouts, image de chaque bateau, permis
 node tests/lecons.mjs croiseur 14,20 # une partie seulement
 node tests/permis.mjs cas brume,nuit # permis : questions, cas ou fautes
+node tests/terre.mjs port,large       # monde réel sur une carte inventée, sans réseau : maree, port, large, absence
+node scripts/marees.mjs; node scripts/arbres.mjs; node scripts/voisins.mjs   # refaire marees.bin, l'atlas des arbres, les bateaux des ports (l'en-tête de chaque script dit ce qu'il lui faut)
 node tests/vue.mjs                   # vue réelle : vrais appuis et glissés, aucune chose à l'écran, les huit bateaux
 node tests/captures.mjs winch        # images dans captures/, à regarder avec Read
 pip install bpy==5.3.1               # Blender en module Python (Python 3.13), aucun GPU
@@ -62,6 +64,12 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | `world.js` | Terres, port, balises, autres bateaux, ambiances `AMB`, caméras, reflet |
 | `deck.js` | Accastillage `DECK` (positions réelles), écrans en direct, postes `ST`, manœuvres `ROPES` |
 | `bouts.js` | Ce qui retient chaque bout : `BT[k]` (`f` fermé, `pr` part reprise par le winch, `vit` vitesse de fuite), `tenir()`, `haul()`, `op()` pour les démonstrations, écoutes vivantes `Vifs` |
+| `allege.js` | Allège les géométries dans le téléphone (meshoptimizer) pour les bateaux des ports vus de loin |
+| `atelier.js` | Worker qui fabrique le monde réel : lit relief (Terrain Tiles) et cartes (Overture, PMTiles) morceau par morceau, garde tout dans la réserve `monde-1`, rend niveaux de terrain, port, bâtiments, arbres. **Pas dans la portée commune** : glissé en texte dans la page |
+| `globe.js` | Le monde réel affiché : `MR` (monde ouvert, ou `null`), `RM` (huit niveaux de terrain emboîtés, de 1,5 km à 200 km), `versLL`/`versXZ`, port et voisins, `BUD.k` qui allège la vue pour tenir le budget |
+| `maree.js` | Marée harmonique, Soleil et Lune : `mareeEn(lat, lon)`, `hautMaree(m, ms)`, `etales()`. Données : `ressources/marees.bin` |
+| `voyage.js` | Carte du monde pour choisir un port, départ, carte marine du lieu, prévisions Open-Meteo, sauvegarde et reprise du voyage |
+| `large.js` | Au large : `recentrer()` ramène l'origine sous le bateau tous les 9 km, `climat()` sans réseau, `estime()` fait avancer le bateau pendant l'absence, trafic selon la distance à la terre |
 | `vr.js` | Image double avec correction des lentilles, gyroscope, commandes au regard |
 | `maj.js` | Écran des mises à jour, inactif hors de l'application |
 | `feux.js` | Rythmes des feux `RYT` (partagés par les dessins et la mer), feux de navigation vus par secteurs, corne de brume |

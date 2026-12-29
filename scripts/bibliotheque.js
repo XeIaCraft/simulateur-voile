@@ -3,4 +3,5 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-globalThis.THREE = { ...T, GLTFLoader, KTX2Loader, MeshoptDecoder };
+import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
+globalThis.THREE = { ...T, GLTFLoader, KTX2Loader, MeshoptDecoder, MeshoptSimplifier };
