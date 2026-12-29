@@ -187,6 +187,7 @@ IMOCA : 92 à 135 appels, 253 000 à 335 000 triangles (le pire : à la barre, a
 
 Trimaran : 97 à 137 appels, 262 000 à 356 000 triangles (le pire : à la barre, au port). Le modèle compte 57 000 triangles.
 
+Navires de Blender : 76 à 87 appels et 200 000 à 240 000 triangles dans une situation du permis. De loin (plus de 5 longueurs et 70 m, jumelles comprises), une version légère remplace le modèle (`<nom>_loin`), elle sert aussi au reflet. Dans la marina de La Trinité, au ponton : 309 000 à 431 000 triangles et 114 à 177 appels selon la direction (411 000 au pire avant les nouvelles vedettes).
 Vue réelle (ombres et reflet une image sur deux, l'image la plus lourde des deux) : au ponton 397 000 à 417 000 triangles et 170 à 180 appels, un peu au-dessus du budget ; à la barre au port 308 000 à 318 000 et 126 ; en mer sous voiles 316 000 à 396 000 et 150 à 176.
 
 - Les formes de `blender/cockpit.py` et de `deckProf` dans `src/scene.js` (hiloire : `cote`, `haut`) doivent rester les mêmes : winchs, écoutes et taquets se posent d'après `src/scene.js`.

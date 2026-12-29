@@ -30,14 +30,15 @@ function feuxEtat(a, ang) {
 // ----- marques de jour : cinq formes noires, posées sur le mât de chaque navire -----
 const mNoir = std('#0d0f10', .75), FORMG = { boule: new THREE.SphereGeometry(1, 18, 12), cone: new THREE.ConeGeometry(1, 1.7, 18).rotateX(Math.PI), cylindre: new THREE.CylinderGeometry(.75, .75, 2.4, 18), bicone: null, sablier: null };
 { const deux = s => { const M = new Mesher(), g = new THREE.ConeGeometry(1, 1.25, 18); M.add(g, '#fff', T(0, .625, 0, 1, s, 1)); M.add(g, '#fff', T(0, -.625, 0, 1, -s, 1)); const o = M.geo(); o.deleteAttribute('color'); return o; }; FORMG.bicone = deux(1); FORMG.sablier = deux(-1); mNoir.side = THREE.DoubleSide; }
-const marq = []; function poserMarque(a, f, x, y, z, r) { let m = marq.find(q => !q.visible); if (!m) { m = new THREE.Mesh(FORMG.boule, mNoir); m.layers.enable(1); m.castShadow = true; scene.add(m); marq.push(m); } m.geometry = FORMG[f]; m.scale.setScalar(r); m.userData = { a, p: V3(x, y, z) }; m.visible = true; }
+const marq = []; function poserMarque(a, f, x, y, z, r) { let m = marq.find(q => !q.visible); if (!m) { m = new THREE.Mesh(FORMG.boule, mNoir); m.layers.enable(1); m.castShadow = true; scene.add(m); marq.push(m); } m.geometry = FORMG[f]; m.scale.setScalar(r); m.userData = { a, r, p: V3(x, y, z) }; m.visible = true; }
 const videMarques = () => { for (const m of marq) m.visible = false; };
 function hisserMarques(a) {
   const L = ETA[a.et]?.m; if (!L) return; const [[h, z]] = MATN[a.kind], r = a.L > 40 ? .75 : a.L > 18 ? .52 : .32, e = r * 2.9; if (a.et === 'mou') return poserMarque(a, 'boule', 0, 11, -28.2, .8); if (a.et === 'voim') return poserMarque(a, 'cone', 0, 5.2, -3.4, .42); if (a.et === 'chaland') return;
   if (L[0] === 'demin') { poserMarque(a, 'boule', 0, h + .6, z, .8); for (const s of [-1, 1]) poserMarque(a, 'boule', s * 4.2, 14.3, z, .8); return; }
   const y0 = h - .4; L.forEach((f, i) => poserMarque(a, f, 0, y0 - i * e, z - .25, r)); if (a.et === 'cmrp') for (const i of [.5, 1.5]) { poserMarque(a, 'boule', -3.4 * a.lib, y0 - i * e, z, r); poserMarque(a, 'bicone', 3.4 * a.lib, y0 - i * e, z, r); }
 }
-function majMarques() { for (const m of marq) if (m.visible) { const { a, p } = m.userData; a.mesh.updateWorldMatrix(false, false); m.position.copy(p).applyMatrix4(a.mesh.matrixWorld); m.quaternion.copy(a.mesh.quaternion); } }
+function majMarques() { const nuit = O.amb === 'nuit'; for (const m of marq) if (m.visible) { const { a, p, r } = m.userData; m.scale.setScalar(nuit ? 1e-4 : r);   // la nuit, on les affale
+ a.mesh.updateWorldMatrix(false, false); m.position.copy(p).applyMatrix4(a.mesh.matrixWorld); m.quaternion.copy(a.mesh.quaternion); } }
 // ----- mâts de signaux : feux du port sur la jetée, cônes et feux au sémaphore -----
 const SEMA = AMERS.find(a => a.k === 'sema'), MATP = { x: 572, z: -27, y: 12.6 }, matS = new THREE.Group(), feuS = []; scene.add(matS); matS.visible = false;
 { const M = new Mesher(); M.add(cyl, '#e9ecea', T(0, 7.5, 0, .16, 11, .16)); M.add(box, '#14181b', T(-.25, 11.3, 0, .5, 4.2, 1.5)); M.add(box, '#14181b', T(-.25, 12.6, -1.45, .5, 1.5, 1.4)); M.add(box, '#a9a294', T(0, 2.9, 0, 1.6, .8, 1.6)); const m = solid(M, matMerged); m.position.set(MATP.x, 0, MATP.z); scene.remove(m); matS.add(m); }
