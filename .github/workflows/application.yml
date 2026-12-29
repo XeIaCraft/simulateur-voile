@@ -10,9 +10,25 @@ concurrency:
   group: application-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  apk:
+  essais:
+    name: Essais, part ${{ matrix.part }} sur 3
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2, 3] }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Construire la page, vérifier la physique, jouer les 24 leçons
+        run: npm test
+        env: { PART: '${{ matrix.part }}/3' }
+  apk:
+    needs: essais
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -20,8 +36,7 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21, cache: gradle }
       - run: npm ci
-      - name: Construire la page, vérifier la physique, jouer les 24 leçons
-        run: npm test
+      - run: npm run build
       - name: Construire l'application
         run: |
           npx cap sync android
