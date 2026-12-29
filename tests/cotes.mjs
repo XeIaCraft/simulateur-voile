@@ -19,7 +19,7 @@ async function voir(quoi) {
     // à la barre, face à la falaise, une fois le budget réglé
     v.put(300, 160, 0, 1); v.majTerres(true); v.BD.lieu = 'barre'; v.O.cam = 1; v.vaA('barre'); for (let i = 0; i < 300 && v.BD.tr; i++) v.frame(1 / 30); v.VU.libre = true; const I = v.R.info.render, m = [0, 0]; for (let i = 0; i < 130; i++) { v.VU.y = 0; v.VU.t = 0; v.frame(1 / 30); v.draw(); if (i > 124) { m[0] = Math.max(m[0], I.triangles + v.BUD.r); m[1] = Math.max(m[1], I.calls); } }
     return { P, geo: v.RM.niv[0].geo, roche: v.RM.roche, est: est.length, ouest: ouest.length, raide, bord, m, k: v.BUD.k, err: v.RM.err || '' };
-  }, LIEU); const px = await page.screenshot({ path: `/tmp/cotes-${quoi}.png` }); await nav.close(); return { ...r, R, erreurs, px: px.length };
+  }, LIEU); await nav.close(); return { ...r, R, erreurs };
 }
 const mn = (r, k) => Math.min(...r.P.map(p => p[k])), dit = r => `${Math.round(mn(r, 'p'))} m de montée sur 10 m, plateau à ${Math.round(mn(r, 'h'))} m`;
 const fin = await voir('fin'); ok('mesures fines : la falaise est à pic', mn(fin, 'p') > 38 && mn(fin, 'h') > 48, dit(fin)); ok('le monde sait où il est', fin.geo === 'granit' && fin.roche === 'granit', fin.geo); ok('les mesures fines viennent bien du service', fin.R.fin > 8, fin.R.fin + ' tuiles');

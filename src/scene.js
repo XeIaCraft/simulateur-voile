@@ -95,7 +95,7 @@ const texGuide = (() => {
 })();
 // ----- eau -----
 const reflRT = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType }), reflM = new THREE.Matrix4();
-const wu = { ...U, uW: { value: uW }, uPh: { value: uPh }, uQ: { value: 1 }, uMo: { value: 1.25 }, uRes: { value: 1 }, uRo: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uCla: { value: new THREE.Vector4(1.15, 1.15, 1.15, .75) }, uKn: { value: 12 }, uCam: { value: V3() }, uDeep: { value: V3() }, uScat: { value: V3() }, uT: { value: 0 }, uGx: { value: 0 }, uWd: { value: new THREE.Vector2(0, 1) }, uFog: { value: .0004 }, uVg: { value: texNoise }, uEc: { value: texNoise }, uTr: { value: trailRT.texture }, uRf: { value: reflRT.texture }, uZo: { value: 1 }, uRfM: { value: reflM }, uGd: { value: texGuide }, uGA: { value: 0 }, uGS: { value: 26 }, uBoat: { value: V3() }, uInv: { value: new THREE.Matrix4() }, uSp: { value: 0 }, uDp: { value: texDepth }, uDm: { value: V3(DM.x, DM.z, DM.s) }, uMar: { value: 0 }, uHB: { value: new THREE.Vector4() }, uHK: { value: new THREE.Vector4() }, uHA: { value: 0 }, uXC: { value: 0 }, uFo: { value: V3(...FO) }, uNa: { value: Array.from({ length: NNV }, () => new THREE.Vector4()) }, uNb: { value: Array.from({ length: NNV }, () => new THREE.Vector4()) }, uWL: { value: new THREE.Vector2(0, 1) }, uPt: { value: null }, uPx: { value: 1 } };
+const wu = { ...U, uW: { value: uW }, uPh: { value: uPh }, uQ: { value: 1 }, uMo: { value: 1.25 }, uRes: { value: 1 }, uRo: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uCla: { value: new THREE.Vector4(1.15, 1.15, 1.15, .75) }, uKn: { value: 12 }, uCam: { value: V3() }, uDeep: { value: V3() }, uScat: { value: V3() }, uT: { value: 0 }, uGx: { value: 0 }, uWd: { value: new THREE.Vector2(0, 1) }, uFog: { value: .0004 }, uVg: { value: texNoise }, uEc: { value: texNoise }, uTr: { value: trailRT.texture }, uRf: { value: reflRT.texture }, uZo: { value: 1 }, uRfM: { value: reflM }, uGd: { value: texGuide }, uGA: { value: 0 }, uGS: { value: 26 }, uBoat: { value: V3() }, uInv: { value: new THREE.Matrix4() }, uSp: { value: 0 }, uDp: { value: texDepth }, uDm: { value: V3(DM.x, DM.z, DM.s) }, uMar: { value: 0 }, uHB: { value: new THREE.Vector4() }, uHK: { value: new THREE.Vector4() }, uHA: { value: 0 }, uXC: { value: 0 }, uFo: { value: V3(...FO) }, uNa: { value: Array.from({ length: NNV }, () => new THREE.Vector4()) }, uNb: { value: Array.from({ length: NNV }, () => new THREE.Vector4()) }, uWL: { value: new THREE.Vector2(0, 1) }, uPt: { value: null }, uPx: { value: 1 }, uSo: { value: null }, uSx: { value: new THREE.Vector4(0, 0, 1, 0) } };
 const SHEL = `uniform sampler2D uDp; uniform vec3 uDm; uniform float uMar; vec2 dps(vec2 p){ vec2 u=(p-uDm.xy)/uDm.z; if(u.x<0.||u.x>1.||u.y<0.||u.y>1.) return vec2(1.,0.); vec2 t=texture2D(uDp,u).rg; return vec2(clamp((t.r*20.-4.+uMar)/16.,0.,1.),t.g); } float dep(vec2 p){ return dps(p).x; }
  float shel(vec2 p){ vec2 q=dps(p); return (1.-.9*q.y)*mix(.25,1.,smoothstep(0.,.3,q.x)); }`;
 const waterM = new THREE.ShaderMaterial({ uniforms: wu,
@@ -104,7 +104,7 @@ const waterM = new THREE.ShaderMaterial({ uniforms: wu,
    for(int i=0;i<${NW};i++){ vec4 w=uW[i]; float l=6.2832/w.z,f=(1.-smoothstep(l*5.,l*11.,r))*vK,a=w.z*dot(w.xy,p)-uPh[i]; o.xz+=w.xy*cos(a)*w.w*uQ*f; o.y+=w.w*sin(a)*f; }
    vP=o; v0=p; gl_Position=projectionMatrix*viewMatrix*vec4(o,1.); }`,
   fragmentShader: `precision highp float;` + SKY + HB + SHEL + `
-  uniform vec4 uW[${NW}];uniform float uPh[${NW}];uniform vec4 uCla,uRo[6];uniform float uQ,uMo,uRes,uT,uGx,uKn,uFog,uGA,uGS,uSp,uZo;uniform vec3 uCam,uDeep,uScat,uBoat;uniform vec2 uWd;uniform sampler2D uVg,uEc,uTr,uRf,uGd,uPt;uniform float uPx;uniform mat4 uRfM,uInv; uniform vec4 uNa[${NNV}],uNb[${NNV}];
+  uniform vec4 uW[${NW}];uniform float uPh[${NW}];uniform vec4 uCla,uRo[6];uniform float uQ,uMo,uRes,uT,uGx,uKn,uFog,uGA,uGS,uSp,uZo;uniform vec3 uCam,uDeep,uScat,uBoat;uniform vec2 uWd;uniform sampler2D uVg,uEc,uTr,uRf,uGd,uPt,uSo;uniform vec4 uSx;uniform float uPx;uniform mat4 uRfM,uInv; uniform vec4 uNa[${NNV}],uNb[${NNV}];
   varying vec3 vP;varying vec2 v0;varying float vK;
   float gust(vec2 q){ float a=dot(q,uWd)-uGx,b=dot(q,vec2(-uWd.y,uWd.x)); float n=sin(a*.031+1.9*sin(b*.023+.7))*sin(b*.037+1.4*sin(a*.019+2.1)),m=sin(a*.083+2.3*sin(b*.061))*sin(b*.097+1.7*sin(a*.047+1.)); return clamp(n*.8+m*.35,-1.,1.); }
   // Petites vagues : une tuile de pentes (d'écart type 1), tournée de l'angle (c, s) et portée par le vent.
@@ -119,7 +119,8 @@ const waterM = new THREE.ShaderMaterial({ uniforms: wu,
    vec2 sl=vec2(0.); float jac=1.,hh=0.,un=.0004;
    for(int i=0;i<${NW};i++){ vec4 w=uW[i]; float a=w.z*dot(w.xy,v0)-uPh[i],l=6.2832/w.z,f=1.-smoothstep(l*30.,l*110.,dist),k=w.z*w.w*vK; sl+=w.xy*k*cos(a)*f; un+=k*k*.25*(1.-f); jac-=uQ*k*sin(a); hh+=w.w*vK*sin(a); }
    // Pentes mesurées par Cox et Munk : leur variance grandit avec le vent. Ce que l'image ne peut plus montrer au loin (un) élargit le reflet.
-   float g=gust(vP.xz),lv=.3+.7*vK,s2=.00245*uKn*(1.+.6*g)*lv*lv; vec2 wc=vec2(-uWd.y,uWd.x),q=vec2(dot(vP.xz,wc),dot(vP.xz,uWd));
+   vec2 so=vec2(1.,0.); if(uSx.w>.5){ vec2 u=(vP.xz-uSx.xy)/uSx.z+.5; if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.) so=texture2D(uSo,u).rg*vec2(2.,1.); }   // le vent qui reste ici, et ses à-coups
+   float kn=uKn*so.x,g=clamp(gust(vP.xz)*(1.+so.y),-1.,1.6),lv=.3+.7*vK,s2=.00245*kn*(1.+.6*g)*lv*lv; vec2 wc=vec2(-uWd.y,uWd.x),q=vec2(dot(vP.xz,wc),dot(vP.xz,uWd));
    vec2 dx=dFdx(vP.xz),dy=dFdy(vP.xz); float fa=length(dx),fb=length(dy),e=max(max(fa,fb)/8.,min(fa,fb));
    vec4 k4=sqrt(s2*vec4(.15,.16,.12,.07)); vec2 dt=vg(q,.951,.309,17.,2.5)*k4.x; if(e<1.7) dt+=vg(q,.921,-.391,7.3,1.6)*k4.y; if(e<.45) dt+=vf(q,.978,-.208,2.4,.9,e)*k4.z; if(e<.15) dt+=vf(q,.899,.438,.9,.5,e)*k4.w;
    sl+=wc*dt.x+uWd*dt.y; un+=dot(k4*k4,smoothstep(vec4(.7,.3,.09,.03),vec4(4.,1.7,.45,.15),vec4(e)));
@@ -136,7 +137,7 @@ const waterM = new THREE.ShaderMaterial({ uniforms: wu,
    float F=.02+.98*pow(1.-nv,5.*exp(-2.69*sg))/(1.+22.7*pow(sg,1.5));             // reflet moyen d'une eau ridée (Bruneton)
    vec3 rc=clouds(skyBase(Rf),Rf,0.);
    // Reflet des bateaux et de la côte : net sur une eau lisse, étalé puis effacé par les rides.
-   vec4 rp=uRfM*vec4(vP.x,0.,vP.z,1.); vec2 so=-sl+(wc*dt.x+uWd*dt.y)*.55,ruv=rp.xy/rp.w+so*vec2(.16,.34)*clamp(6./dist,.03,.6)*uZo;
+   vec4 rp=uRfM*vec4(vP.x,0.,vP.z,1.); vec2 rfo=-sl+(wc*dt.x+uWd*dt.y)*.55,ruv=rp.xy/rp.w+rfo*vec2(.16,.34)*clamp(6./dist,.03,.6)*uZo;
    if(rp.w>0.&&ruv.x>.0&&ruv.x<1.&&ruv.y>0.&&ruv.y<1.){ vec4 b=texture2D(uRf,ruv); rc=mix(rc,b.rgb/max(b.a,.01),clamp(b.a,0.,1.)*exp(-(un+s2*.3)*85.)); }
    vec3 sh=normalize(vec3(uSun.x,.0,uSun.z)); float th=max(dot(-V,sh),0.),up=clamp(hh*1.1+.35,0.,1.6);
    float dp=dep(vP.xz),shal=1.-smoothstep(.02,.5,dp+(texture2D(uNoise,vP.xz*.012).r-.5)*.09); vec3 dc=mix(uDeep,uScat*uCla.rgb+uDeep,shal*uCla.a);
@@ -147,7 +148,7 @@ const waterM = new THREE.ShaderMaterial({ uniforms: wu,
    vec3 HH=normalize(uSun+V); float nh=max(dot(N,HH),.01),va=un+.0007,t2=(1.-nh*nh)/(nh*nh),pp=exp(-.5*t2/va)/(6.2832*va*4.*max(nv,.06)*nh*nh*nh*nh),fs=.02+.98*pow(1.-max(dot(V,HH),0.),5.); c+=uSunC*min(pp*fs*2.2,14.);
    // Écume : la part de surface couverte est exacte, la texture est égalisée.
    float pat=texture2D(uNoise,q*.013+.2).r;
-   float fk=smoothstep(9.,30.,uKn),cap=smoothstep(.5-.3*fk,.95-.36*fk,(1.-jac)*uMo+g*.08+(pat-.5)*.85+.1)*smoothstep(10.,16.,uKn)*vK*(1.-.45*smoothstep(80.,700.,dist)),str=uKn>20.?smoothstep(20.,34.,uKn)*vK*smoothstep(.72,1.,textureGrad(uEc,vec2(q.x/38.,q.y/210.),vec2(e/38.,0.),vec2(0.,e/38.)).b)*.35:0.;
+   float fk=smoothstep(9.,30.,kn),cap=smoothstep(.5-.3*fk,.95-.36*fk,(1.-jac)*uMo+g*.08+(pat-.5)*.85+.1)*smoothstep(10.,16.,kn)*vK*(1.-.45*smoothstep(80.,700.,dist)),str=kn>20.?smoothstep(20.,34.,kn)*vK*smoothstep(.72,1.,textureGrad(uEc,vec2(q.x/38.,q.y/210.),vec2(e/38.,0.),vec2(0.,e/38.)).b)*.35:0.;
    float w=tr.r,cv=max(max(cap*.92,str),max(w*1.25,ecn));
    float ring=(1.-smoothstep(.02,.16+.34*uSp,edge))*uSp*(.35+.65*smoothstep(.45,1.,t)+.5*smoothstep(.12,.0,t))*smoothstep(-.3,-.05,edge); cv=max(cv,ring*1.1); if(dk>0.) cv=max(cv,1.05*exp(-dk*2.2)*smoothstep(-.02,.3,uHB.x-abs(L.x)));
    cv=max(cv,smoothstep(.075,.0,dp+sin(uT*.55+vP.x*.05+vP.z*.03)*.014)*vK*3.2*uRes);

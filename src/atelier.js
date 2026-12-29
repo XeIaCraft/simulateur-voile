@@ -266,6 +266,33 @@ const TEINTE = [[-9000, 24, 52, 88], [-5500, 40, 78, 118], [-3000, 62, 106, 146]
 async function tuileCarte(z, x, y) {
   const h = await relief(z, x, y), c = new Uint8ClampedArray(262144), m = TOUR / 2 ** z / 256 * Math.max(.2, Math.cos((.5 - (y + .5) / 2 ** z) * 2.6)); for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) { const o = j * 256 + i, v = h[o]; let k = 1; while (k < TEINTE.length - 1 && TEINTE[k][0] < v) k++; const a = TEINTE[k - 1], b = TEINTE[k], t = clamp((v - a[0]) / (b[0] - a[0]), 0, 1), dx = h[o + (i < 255 ? 1 : 0)] - h[o - (i ? 1 : 0)], dy = h[o + (j < 255 ? 256 : 0)] - h[o - (j ? 256 : 0)], e = v > 0 ? 3 : .8, s = clamp(1 - (dx + dy) / m * .5 * e, .62, 1.3); for (let q = 0; q < 3; q++) c[o * 4 + q] = lerp(a[q + 1], b[q + 1], t) * s; c[o * 4 + 3] = 255; } return { c };
 }
+// ----- le vent du relief -----
+// L'air proche du sol contourne ce qui le bouche et accélère là où il se serre : une couche d'épaisseur EP, que le relief amincit, et dont le débit se conserve (∇·(D(u0+∇φ)) = 0). Résolu pour un vent d'ouest et un vent du nord, puis combiné pour toute direction.
+// Derrière une pente raide, l'air décolle : tourbillon jusqu'à 4 hauteurs, puis un sillage qui s'efface vers 25 hauteurs (mesures derrière dunes, marches et brise-vent). Devant une paroi, un matelas d'air.
+const SN = 96, SC = 128, EP = 500, SB = { cle: '' };
+function couche(cx, cz) {
+  const n = SN * SN, h = new Float32Array(n), D = new Float32Array(n), ht = new Float32Array(n), hm = O.hm; for (let j = 0; j < SN; j++) for (let i = 0; i < SN; i++) { const x = cx + (i + .5 - SN / 2) * SC, z = cz + (j + .5 - SN / 2) * SC; let m = 0, M = 0; for (const [a, b] of [[-.25, -.25], [.25, -.25], [-.25, .25], [.25, .25]]) { const v = Math.max(0, sol(x + a * SC, z + b * SC) - hm); m += v / 4; M = Math.max(M, v); } const o = j * SN + i; h[o] = m; ht[o] = (m + M) / 2; D[o] = Math.max(.14 * EP, EP - 1.25 * m * smooth(1, 14, Math.min(i, j, SN - 1 - i, SN - 1 - j))); }   // le relief s'efface au bord du champ, sinon le bord accélère l'air
+  const U = [0, 1].map(k => { const p = new Float32Array(n), pas = k ? SN : 1; for (let t = 0; t < 170; t++) { let e = 0; for (let c = 0; c < 2; c++) for (let j = 1; j < SN - 1; j++) for (let i = 1 + ((j + c) & 1); i < SN - 1; i += 2) { const o = j * SN + i, d = D[o], a = d + D[o + 1], b = d + D[o - 1], q = d + D[o + SN], r = d + D[o - SN], v = (a * p[o + 1] + b * p[o - 1] + q * p[o + SN] + r * p[o - SN] + SC * (D[o + pas] - D[o - pas])) / (a + b + q + r) - p[o]; p[o] += 1.88 * v; e = Math.max(e, Math.abs(v)); } if (e < .02) break; }
+    const u = new Float32Array(n * 2); for (let j = 0; j < SN; j++) for (let i = 0; i < SN; i++) { const o = j * SN + i; u[o * 2] = k ? 0 : 1; u[o * 2 + 1] = k ? 1 : 0; if (i && j && i < SN - 1 && j < SN - 1) { u[o * 2] += (p[o + 1] - p[o - 1]) / 2 / SC; u[o * 2 + 1] += (p[o + SN] - p[o - SN]) / 2 / SC; } } return u; });
+  return { h, ht, U };
+}
+function souffle({ cx, cz, twd, ma }) {
+  const t0 = performance.now(), cle = [cx, cz, O.X, NIV[2]?.cx, NIV[2]?.cz].join(); if (SB.cle !== cle) Object.assign(SB, couche(cx, cz), { cle }); const { ht, U: [A, B] } = SB, n = SN * SN, v = new Float32Array(n * 3), te_ = new Uint8Array(n), c = new Uint8Array(n * 4), ux = Math.sin(twd), uz = -Math.cos(twd), wx = -ux, wz = -uz, base = Math.max(O.hm - 1, ma);
+  const PAS = []; for (let d = 40; d < 6500; d *= 1.19) PAS.push(d); const haut = (x, z, d, t) => { if (d < 420 && !t) return sol(x, z) - base; const i = Math.floor((x - cx) / SC + SN / 2), j = Math.floor((z - cz) / SC + SN / 2); return i < 0 || j < 0 || i >= SN || j >= SN ? sol(x, z) - base : ht[j * SN + i]; };
+  const RA = [-.16, 0, .16].map(a => [ux * Math.cos(a) - uz * Math.sin(a), ux * Math.sin(a) + uz * Math.cos(a)]);
+  for (let j = 0; j < SN; j++) for (let i = 0; i < SN; i++) {
+    const o = j * SN + i, x = cx + (i + .5 - SN / 2) * SC, z = cz + (j + .5 - SN / 2) * SC, h0 = Math.max(0, sol(x, z) - base); te_[o] = h0 > 2 ? 1 : 0; let sil = 0, tb = 0, fr = 0;
+    for (const [rx, rz] of RA) { let pied = 0, de = 0, ag = 0, te = 0, p = 0; for (const d of PAS) { const h = haut(x + rx * d, z + rz * d, d, h0 > 2) - h0; if (h > 3) { pied ||= d; if (d < 3000) te += d - p; } p = d; if (h < 4) continue; const k = smooth(.13, .42, h / Math.max(10, d - pied + 15)) * smooth(3, 16, h); if (k <= 0) continue; const r = d / h; de = Math.max(de, k * (r < 4 ? .88 : .88 * Math.exp(-(((r - 4) / 10) ** 1.15)))); ag = Math.max(ag, k * (r < 7 ? 1 : Math.exp(-(((r - 7) / 8) ** 2)))); }
+      sil += de / 3; tb += ag / 3; if (pied) fr += .3 * Math.min(1, te / 1800) * Math.exp(-pied / 1300) / 3; }      // sur terre, le vent s'est freiné : il reprend sa force au large
+    let cou = 0; for (const d of [40, 80, 130, 200, 300, 450, 650, 900]) { const h = haut(x + wx * d, z + wz * d, d, h0 > 2) - h0; if (h > 8) cou = Math.max(cou, smooth(.3, 1.1, h / d)); }
+    // le débit de la couche : combinaison des deux solutions
+    const fx = wx * A[o * 2] + wz * B[o * 2], fz = wx * A[o * 2 + 1] + wz * B[o * 2 + 1], g = Math.min(1.75, Math.hypot(fx, fz)), bo = smooth(0, 7, Math.min(i, j, SN - 1 - i, SN - 1 - j)), K = lerp(1, clamp(g * (1 - sil) * (1 - fr) * (1 - .4 * cou), .06, 1.75), bo), tr = Math.atan2(wx * fz - wz * fx, wx * fx + wz * fz);
+    v[o * 3] = K; v[o * 3 + 1] = clamp(tr, -.9, .9) * bo; v[o * 3 + 2] = clamp(Math.max(tb, .35 * cou), 0, 1) * bo; }
+  // le bord de terre prend le vent de la mer d'à côté : la lecture entre deux points, au ras de la côte, ne mélange pas l'eau et le plateau
+  const mo = v.slice(); for (let j = 1; j < SN - 1; j++) for (let i = 1; i < SN - 1; i++) { const o = j * SN + i; if (!te_[o]) continue; let q = 0, a = 0, b = 0, e = 0; for (const p of [o - 1, o + 1, o - SN, o + SN, o - SN - 1, o - SN + 1, o + SN - 1, o + SN + 1]) if (!te_[p]) { q++; a += mo[p * 3]; b += mo[p * 3 + 1]; e += mo[p * 3 + 2]; } if (q) { v[o * 3] = a / q; v[o * 3 + 1] = b / q; v[o * 3 + 2] = e / q; } }
+  for (let o = 0; o < n; o++) { c[o * 4] = Math.round(v[o * 3] * 127.5); c[o * 4 + 1] = Math.round(v[o * 3 + 2] * 255); c[o * 4 + 3] = 255; }
+  return { v, c, ms: performance.now() - t0 };
+}
 // ----- les demandes du jeu -----
 const bois = (x, z) => { for (const n of NIV) { if (!n?.V) continue; const s = COTE * 2 ** n.i, u = ((x - n.cx) / s + .5) * N | 0, v = ((z - n.cz) / s + .5) * N | 0; if (u < 0 || v < 0 || u >= N || v >= N) continue; return n.V[v * N + u] / 255; } return 1; };   // ce que l'image du ciel montre : 0 roche nue, un peu pour la garrigue, 1 pour un vrai bois
 const AV = { o: null, n: [] }, NIV = [], sol = (x, z) => { for (const n of NIV) { if (!n) continue; const s = COTE * 2 ** n.i, u = ((x - n.cx) / s + .5) * N - .5, v = ((z - n.cz) / s + .5) * N - .5; if (u < 0 || v < 0 || u >= N - 1 || v >= N - 1) continue; const i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * N + i, H = n.H; return (H[o] * (1 - a) + H[o + 1] * a) * (1 - b) + (H[o + N] * (1 - a) + H[o + N + 1] * a) * b; } return -30; };
@@ -275,6 +302,7 @@ const FAIRE = {
   fonds: async q => Promise.all(q.P.map(async ([la, lo]) => { const n = 512, s = Math.sin(la * Math.PI / 180), X = ((lo + 540) % 360) / 360 * n, x = (X + n / 1) % n, y = (.5 - Math.log((1 + s) / (1 - s)) / 4 / Math.PI) * n, h = await relief(9, Math.floor(x), Math.floor(y)); return h[Math.floor((y % 1) * 256) * 256 + Math.floor((x % 1) * 256)]; })),
   niveau: async q => { const r = await niveau(q.i, q.cx, q.cz); NIV[q.i] = { i: q.i, cx: q.cx, cz: q.cz, H: r.H.slice(), V: r.veg }; r.veg = null; return r; },
   abords: q => abords(q.cx, q.cz, q.la, q.lo, sol, bois),
+  souffle: async q => souffle(q),
   poids: async () => octets,
   port: q => port(q.la, q.lo),
   tuile: q => tuileCarte(q.z, q.x, q.y),

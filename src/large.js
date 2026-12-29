@@ -3,7 +3,7 @@ const zerosEn = (la, lo) => { const mar = MARE.b ? mareeEn(la, lo) : null, A = m
 // Le téléphone calcule la géométrie en nombres courts : à 100 km de l'origine, tout tremblerait. Tous les 9 km, l'origine revient donc sous le bateau.
 function decaler(dx, dz) {                                                     // tout ce qui a une position dans le repère du jeu
   const p = q => { if (q) { q.x -= dx; q.z -= dz; } }; p(S); p(cam.position); p(C.look); p(VU.cam); p(BD.qp); if (BD.qc !== BD.qp) p(BD.qc); p(G.dep); trail.forEach(p); fp.forEach(p); for (const s of spr) p(s.p); p(goalF); p(mobF); p(BD.mer); p(BD.hm); p(BD.fer); p(BD.hel); p(BD.hel?.l); PCH.alg.forEach(p); for (const c of PCH.L) { p(c); c.bx -= dx; c.bz -= dz; } PCH.cl = '';
-  for (const a of AIS) { p(a); if (a.wp) a.wp = a.wp.map(([x, z]) => [x - dx, z - dz]); } waves.forEach(w => { w.ph -= w.k * (w.x * dx + w.z * dz); }); E.gx += Math.sin(E.twd) * dx - Math.cos(E.twd) * dz; RM.ab = { x: RM.ab.x - dx, z: RM.ab.z - dz };
+  for (const a of AIS) { p(a); if (a.wp) a.wp = a.wp.map(([x, z]) => [x - dx, z - dz]); } waves.forEach(w => { w.ph -= w.k * (w.x * dx + w.z * dz); }); E.gx += Math.sin(E.twd) * dx - Math.cos(E.twd) * dz; RM.ab = { x: RM.ab.x - dx, z: RM.ab.z - dz }; if (SFL.f) { SFL.f.cx -= dx; SFL.f.cz -= dz; SFL.n = 0; }
 }
 async function recentrer() {
   const m = MR, o0 = m?.o; if (!m || RM.rec || RM.enc.some(Boolean) || RM.enA) return false; RM.rec = RM.enA = true; RM.enc.fill(true); const x0 = S.x, z0 = S.z, [la, lo] = versLL(x0, z0), q = zerosEn(la, lo), o = { X: mercX(lo), Y: mercY(la), k: TERRE * Math.cos(la * RAD), la, lo, zm: q.zm, hm: q.hm };
@@ -56,6 +56,6 @@ function placerCargo(a) {
   a.abs = 1; a.wp = null; a.u = 0; a.x = S.x + 15e3; a.z = S.z; return false;
 }
 function vieLarge(dt) {                                                        // une fois par seconde
-  if (!MR || !BD.on || (LG.t -= dt) > 0) return; LG.t = 1; if (!((MR.sv || 0) % 20)) { LG.cote = coteR(); LG.n = LG.cote < 3e3 ? 5 : LG.cote < 8e3 ? 3 : LG.cote < 2e4 ? 2 : LG.cote < 6e4 ? 1 : 0; if (E.ws * KN > 26) LG.n = Math.min(LG.n, 1); }
+  majSouffle(dt); if (!MR || !BD.on || (LG.t -= dt) > 0) return; LG.t = 1; if (!((MR.sv || 0) % 20)) { LG.cote = coteR(); LG.n = LG.cote < 3e3 ? 5 : LG.cote < 8e3 ? 3 : LG.cote < 2e4 ? 2 : LG.cote < 6e4 ? 1 : 0; if (E.ws * KN > 26) LG.n = Math.min(LG.n, 1); }
   if (Math.hypot(S.x, S.z) > 9000 && !S.lines.length && Date.now() > (RM.recT || 0)) recentrer(); const c = AIS.find(a => a.kind === 'cargo'); if (c) { const d = Math.hypot(c.x - S.x, c.z - S.z); if (c.abs || d > 13e3) { if (!c.abs) { c.abs = 1; c.u = 0; c.wp = null; LG.tc = 200 + Math.random() * 1500; } c.x = S.x + 15e3; c.z = S.z; if ((LG.tc -= 1) < 0) { placerCargo(c); LG.tc = 120; } } }
 }

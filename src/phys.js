@@ -124,10 +124,14 @@ function H(x, z) {
   poser('Port-Argent', g.x + 2300, g.z + 900, Math.PI + .38, { hx: 58, hz: 50, gaz: 1 }); poser('Les Genêts', j.x + 500, j.z - 1700, Math.PI / 2 + .12, { hx: 46, hz: 40, p: 3.8, ent: 13 }); poser('Le Corbeau', -900, -6500, .08, { hx: 64, hz: 54, p: 5, gaz: 1 }); poser('Port-Blanc', -5200, 7500, .35, { hx: 60, hz: 52, p: 5 });
 }
 const inPort = (x, z) => { if (MR) return MR.port(x, z); const k = smooth(PORT.x0 - 12, PORT.x0 + 14, x) * smooth(PORT.hz + 12, PORT.hz - 4, Math.abs(z)); if (k > 0) return k; for (let i = 1; i < HAVRES.length; i++) { const o = HAVRES[i]; if (Math.abs(x - o.x) > 130 || Math.abs(z - o.z) > 130) continue; const [u, v] = local(o, x, z); if (u < o.hx + 8) return smooth(-o.hx - 12, -o.hx + 14, u) * smooth(o.hz + 12, o.hz - 4, Math.abs(v)); } return 0; };
-let shT = 0, shV = 1;
-function shelterWind(x, z) {                                                 // dévent sous une côte haute
-  const ux = Math.sin(E.twd), uz = -Math.cos(E.twd); let m = 0; for (const d of [30, 70, 120, 190]) { const h = H(x + ux * d, z + uz * d); if (h > 3) m = Math.max(m, h / d); } return (1 - .6 * clamp(m * 1.7, 0, 1)) * (1 - .22 * inPort(x, z));
+let shT = 0, shV = 1, shR = 0, shA = 0;                                             // part du vent qui reste, déviation, agitation sous le relief
+function shelterWind(x, z) {                                                 // dévent sous une côte haute, air tassé devant une paroi ; dans le monde réel, le champ de souffle.js, et ce calcul-ci pour ce qui est tout près
+  const f = MR?.vent?.(x, z); shR = f ? f[1] : 0; shA = f ? f[2] : 0;
+  const ux = Math.sin(E.twd), uz = -Math.cos(E.twd); let m = 0; for (const d of [30, 70, 120, 190]) { const h = H(x + ux * d, z + uz * d); if (h > 3) m = Math.max(m, h / d); } let c = 0; if (f) for (const d of [20, 45, 90, 150]) { const h = H(x - ux * d, z - uz * d); if (h > 8) c = Math.max(c, h / d); } const k = (1 - .6 * clamp(m * 1.7, 0, 1)) * (1 - .4 * smooth(.3, 1.1, c)); return (f ? f[0] < .9 ? Math.min(k, f[0]) : k * f[0] : k) * (1 - .22 * inPort(x, z));
 }
+// Sous une paroi, le vent tombe par paquets : de longs creux, puis une rafale qui arrive en deux secondes et tourne
+const tourbillon = t => { const n = Math.sin(t * .39) * .5 + Math.sin(t * .23 + 1.3) * .6 + Math.sin(t * .71 + 2.6 * Math.sin(t * .11)) * .35; return n > .25 ? Math.min(1.6, (n - .25) * 2.1) : -.35 * Math.min(1, .25 - n); };
+const girouette = t => Math.sin(t * .31 + 1.7 * Math.sin(t * .083)) * .6 + Math.sin(t * .57 + .9) * .4;
 function gustAt(x, z) {                                                      // même champ que dans le shader de l'eau
   const wx = -Math.sin(E.twd), wz = Math.cos(E.twd), a = x * wx + z * wz - E.gx, b = -x * wz + z * wx;
   const n = Math.sin(a * .031 + 1.9 * Math.sin(b * .023 + .7)) * Math.sin(b * .037 + 1.4 * Math.sin(a * .019 + 2.1)), m = Math.sin(a * .083 + 2.3 * Math.sin(b * .061)) * Math.sin(b * .097 + 1.7 * Math.sin(a * .047 + 1));
@@ -181,8 +185,8 @@ function trims() {                                                           // 
 const GZ = p => { const a = Math.abs(p), g = Math.sign(p); if (B.multi) { const { gm, x, g: h } = B.multi; if (a > 2.2) return g * (a - Math.PI) * 3.5; const r = gm * Math.sin(a), m = x * Math.cos(a) - h * Math.sin(a); return g * (m <= 0 ? m : r * m / Math.pow(r ** 3 + m ** 3, 1 / 3)); } if (!B.dinghy) return g * Math.sin(a) * (1 - Math.pow(a / 2.25, 2.6)); return g * (a < 1.28 ? Math.sin(Math.PI * a / 1.28) : a < 1.6 ? -.35 * Math.sin((a - 1.28) / .32 * Math.PI) : (a - 1.6) * 5); };
 function step(dt) {
   E.t += dt; E.gx += E.ws * .85 * dt; if ((shT -= dt) < 0) { shT = .25; shV = shelterWind(S.x, S.z); S.depth = E.mar - H(S.x, S.z); }
-  S.g = gustAt(S.x, S.z); S.tws += (E.ws * (1 + E.gust * S.g) * shV - S.tws) * Math.min(1, dt * 3);
-  const d = E.twd + .06 * Math.sin(E.t * .1) + .05 * S.g, sn = Math.sin(S.psi), cs = Math.cos(S.psi), pose = S.aground ? Math.max(0, 1 - (B.draft * (B.keelUp ? .3 : 1) - S.depth) / .3) : 1, [cx, cz] = flowAt(S.x, S.z).map(c => c * Math.min(1, pose)), gx = S.u * sn + S.v * cs + cx, gz = -S.u * cs + S.v * sn + cz;
+  S.g = gustAt(S.x, S.z); const tb = shA > .01 ? tourbillon(E.t) : 0; S.tws += (E.ws * Math.max(.03, (1 + E.gust * S.g) * shV + shA * tb * .55 * Math.max(.25, 1 - shV * .5)) - S.tws) * Math.min(1, dt * 3);
+  const d = E.twd + .06 * Math.sin(E.t * .1) + .05 * S.g + shR + shA * (1.15 - .9 * Math.min(1, shV)) * girouette(E.t), sn = Math.sin(S.psi), cs = Math.cos(S.psi), pose = S.aground ? Math.max(0, 1 - (B.draft * (B.keelUp ? .3 : 1) - S.depth) / .3) : 1, [cx, cz] = flowAt(S.x, S.z).map(c => c * Math.min(1, pose)), gx = S.u * sn + S.v * cs + cx, gz = -S.u * cs + S.v * sn + cz;
   S.twdNow = d; S.twa = wrap(d - S.psi); S.sog = Math.hypot(gx, gz); if (S.sog > .15) S.cog = Math.atan2(gx, -gz);
   const Wt = S.tws * B.wh, wx = -Wt * Math.sin(d) - gx, wz = Wt * Math.cos(d) - gz, af = wx * sn - wz * cs, as = wx * cs + wz * sn, ch = Math.cos(S.phi); S.aws = Math.hypot(af, as); S.awm = S.awm == null ? S.aws : S.awm + (S.aws - S.awm) * Math.min(1, dt / 12); S.awa = Math.atan2(-as * (S.cap ? 1 : ch), -af);
   const aw = Math.abs(S.awa), sd = Math.sign(S.awa) || 1; if (sd !== S.side && (aw < 90 * RAD || aw < 163 * RAD)) { S.side = sd; S.crossing = 1; S.peak = 0; }
@@ -254,7 +258,7 @@ function addAI(o) { const a = Object.assign({ L: 10.4, W: 9.3, b: 1.72, vh: 7.2,
 function aiStep(a, dt) {
   if (a.fige) { [a.x, a.z, a.psi] = a.fige; a.u = a.vx = a.vz = 0; a.twa = wrap(E.twd - a.psi); return; }
   let want = a.psi0 ?? a.psi; if (a.wp) { const p = a.wp[a.i]; if (Math.hypot(p[0] - a.x, p[1] - a.z) < 22) a.i = (a.i + 1) % a.wp.length; const b = Math.atan2(p[0] - a.x, -(p[1] - a.z)); if (a.motor) want = b; else { const n = wrap(E.twd - b) / RAD; if (!a.tack || Math.abs(n) > 52) a.tack = Math.sign(n) || 1; const t = Math.abs(n) >= 48 && Math.sign(n) === a.tack ? n : a.tack * 47; want = E.twd - t * RAD; } }
-  if (a.dodge > 0) { a.dodge -= dt; want = a.psiD; } a.psi = wrap(a.psi + clamp(wrap(want - a.psi), -a.tr * dt, a.tr * dt)); a.twa = wrap(E.twd - a.psi); const vt = a.motor || a.kin ? (a.vm || 3) * (a.k || 1) : pol(a.twa / RAD, E.ws * KN, a.vh) / KN * (a.k || 1); a.u += (vt - a.u) * Math.min(1, dt * .35); const [cx, cz] = flowAt(a.x, a.z); a.vx = Math.sin(a.psi) * a.u + cx; a.vz = -Math.cos(a.psi) * a.u + cz; a.x += a.vx * dt; a.z += a.vz * dt;
+  if (a.dodge > 0) { a.dodge -= dt; want = a.psiD; } a.psi = wrap(a.psi + clamp(wrap(want - a.psi), -a.tr * dt, a.tr * dt)); a.twa = wrap(E.twd - a.psi); const vt = a.motor || a.kin ? (a.vm || 3) * (a.k || 1) : pol(a.twa / RAD, E.ws * KN * (MR?.vent ? MR.vent(a.x, a.z)[0] : 1), a.vh) / KN * (a.k || 1); a.u += (vt - a.u) * Math.min(1, dt * .35); const [cx, cz] = flowAt(a.x, a.z); a.vx = Math.sin(a.psi) * a.u + cx; a.vz = -Math.cos(a.psi) * a.u + cz; a.x += a.vx * dt; a.z += a.vz * dt;
 }
 function rule(a) {                                                           // [c'est à moi de m'écarter, explication] ; loi : la réponse est imposée par la situation
   if (a.loi) return a.loi;
