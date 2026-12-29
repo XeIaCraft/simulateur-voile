@@ -95,9 +95,6 @@ POUPE = [xq * .42, SH(zs) + HF - .05, zq + .022]; add(tournee('feu', [(.016, -.0
 cx, cy, zb_ = -xq * .72, SH(zs) + HF * .56, zq + .06; R = []
 for i in range(25): a = math.radians(-58 + 296 * i / 24); u = Vector((math.cos(a), math.sin(a) * 1.12, 0)); c = Vector((cx, cy, zb_)) + u * .185; R.append([P(*(c + u * .062 * k * math.cos(t) + Vector((0, 0, .046 * k * math.sin(t))))) for t in [2 * math.pi * j / 9 for j in range(9)] for k in (1 if 0 < i < 24 else .62,)])
 add(anneaux('bouee', R, simple('bouee', (.87, .53, .02), .6), 50))
-if not GO:                                                                        # échelle repliée au tableau
-    for s in (-1, 1): add(tige('echelle', [(.62 + s * .15, SH(zs) - .28, zs + .085), (.62 + s * .15, SH(zs) + HF - .02, zs + .075)], .0125, INOX, 8)); add(tige('patte', [(.62 + s * .15, SH(zs) - .10, zs + .083), (.62 + s * .15, SH(zs) - .10, zs)], .010, INOX, 6))
-    for i in range(4): add(planche('marche', .49, .75, SH(zs) - .20 + .22 * i, SH(zs) - .178 + .22 * i, zs + .055, zs + .110, 0, .005, TECK))
 # ---------- descente ----------
 ys = pont_y(0, ZA); yt = rouf.top(0, ZA)
 if GO:                                                                            # capot de descente surélevé, portes à persiennes

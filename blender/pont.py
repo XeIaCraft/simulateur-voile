@@ -116,11 +116,8 @@ for i in (2, 6, 10, 14): c0_, c1_ = Vector(ax[i]), Vector(ax[i + 1 if i < 14 els
 for s in (-1, 1): centre.append(tige('crochet', [(XF + s * .105, ye - .006, zs - .012), (XF + s * .105, ye + .020, zs - .040), (XF + s * .105, ye - .030, zs - .128), (XF + s * .105, ye - .085, zs - .128)], .0045, INOX, 6, .018, 3))
 # ---------- pataras ----------
 a = Vector((0, SH(zs) + .02, zs - .10)); c = Vector((0, 16.3, ZM)); d = (c - a).normalized(); centre += [orienter(tournee('ridoir', [(.006, 0), (.006, .05), (.0125, .052), (.0125, .085), (.0095, .09), (.0095, .28), (.0125, .285), (.0125, .315), (.006, .318), (.006, .38)], INOX, (0, 0, 0), 'y', 10), a, d), boite('cadene', -.004, .004, SH(zs), SH(zs) + .06, zs - .118, zs - .082, INOX, .002, 1)]
-# ---------- échelle de bain repliée, au passage ----------
+# ---------- gonds de l'échelle de bain, au passage ; l'échelle bouge : src/homme.js ----------
 XE = -.53
-for s in (-1, 1): centre.append(tige('echelle', [(XE + s * .15, SH(zs) + .05, zs + .035), (XE + s * .15, SH(zs) + .44, zs + .055)], .0125, INOX, 8))
-for s in (-1, 1): centre.append(tournee('bouchon', [(.0125, -.004), (.0150, -.002), (.0150, .010), (.011, .016), (0, .017)], NOIR, (XE + s * .15, SH(zs) + .44, zs + .055), 'y', 12))
-for i in range(3): y = SH(zs) + .10 + .13 * i; centre.append(boite('marche', XE - .15, XE + .15, y - .009, y + .009, zs + .020, zs + .070, TECK, .004, 1))
 for s in (-1, 1): centre.append(boite('gond', XE + s * .15 - .018, XE + s * .15 + .018, SH(zs) + .022, SH(zs) + .060, zs - .03, zs + .050, INOX, .004, 1))
 # ---------- filoirs de la bosse d'enrouleur, au pied des chandeliers bâbord ----------
 FI = [AV[1], AV[0], *CH[::-1]]; route_ = []
