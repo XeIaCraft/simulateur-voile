@@ -1,5 +1,5 @@
 // Un petit monde inventé, servi à la place des vraies cartes : les essais du monde réel tournent sans réseau et donnent toujours la même chose.
-// Une côte droite d'est en ouest, la terre au nord, un port de trois pontons et sa digue au sud, une rue, des maisons, et la mer qui descend à 60 m.
+// Une côte droite d'est en ouest, la terre au nord, un port de trois pontons (le dernier en biais) et sa digue au sud, une rue, des maisons, et la mer qui descend à 60 m.
 import { PNG } from 'pngjs'; import { gzipSync } from 'node:zlib';
 export const LIEU = { la: 47.5885, lo: -3.0245, n: 'Port-Essai' };
 const TOUR = 40075016.686, mx = lo => (lo + 180) / 360, my = la => { const s = Math.sin(la * Math.PI / 180); return .5 - Math.log((1 + s) / (1 - s)) / 4 / Math.PI; }, X0 = mx(LIEU.lo), Y0 = my(LIEU.la), K = TOUR * Math.cos(LIEU.la * Math.PI / 180);
@@ -16,7 +16,7 @@ function couche(nom, F, z, x, y) {                                             /
   const r = [...ent(15, 2), ...ch(1, txt(nom))]; for (const c of corps) for (const q of c) r.push(q); for (const k of C) r.push(...ch(3, txt(k))); for (const v of V) r.push(...ch(4, typeof v === 'string' ? ch(1, txt(v)) : [...ent(5, v)])); return [...ent(5, Q), ...r];
 }
 const rect = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]], FLOT = '{"floating":"yes"}', MER = { t: 3, p: { subtype: 'ocean', class: 'ocean' }, g: [rect(-1e6, -COTE, 1e6, 1e6)] };
-const PORT = [-1, 0, 1].map(i => ({ t: 2, p: { subtype: 'pier', class: 'pier', source_tags: FLOT }, g: [[[i * 60, -COTE + 30], [i * 60, 40]]] })), DIGUE = { t: 2, p: { subtype: 'water', class: 'breakwater' }, g: [[[-190, -COTE], [-190, 90], [-40, 120]]] };
+const PORT = [-1, 0, 1].map(i => ({ t: 2, p: { subtype: 'pier', class: 'pier', source_tags: FLOT }, g: [[[i * 60, -COTE + 30], [i * 60 + (i > 0 ? 55 : 0), 40]]] })), DIGUE = { t: 2, p: { subtype: 'water', class: 'breakwater' }, g: [[[-190, -COTE], [-190, 90], [-40, 120]]] };
 const MAISONS = Array.from({ length: 60 }, (_, i) => { const a = -500 + (i % 15) * 70, b = -COTE - 60 - Math.floor(i / 15) * 45; return { t: 3, p: { class: 'house' }, g: [rect(a, b, a + 12 + i % 5, b + 10)] }; });
 const COUCHES = { base: (z, x, y) => [['water', [MER]], ['land_use', [{ t: 3, p: { subtype: 'recreation', class: 'marina', '@name': 'Port-Essai' }, g: [rect(-190, -COTE, 190, 120)] }]], ['infrastructure', [...PORT, DIGUE]], ['land', [{ t: 1, p: { subtype: 'tree', class: 'tree' }, g: [[[30, -COTE - 30]]] }]]].map(([n, F]) => couche(n, F, z, x, y)), buildings: (z, x, y) => [couche('building', MAISONS, z, x, y)], transportation: (z, x, y) => [couche('segment', [{ t: 2, p: { subtype: 'road', class: 'residential' }, g: [[[-600, -COTE - 30], [600, -COTE - 30]]] }], z, x, y)] };
 const hil = (z, x, y) => { let a = 0, d = 0; for (let k = 0; k < z; k++) a += 4 ** k; for (let s = 2 ** z / 2; s >= 1; s /= 2) { const rx = Math.floor(x / s) % 2, ry = Math.floor(y / s) % 2; d += s * s * ((3 * rx) ^ ry); x %= s; y %= s; if (!ry) { if (rx) { x = s - 1 - x; y = s - 1 - y; } [x, y] = [y, x]; } } return a + d; };

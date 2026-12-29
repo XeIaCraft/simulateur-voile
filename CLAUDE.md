@@ -16,7 +16,7 @@ npm ci                               # dépendances (Node 22)
 npm run build                        # src/ -> www/index.html (app) et dist/artefact.html (page web)
 npm test                             # physique, écran de mise à jour, 43 leçons sur 8 bateaux, carte et relèvements, bouts, image de chaque bateau, permis
 node tests/lecons.mjs croiseur 14,20 # une partie seulement
-node tests/permis.mjs cas brume,nuit # permis : questions, cas ou fautes
+node tests/permis.mjs cas brume,nuit # permis : questions, series, scenes (0/4 : premier quart ; nav,port : ces familles), cas ou fautes
 node tests/terre.mjs port,large       # monde réel sur une carte inventée, sans réseau : maree, port, large, absence
 node scripts/marees.mjs; node scripts/arbres.mjs; node scripts/voisins.mjs   # refaire marees.bin, l'atlas des arbres, les bateaux des ports (l'en-tête de chaque script dit ce qu'il lui faut)
 node tests/vue.mjs                   # vue réelle : vrais appuis et glissés, aucune chose à l'écran, les huit bateaux
@@ -35,6 +35,7 @@ python3 blender/voilier.py ketch; python3 blender/voilier.py goelette   # ketch 
 python3 blender/catamaran.py; node scripts/ressources.mjs catamaran   # catamaran ; avec une image, `vite` et un numéro de vue (0 à 5), un seul rendu sans cuisson, 10 s
 python3 blender/imoca.py; node scripts/ressources.mjs imoca   # IMOCA ; mêmes options
 python3 blender/trimaran.py; node scripts/ressources.mjs trimaran   # trimaran de course ; mêmes options
+python3 blender/navires.py; node scripts/ressources.mjs navires   # les dix bateaux à moteur, chacun avec ses vitres et sa version légère (20 s) ; `python3 blender/navires.py chalutier rendu` : un seul, deux images
 python3 blender/mer.py; node scripts/ressources.mjs mer   # pentes des petites vagues et écume de la mer
 node scripts/ressources.mjs cockpit   # puis barre, rouf, pont, loin, equipage, teck, antiderapant, cuir, toile
 ```
@@ -75,6 +76,9 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | `feux.js` | Rythmes des feux `RYT` (partagés par les dessins et la mer), feux de navigation vus par secteurs, corne de brume |
 | `questions.js` | Banque du permis côtier `BQ` : `q(thème, énoncé, réponses, explication, source, dessin, nombre de bonnes)`, les bonnes réponses d'abord |
 | `figures.js` | Dessins du permis en SVG : `fig('b:cN')` |
+| `dessins.js` | Dessins des neuf séries, mêmes règles que `figures.js` |
+| `series.js` | Les neuf séries `SERIES` (338 questions) : une ligne par question, `énoncé ~ bonnes réponses d'abord ~ explication ~ source ~ dessin ~ situation` |
+| `scenes.js` | Mises en situation : `situation(x, apres)` joue la question en mer. Familles `mk` (marque), `nav` (navire, `ETA`), `port`, `sem` (sémaphore), `vhf` ; marques de jour, feux du port |
 | `permis.js` | Écran du permis : entraînement, examen blanc, examinateur en navigation libre, `poser()` pour une question en mer |
 | `cas.js` | Cas concrets `CAS`, ajoutés à `LES` après les leçons (`pm: 1`), radio VHF |
 | `carte.js` | Carte marine à plusieurs échelles (`carteSur`, partagée avec le traceur du bord ; feuilles `CGEN`, carrés de 3 km, ports), route `RT`, relèvements `REL`, jumelles `VS`, pilote sur la route |
@@ -100,6 +104,9 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 
 ### Pièges déjà rencontrés
 
+- `rotation.y` et le cap tournent en sens contraire : une direction (nx, nz) donne le cap `atan2(nx, -nz)` et la rotation `atan2(-nx, -nz)`. Se tromper ne se voit pas sur un ponton est-ouest, seulement en biais.
+- Un commentaire en milieu de ligne avale la suite. Les commentaires vont en fin de ligne.
+- Dans Blender, une face qui cite deux fois le même sommet bloque `bmesh` sans message.
 - `setBoat()` recrée `S.sl`. Pour remettre le même bateau à zéro, passe par `refit()`, sinon les voiles 3D ne suivent plus les écoutes.
 - Dans un shader Three.js, `#include <...>` doit commencer une ligne.
 - La table à cartes et la rose des jumelles sont des `<canvas>` 2D posés sur la 3D. Une ancienne note disait que cela faisait disparaître la scène dans Chrome sans écran : ce n'est plus le cas avec la version installée ici, vérifié sur les captures.
@@ -122,6 +129,9 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 - Les amers (`AMERS`, dans `world.js`) servent à la fois au décor, à la carte et aux relèvements : une seule position. Le clocher et la marque du quai sont sur l'axe `z = 0`, l'alignement d'entrée au 090°. `G.sansGps` cache la position partout (carte, chiffres, traceur, repères), `G.cache` cache le repère du but.
 - Une leçon s'ajoute à la fin de `LES`, avant les cas du permis : la progression est gardée par numéro. `nav: 1` propose la carte, `nav: 2` ajoute les relèvements, `nav: 3` les jumelles.
 - `sail` et pilote : quand la route est à moins de 54° du vent, courant compris, `suitRoute` tire des bords. Corriger le courant sans ce contrôle plante le bateau face au vent.
+- Les neuf séries viennent des QCM fournis par la personne (neuf PDF sans corrigé). Les énoncés et les dessins sont refaits, les réponses et les explications sont les nôtres, tirées des textes officiels. Le site n'est pas nommé dans le jeu.
+- Une situation se décrit en trois mots : `mk cE 195 n` (cardinale Est, cap 195, de nuit), `nav chal 90` (chalutier qui vient de droite), `port rrr`. `tests/permis.mjs series` vérifie que le côté dit par la réponse est celui que la mer impose, et `scenes` joue chaque situation au pilote automatique.
+- Une couleur, un sens, une forme : `FORMG.sablier` (pêche) et `FORMG.bicone` (manœuvre restreinte, remorquage) se ressemblent à une erreur de signe près. Le test regarde leur taille.
 - Les questions sont écrites pour ce jeu à partir des textes officiels (RIPAM et Signalisation maritime du Shom, division 240, guide des loisirs nautiques, fiche VHF). Ne recopie pas les questions d'un site de bateau-école : elles lui appartiennent. Avant d'ajouter ou de changer une règle, vérifie-la dans le texte officiel et mets la source.
 - Site cité par la personne : loisirs-nautic.fr. Il refuse les visites automatiques (403), seuls ses thèmes ont servi de guide.
 - L'identifiant d'une question vient de son énoncé et de son dessin : changer l'énoncé remet sa progression à zéro.

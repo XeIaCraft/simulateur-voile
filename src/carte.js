@@ -129,7 +129,7 @@ const versPoint = () => { const p = RT.p[RT.i]; if (!p || sansGps()) return ''; 
 const visAz = () => VS.az + (calm ? 0 : .0035 * (Math.sin(E.t * 1.3) + .6 * Math.sin(E.t * 2.7 + 1)));
 function viseur(on, az) {
   if (on === VS.on) return; VS.on = on; $('vis').hidden = !on; $('hud').classList.toggle('vise', on); $('marks').hidden = on; C.init = false;
-  if (on) { toggle(''); if (ST.id) goPost('barre'); VS.cam = O.cam; O.cam = 1; VS.az = az ?? S.psi; VS.el = .02; VS.t = 'Glisse pour chercher un amer, mets-le dans l’axe, puis relève.'; tx('vt', VS.t); posts(); } else { O.cam = VS.cam; posts(); }
+  VS.jum = on && !!LES[G.les]?.pm; $('vis').classList.toggle('jum', VS.jum); if (on) { toggle(''); if (ST.id) goPost('barre'); VS.cam = O.cam; O.cam = 1; VS.az = az ?? S.psi; VS.el = .02; VS.t = VS.jum ? 'Glisse pour chercher.' : 'Glisse pour chercher un amer, mets-le dans l’axe, puis relève.'; tx('vt', VS.t); posts(); } else { O.cam = VS.cam; posts(); }
 }
 // Un amer se relève s'il est à portée d'œil et que ni la terre ni l'horizon ne le cachent. Les leçons ne connaissent que ceux du port.
 const vuDe = a => { if (G.mode === 'lesson') return !a.loin; const d = ecart(S, a); if (d > (a.k === 'phare' ? 15000 : 7000)) return false; if (d < 1500) return true; const y = a.y || H(a.x, a.z) + 25, yo = 3.2; for (let t = .04; t < .97; t += .03) if (terre(lerp(S.x, a.x, t), lerp(S.z, a.z, t)) > lerp(yo, y, t)) return false; return true; };
@@ -141,7 +141,7 @@ function croisement() { let a = 0, b = 0, c = 0, p = 0, q = 0; for (const r of R
 function viseurCam() {
   const por = cam.aspect < .8, w = B.wheel, e = (oeil() || V3(0, B.co[2] + 1.75, B.hz)).clone(), az = visAz(), rb = wrap(az - S.psi), el = VS.el + (calm ? 0 : .002 * Math.sin(E.t * 1.9)); if (Math.abs(Math.sin(rb)) > .2) VS.c = Math.sign(rb); VS.x = lerp(VS.x, VS.c * (B.multi ? 1.5 : B.b) * (w ? .85 : .6), .12); e.x = VS.x;   // on regarde du bord, jamais dans l'axe du mât
   e.y += w ? .12 : .3; const p = e.applyMatrix4(boat.matrixWorld);
-  cam.position.copy(p); cam.up.set(0, 1, 0); C.look.set(p.x + Math.sin(az) * 10, p.y + el * 10, p.z - Math.cos(az) * 10); cam.lookAt(C.look); cam.fov = por ? 26 : 15; cam.clearViewOffset(); cam.updateProjectionMatrix(); C.init = false; K.crew.forEach(c => { c.show = false; }); dessineViseur(az);
+  cam.position.copy(p); cam.up.set(0, 1, 0); C.look.set(p.x + Math.sin(az) * 10, p.y + el * 10, p.z - Math.cos(az) * 10); cam.lookAt(C.look); cam.fov = VS.jum ? por ? 13 : 7.5 : por ? 26 : 15; cam.clearViewOffset(); cam.updateProjectionMatrix(); C.init = false; K.crew.forEach(c => { c.show = false; }); dessineViseur(az);
 }
 function dessineViseur(az) {                                                   // la rose défile à la même échelle que l'image
   const c = $('vc'), q = Math.min(2, devicePixelRatio || 1), w = W, h = 66; if (c.width !== Math.round(w * q)) { c.width = Math.round(w * q); c.height = Math.round(h * q); } const g = c.getContext('2d'), hf = 2 * Math.atan(Math.tan(cam.fov * RAD / 2) * cam.aspect) / RAD, k = w / hf, a = az / RAD; g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, w, h); g.fillStyle = '#ffe9c2'; police(g, 19); g.textAlign = 'center';

@@ -91,8 +91,8 @@ Terminé quand : les vues barre, winch et piano ne laissent plus voir de forme b
 
 ## 10. Permis bateau
 
-Fait : 179 questions sourcées, examen blanc, 12 cas concrets, examinateur en navigation libre, feux de nuit, brume.
+Fait : 517 questions sourcées, dont neuf séries de 338 questions corrigées et expliquées, 171 à vivre en mer (111 situations différentes) ; examen blanc, 12 cas concrets, examinateur en navigation libre, feux de nuit, marques de jour, feux de port, sémaphore, VHF, brume. Dix navires à moteur modélisés, avec vague d'étrave et sillage.
 
 - Une vedette à moteur pilotable, pour l'épreuve pratique : démarrer, tourner au moteur seul, accoster, mouiller. Les cas se jouent aujourd'hui avec le croiseur au moteur.
-- D'autres cas : ski et tractage, remorqueur et chalutier la nuit, dépassement dans un chenal avec les signaux sonores, avarie et PAN PAN, herbier de posidonies.
-- Panneaux et signaux de port, puis la marée : hauteur d'eau, règle des douzièmes, courants qui tournent. La carte marine et la route sont faites.
+- D'autres cas : ski et tractage, dépassement dans un chenal avec les signaux sonores, herbier de posidonies.
+- Panneaux de port, puis la marée : hauteur d'eau, règle des douzièmes, courants qui tournent. La carte marine et la route sont faites.

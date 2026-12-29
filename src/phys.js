@@ -252,10 +252,12 @@ const AIS = [];
 const WPS = [[[100, -200], [380, 70], [120, 190], [-150, 60]], [[-200, -130], [-290, 160], [60, 330], [240, -70]], [[-60, -300], [330, -210], [180, 20], [-220, -40]], [[470, 0], [60, 130], [-560, 260], [-100, 420], [430, 60]], [[-820, 470], [150, 520], [-820, 640]]];
 function addAI(o) { const a = Object.assign({ L: 10.4, W: 9.3, b: 1.72, vh: 7.2, u: 2, i: 0, dodge: 0, psi: 0, tr: .22, tack: 0 }, o); AIS.push(a); return a; }
 function aiStep(a, dt) {
+  if (a.fige) { [a.x, a.z, a.psi] = a.fige; a.u = a.vx = a.vz = 0; a.twa = wrap(E.twd - a.psi); return; }
   let want = a.psi0 ?? a.psi; if (a.wp) { const p = a.wp[a.i]; if (Math.hypot(p[0] - a.x, p[1] - a.z) < 22) a.i = (a.i + 1) % a.wp.length; const b = Math.atan2(p[0] - a.x, -(p[1] - a.z)); if (a.motor) want = b; else { const n = wrap(E.twd - b) / RAD; if (!a.tack || Math.abs(n) > 52) a.tack = Math.sign(n) || 1; const t = Math.abs(n) >= 48 && Math.sign(n) === a.tack ? n : a.tack * 47; want = E.twd - t * RAD; } }
-  if (a.dodge > 0) { a.dodge -= dt; want = a.psiD; } a.psi = wrap(a.psi + clamp(wrap(want - a.psi), -a.tr * dt, a.tr * dt)); a.twa = wrap(E.twd - a.psi); const vt = a.motor ? (a.vm || 3) * (a.k || 1) : pol(a.twa / RAD, E.ws * KN, a.vh) / KN * (a.k || 1); a.u += (vt - a.u) * Math.min(1, dt * .35); const [cx, cz] = flowAt(a.x, a.z); a.vx = Math.sin(a.psi) * a.u + cx; a.vz = -Math.cos(a.psi) * a.u + cz; a.x += a.vx * dt; a.z += a.vz * dt;
+  if (a.dodge > 0) { a.dodge -= dt; want = a.psiD; } a.psi = wrap(a.psi + clamp(wrap(want - a.psi), -a.tr * dt, a.tr * dt)); a.twa = wrap(E.twd - a.psi); const vt = a.motor || a.kin ? (a.vm || 3) * (a.k || 1) : pol(a.twa / RAD, E.ws * KN, a.vh) / KN * (a.k || 1); a.u += (vt - a.u) * Math.min(1, dt * .35); const [cx, cz] = flowAt(a.x, a.z); a.vx = Math.sin(a.psi) * a.u + cx; a.vz = -Math.cos(a.psi) * a.u + cz; a.x += a.vx * dt; a.z += a.vz * dt;
 }
-function rule(a) {                                                           // [c'est à moi de m'écarter, explication]
+function rule(a) {                                                           // [c'est à moi de m'écarter, explication] ; loi : la réponse est imposée par la situation
+  if (a.loi) return a.loi;
   const rb = wrap(Math.atan2(S.x - a.x, -(S.z - a.z)) - a.psi) / RAD, mb = wrap(Math.atan2(a.x - S.x, -(a.z - S.z)) - S.psi) / RAD;
   if (Math.abs(rb) > 112.5 && S.sog > a.u) return [true, 'Tu le rattrapes : c’est à toi de t’écarter.']; if (Math.abs(mb) > 112.5 && a.u > S.sog) return [false, 'Il te rattrape : garde ton cap.'];
   if (a.big) return [true, 'Navire peu manœuvrant : ne le gêne pas.']; if (S.on && !a.motor) return [true, 'Tu es au moteur, il est à la voile : écarte-toi.']; if (!S.on && a.motor) return [false, 'Il est au moteur, à lui de s’écarter. Garde ton cap.'];
