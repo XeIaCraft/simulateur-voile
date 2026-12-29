@@ -90,8 +90,8 @@ function moteurs(dt) {
   if (S.on && M.t === 'diesel' && BD.mot.some(m => m.on && m.ve && m.turb > .15) || S.on && M.t === 'hb') jetEau(dt);
 }
 // L'eau de refroidissement crache par à-coups à l'arrière : c'est le premier coup d'œil après le démarrage.
-let jetT = 0; const _jv = new THREE.Vector3(); function jetEau(dt) {
-  if ((jetT += dt) % 1.1 > .55) return; const x = B.multi ? B.multi.x : B.b * .32, p = _jv.set(x, .22, B.zs + .02).applyMatrix4(boat.matrixWorld), sn = Math.sin(S.psi), cs = Math.cos(S.psi); for (let i = 0; i < 2; i++) { const s = spr[spi++ % NP]; s.l = .55; s.p.copy(p); s.v.set(-sn * (1 + Math.random()) + (Math.random() - .5) * .3, .1 + Math.random() * .3, cs * (1 + Math.random()) + (Math.random() - .5) * .3); }
+let jetT = 0; const _jv = new THREE.Vector3(), _jw = new THREE.Vector3(); function jetEau(dt) {
+  if ((jetT += dt) % 1.1 > .55) return; const x = B.multi ? B.multi.x : B.b * .32, p = _jv.set(x, .22, B.zs + .02).applyMatrix4(boat.matrixWorld), sn = Math.sin(S.psi), cs = Math.cos(S.psi); for (let i = 0; i < 2; i++) { goutte(p, _jw.set(-sn * (1 + Math.random()) + (Math.random() - .5) * .3, .1 + Math.random() * .3, cs * (1 + Math.random()) + (Math.random() - .5) * .3), .07, .55, .1); }
 }
 function lanceur(m) {                                                          // hors-bord : une traction de lanceur
   if (m.on) return; const pt = Math.abs(levier(0)) < .05, froid = m.T < 34; if (!pt) return vois('Le lanceur est verrouillé : le moteur est en prise.'); m.tr = 500; clac(1); m.ti++;
