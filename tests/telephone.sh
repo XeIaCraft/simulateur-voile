@@ -6,7 +6,7 @@ APP=be.simulateurvoile.app; mkdir -p captures site; export ADRESSE=http://10.0.2
 python3 -m http.server 8099 --directory site >/dev/null 2>&1 & SERVEUR=$!; trap 'kill $SERVEUR' EXIT
 attendre() { for _ in $(seq "$2"); do adb logcat -d -s VoileMaj:V | grep -qF "$1" && { echo "OK     $3"; return 0; }; sleep 1; done; echo "ÉCHEC  $3"; cause; adb logcat -d -s VoileMaj:V chromium:I AndroidRuntime:E | tail -40; photo echec; exit 1; }
 # le jeu ou Android ? Dit qui est mort le premier, de quoi, et la mémoire qui restait
-cause() { echo "--- premiers morts"; adb logcat -d -b main,system,crash | grep -E "WATCHDOG|Watchdog|lowmemorykiller|lmkd|Fatal signal|FATAL EXCEPTION IN SYSTEM|Out of memory|has died|am_crash|>>> .* <<<" | head -25; echo "--- mémoire"; adb shell cat /proc/meminfo | head -4; adb shell dumpsys meminfo $APP 2>/dev/null | grep -E "TOTAL|Graphics|Native Heap" | head -5; }
+cause() { echo "--- premiers morts"; adb logcat -d -b main,system,crash | grep -E "WATCHDOG|Watchdog|lowmemorykiller|lmkd|Fatal signal|FATAL EXCEPTION IN SYSTEM|Out of memory|has died|am_crash|>>> .* <<<" | head -25; echo "--- panne d’Android"; adb logcat -d -b main,system,crash | grep -A25 "FATAL EXCEPTION IN SYSTEM" | grep "AndroidRuntime" | cut -c1-220 | head -26; echo "--- mémoire"; adb shell cat /proc/meminfo | head -4; adb shell dumpsys meminfo $APP 2>/dev/null | grep -E "TOTAL|Graphics|Native Heap" | head -5; }
 photo() { adb exec-out screencap -p > "captures/telephone-$1.png"; }
 ouvrir() { adb logcat -c; adb shell am force-stop $APP; adb shell am start -W -n $APP/.MainActivity >/dev/null; }
 version() { GITHUB_RUN_NUMBER=$1 node scripts/construire.mjs >/dev/null; }          # refait www/ avec un autre numéro
