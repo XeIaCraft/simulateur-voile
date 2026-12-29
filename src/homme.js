@@ -35,10 +35,12 @@ const ECB = { id: null, g: null, y: [], x: 0, z: 0, h: 0, a: 0, main: .16 }, ECX
 function echelleBain(vue, dt) {
   if (B.dinghy) return; if (ECB.id !== B.id || ECB.g && ECB.g.parent !== boat) {
     const cata = B.multi && !B.multi.tri, h = ECB.h = cata ? .34 : sheerB(B, 0), n = Math.max(3, Math.ceil((h + .62) / .27)), T = new Mesher(), M = new Mesher(), T4 = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z); ECB.id = B.id; ECB.a = 0; ECB.x = cata ? B.multi.x : ECX[B.id] || 0; ECB.z = B.zs + .10; ECB.main = B.id === 'croiseur' ? .27 : .16; ECB.y = Array.from({ length: n }, (_, i) => h - .12 - i * .27);
-    for (const s of [-1, 1]) T.add(new THREE.CylinderGeometry(.0135, .0105, 1, 12, 1, true), '#cfd6d9', T4(s * .155, -.5, 0));
+    // une seule géométrie, dont on déplace les points quand elle bouge : tubes à l'échelle, marches une à une
+    for (const s of [-1, 1]) T.add(new THREE.CylinderGeometry(.0135, .0105, 1, 12, 1, true), '#cfd6d9', T4(s * .155, -.5, 0)); const nt = T.p.length / 3;
     M.add(new THREE.BoxGeometry(.29, .020, .062, 1, 1, 1), '#8a6038'); M.add(new THREE.BoxGeometry(.29, .010, .050), '#b9bfc2', T4(0, -.015, 0)); for (const s of [-1, 1]) M.add(new THREE.CylinderGeometry(.0215, .0215, .036, 12, 1), '#17191b', T4(s * .155, -.004, 0));
-    const g = ECB.g = new THREE.Group(), t = ECB.t = solid(T, mFerr), m = ECB.m = new THREE.InstancedMesh(M.geo(), mFerr, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; for (const o of [t, m]) { o.layers.set(0); o.castShadow = true; g.add(o); } g.position.set(ECB.x, h + .03, ECB.z - .02); boat.add(g); ECB.p = -1; }
-  ECB.a = clamp(ECB.a + (vue ? dt : -dt) / 1.1, 0, 2); if (ECB.p !== ECB.a) { ECB.p = ECB.a; const n = ECB.y.length, b = smooth(0, 1, ECB.a), e = smooth(1, 2, ECB.a), y = i => lerp(-.09 - i * .056, ECB.y[i] - ECB.h - .03, e); ECB.g.rotation.x = -Math.PI * (1 - b); ECB.t.scale.y = -y(n - 1) + .05; const q = new THREE.Matrix4(); for (let i = 0; i < n; i++) ECB.m.setMatrixAt(i, q.makeTranslation(0, y(i), 0)); ECB.m.instanceMatrix.needsUpdate = true; }
+    const np = M.p.length / 3; for (let i = 0; i < n; i++) { T.p.push(...M.p); T.n.push(...M.n); T.c.push(...M.c); for (const k of M.i) T.i.push(k + nt + i * np); }
+    const g = ECB.g = solid(T, mFerr); g.layers.set(0); g.castShadow = true; g.frustumCulled = false; g.geometry.attributes.position.setUsage(THREE.DynamicDrawUsage); g.position.set(ECB.x, h + .03, ECB.z - .02); boat.add(g); ECB.p = -1; ECB.r = [nt, np, Float32Array.from({ length: nt + n * np }, (_, i) => T.p[i * 3 + 1])]; }
+  ECB.a = clamp(ECB.a + (vue ? dt : -dt) / 1.1, 0, 2); if (ECB.p !== ECB.a) { ECB.p = ECB.a; const n = ECB.y.length, b = smooth(0, 1, ECB.a), e = smooth(1, 2, ECB.a), y = i => lerp(-.09 - i * .056, ECB.y[i] - ECB.h - .03, e), l = -y(n - 1) + .05, q = ECB.g.geometry.attributes.position, [nt, np, y0] = ECB.r; ECB.g.rotation.x = -Math.PI * (1 - b); for (let i = 0; i < y0.length; i++) q.setY(i, i < nt ? y0[i] * l : y0[i] + y(Math.floor((i - nt) / np))); q.needsUpdate = true; }
   ECB.g.visible = !B.race || ECB.a > 0;
 }
 // La marche à portée de mains, et où en est la montée.

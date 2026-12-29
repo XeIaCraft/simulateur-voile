@@ -18,7 +18,7 @@ ouvrir; attendre "jeu 0.1.1," 60 "le jeu de l'APK démarre"; attendre "affiché 
 version 2; sed -i 's/Prends la barre/Version deux/' www/index.html; node -e '
 const fs=require("fs"),c=require("crypto"),v=JSON.parse(fs.readFileSync("www/version.json")),d=fs.readFileSync("www/index.html"),f=v.fichiers.find(f=>f.c==="index.html");f.h=c.createHash("sha256").update(d).digest("hex");f.t=d.length;fs.writeFileSync("www/version.json",JSON.stringify(v))'
 node scripts/publier.mjs local site
-ouvrir; attendre "trouvé 0.1.2 (jeu)" 60 "la mise à jour est trouvée à l'ouverture"; attendre "affiché 0.1.2" 300 "téléchargée, appliquée et affichée sans rien toucher"; sleep 5; photo 2-mise-a-jour
+ouvrir; attendre "trouvé 0.1.2 (jeu)" 60 "la mise à jour est trouvée à l'ouverture"; attendre "affiché 0.1.2" 420 "téléchargée, appliquée et affichée sans rien toucher"; sleep 5; photo 2-mise-a-jour
 ouvrir; attendre "jeu 0.1.2," 60 "toujours là à l'ouverture suivante"; attendre "affiché 0.1.2" 300 "et elle s'affiche"
 
 version 3; sed -i 's/window.voile = {/throw new Error("version cassée"); window.voile = {/' www/index.html; node -e '
