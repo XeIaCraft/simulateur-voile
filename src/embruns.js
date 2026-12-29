@@ -1,6 +1,6 @@
 // ===== L'eau qui vole : gerbes de la coque dans la vague, embruns portés par le vent, pont mouillé =====
 // Chaque goutte du tableau `spr` est un petit nuage d'eau : p place, v vitesse, l vie (1 à 0), d durée, t taille au départ, m part de brume (0 grosses gouttes, 1 brouillard).
-const NP = 170, spr = Array.from({ length: NP }, () => ({ l: 0, d: 1, t: .1, m: 0, g: 0, v: V3(), p: V3() })), MOUIL = { m: 0, choc: 0, tp: 0, sec: 0, y: 0, vy: 0 }; let spi = 0;
+const NP = 170, spr = Array.from({ length: NP }, () => ({ l: 0, d: 1, t: .1, m: 0, g: 0, v: V3(), p: V3() })), MOUIL = { m: 0, choc: 0, tp: 0, sec: 0, y: 0, vy: 0 }; let spi = 0; const sauP = [0, 0];
 // Quatre éclaboussures dessinées goutte à goutte. R : les gouttes, V : la brume autour, B : l'ordre dans lequel les gouttes se séparent et tombent.
 const goutteT = (() => {
   const N = 256, a = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(991), g2 = () => (a() + a() + a() - 1.5) / 1.5, t = canvasTex(N * 2, N * 2, c => {
@@ -32,8 +32,10 @@ const LEAU = { id: '', L: [] }; function ligneEau() {
 const _gp = new THREE.Vector3(), _gv = new THREE.Vector3(), _gi = new THREE.Matrix4(), _gq = new THREE.Vector3();
 function updSpray(dt) {
   const M = boat.matrixWorld, sn = Math.sin(S.psi), cs = Math.cos(S.psi), R_ = Math.random, wx = -Math.sin(E.twd) * S.tws, wz = Math.cos(E.twd) * S.tws, g8 = clamp(B.L / 10, .45, 1.5), vite = dt > 0 && dt < .2 && !(BD.on && TPS.k > 1) && !S.cap; let gros = 0;
+  // Un saut de position (retour dans l'application, temps accéléré) n'est pas une vague : on repart de zéro.
+  const sau = !vite || Math.hypot(S.x - sauP[0], S.z - sauP[1]) > 1 + 25 * dt; sauP[0] = S.x; sauP[1] = S.z; if (sau) for (const q of ligneEau()) q.h0 = null;
   if (vite) for (const q of ligneEau()) {
-    const gi = clamp(S.phi * q.n, -.9, .9), p = _gp.set(q.x * (gi < 0 ? 1 + gi * .55 : 1.04), .1, q.z).applyMatrix4(M), w = seaY(p.x, p.z, pose.k), h = w - p.y - Math.sin(gi) * Math.abs(q.x) * .9, mt = q.h0 == null ? 0 : (h - q.h0) / dt; q.h0 = h; if (h < -.5 || h > q.y + .9) continue;
+    const gi = clamp(S.phi * q.n, -.9, .9), p = _gp.set(q.x * (gi < 0 ? 1 + gi * .55 : 1.04), .1, q.z).applyMatrix4(M), w = seaY(p.x, p.z, pose.k), h = w - p.y - Math.sin(gi) * Math.abs(q.x) * .9, mt = q.h0 == null ? 0 : (h - q.h0) / dt; q.h0 = h; if (h < -.5 || h > q.y + .9 || Math.abs(mt) > 9) continue;
     // Vitesse à laquelle l'eau monte le long du bordé, plus ce que l'étrave pousse en avançant.
     const c = clamp(mt, -4, 6) + Math.abs(S.u) * (.05 + .15 * q.k) - .86 * lerp(.55, 1, smooth(4, 9, B.L)), plan = q.k > .8 ? Math.max(0, S.u - 2.9 * Math.sqrt(B.L / 6.2)) * .1 : 0, F = Math.max(0, c) + plan; if (F <= .02) continue; if (q.k > .3) gros = Math.max(gros, c); const n = Math.min(4, (F * F * 90 + F * 22) * dt * (BUD.k < .75 ? .6 : 1) * (.5 + .5 * q.k)), v = Math.sqrt(F);
     for (let i = Math.floor(n + R_()); i > 0; i--) { p.y = w + .04; const o = (.6 + 2.4 * R_()) * v, u = (1.6 + 6.2 * R_() ** 1.3) * v * (.35 + .65 * q.k), br = R_() < .38, zz = (R_() - .5) * B.L * .07; _gv.set(cs * q.n * o + sn * S.u * .8, u, sn * q.n * o - cs * S.u * .8); goutte(_gq.set(p.x - sn * zz, p.y, p.z + cs * zz), _gv, (br ? .28 + .5 * R_() * v : .16 + .40 * R_() * v) * g8, .9 + .9 * R_() * v, br ? .9 : .1 + .2 * R_()); }
@@ -44,7 +46,7 @@ function updSpray(dt) {
   _gi.copy(M).invert(); let n = 0, mouille = 0; const bas = pose.y - 1.2;
   for (const s of spr) {
     if (s.l <= 0) continue; s.l -= dt / s.d; const age = 1 - s.l, k = lerp(1.1, 4.2, s.m) * dt, y8 = clamp(.55 + s.p.y * .07, .5, 1); s.v.y -= 9.81 * dt * lerp(.95, .3, s.m); s.v.x += (wx * y8 - s.v.x) * Math.min(1, k); s.v.z += (wz * y8 - s.v.z) * Math.min(1, k); s.v.y -= s.v.y * Math.min(1, k * .5); s.p.addScaledVector(s.v, dt); if (s.l <= 0 || s.p.y < bas) { s.l = 0; continue; }
-    if (s.v.y < 0) { const q = _gp.copy(s.p).applyMatrix4(_gi), t = (B.zs - q.z) / B.L; if (t > 0 && t < 1 && Math.abs(q.x) < halfB(B, t)) { const y = surfY(B, q.x, q.z); if (q.y < y + .05 && q.y > y - .7) { mouille += s.t; s.l = Math.min(s.l, .12); s.v.multiplyScalar(.1); } } }
+    if (s.v.y < 0) { const q = _gp.copy(s.p).applyMatrix4(_gi), t = (B.zs - q.z) / B.L; if (t > 0 && t < 1 && Math.abs(q.x) < halfB(B, t)) { const y = surfY(B, q.x, q.z); if (q.y < y + .05 && q.y > y - .7) { mouille += s.t; if (BD.on && Math.abs(q.x) < .42 && q.z > 1.0 && q.z < 2.3) entrerEau(s.t * s.t * 7 * trouDes()); s.l = Math.min(s.l, .12); s.v.multiplyScalar(.1); } } }
     const o = n * 4; sprP[o] = s.p.x; sprP[o + 1] = s.p.y; sprP[o + 2] = s.p.z; sprP[o + 3] = s.t * (.7 + 2.3 * age ** .8); sprV[o] = s.v.x; sprV[o + 1] = s.v.y; sprV[o + 2] = s.v.z; sprV[o + 3] = Math.max(0, s.l); sprS[n * 2] = s.g; sprS[n * 2 + 1] = s.m; n++;
   }
   sprG.instanceCount = n; sprO.visible = n > 0; if (n) for (const a of ['aP', 'aV', 'aS']) sprG.attributes[a].needsUpdate = true;
@@ -54,7 +56,7 @@ function updSpray(dt) {
 }
 // Un paquet de mer : la coque tape, le bateau ralentit, tout tremble.
 function paquet(f) {
-  MOUIL.choc = Math.min(1, (f - .8) * .5); MOUIL.vy -= 1.6 * MOUIL.choc; if (BD.on && B.L < 30) S.u *= 1 - Math.min(.10, (f - 1) * .045); if (!ac || !O.sound) return; const n = ac.currentTime, h = Math.random, v = clamp((f - .8) * .28, .04, .6) * (CAB.ded ? 1.5 : 1);
+  MOUIL.choc = Math.min(1, (f - .8) * .5); MOUIL.vy -= 1.6 * MOUIL.choc; if (BD.on && f > 1.5) entrerEau((f - 1.4) * 22 * trouDes() * Math.random(), 'Une gerbe entre par la descente et dévale l’échelle.'); if (BD.on && B.L < 30) S.u *= 1 - Math.min(.10, (f - 1) * .045); if (!ac || !O.sound) return; const n = ac.currentTime, h = Math.random, v = clamp((f - .8) * .28, .04, .6) * (CAB.ded ? 1.5 : 1);
   if (!pB) return; const bruitE = (f0, f1, q, d, g, ret) => { const s = ac.createBufferSource(), l = ac.createBiquadFilter(), e = ac.createGain(); s.buffer = pB.b; l.type = q ? 'bandpass' : 'lowpass'; if (q) l.Q.value = q; l.frequency.setValueAtTime(f0, n + ret); l.frequency.exponentialRampToValueAtTime(f1, n + ret + d); e.gain.setValueAtTime(1e-4, n + ret); e.gain.exponentialRampToValueAtTime(g, n + ret + .025); e.gain.exponentialRampToValueAtTime(1e-4, n + ret + d); s.connect(l).connect(e).connect(ac.destination); s.start(n + ret, h() * .4, d + .05); };
   bruitE(CAB.ded ? 170 : 260, 60, 0, .34, v * 1.6, 0); if (!CAB.ded) bruitE(1900 + 900 * h(), 700, .7, .85 + .5 * h(), v * .42, .10 + .15 * h());   // le coup sourd, puis l'eau qui retombe
 }

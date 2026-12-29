@@ -93,6 +93,7 @@ function objetsCab(id) {
   const L = [], s = (k, n, et) => L.push(_ob(k, n, et, V3(...PRS[k].c.slice(0, 3)), null, { surf: k }));
   if (id === 'carte') { s('elec', 'Tableau électrique', () => sousV() ? 'sous tension' : 'mort, aucun voyant'); s('vhf', 'VHF', () => BD.dj.vhf && sousV() ? 'canal 16' : 'éteinte'); s('livre', 'Livre de bord', () => 'ouvert'); s('gps', 'GPS portatif', () => BD.gps ? 'allumé' : 'éteint'); L.push(_ob('lis', 'Lampe rouge', () => BD.lis ? 'allumée' : 'éteinte', V3(...p_.liseuse), () => [[BD.lis ? 'L’éteindre' : 'L’allumer', 0, () => { BD.lis = !BD.lis; if (BD.lis && !lampesC()) vois('Rien : pas de courant.', '', 2); }]])); }
   if (id === 'carre') { s('horloge', 'Horloge', heureBord); s('baro', 'Baromètre', () => `${fr(BD.baro ?? 1016)} hectopascals`); }
+  if (id === 'cuisine') { objetsCuisine(L); L.push(fondOb()); } if (id === 'carre') L.push(coucher(V3(-.85, .12, -.35))); if (id === 'avant') L.push(coucher());
   if (id === 'cuisine') L.push(capotOb(), _ob('plaf', 'Plafonniers', () => !BD.plaf ? 'éteints' : lampesC() ? 'allumés' : 'sans courant', V3(-.62, 1.50, .75), () => [[BD.plaf ? 'Les éteindre' : 'Les allumer', 0, () => { BD.plaf = !BD.plaf; if (BD.plaf && !lampesC()) vois('Rien : pas de courant.', '', 2); }]]));
   if (id === 'moteur') {
     L.push(_ob('ech', 'Échelle', () => BD.ech ? 'posée derrière' : 'devant le moteur', BD.ech ? V3(0, .80, 1.60) : V3(0, .20, 1.40), () => [[BD.ech ? 'La remettre en place' : 'La décrocher et la poser derrière', 4, () => { BD.ech = !BD.ech; BD.jau = 0; }]])); if (!BD.ech) return L;

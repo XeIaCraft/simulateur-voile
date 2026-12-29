@@ -19,6 +19,7 @@ node tests/lecons.mjs croiseur 14,20 # une partie seulement
 node tests/permis.mjs cas brume,nuit # permis : questions, series, scenes (0/4 : premier quart ; nav,port : ces familles), cas ou fautes
 node tests/terre.mjs port,large       # monde réel sur une carte inventée, sans réseau : maree, port, large, absence
 node scripts/marees.mjs; node scripts/arbres.mjs; node scripts/voisins.mjs; node scripts/balises.mjs   # refaire marees.bin, balises.bin (long : un carré toutes les 30 s et plus), l'atlas des arbres, les bateaux des ports (l'en-tête de chaque script dit ce qu'il lui faut)
+node tests/avaries.mjs               # ce qui casse, fuit et fatigue, avec les réparations
 node tests/vue.mjs                   # vue réelle : vrais appuis et glissés, aucune chose à l'écran, les huit bateaux
 node tests/captures.mjs winch        # images dans captures/, à regarder avec Read
 pip install bpy==5.3.1               # Blender en module Python (Python 3.13), aucun GPU
@@ -95,6 +96,8 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | `reel.js` | Simulation, entrée et sortie : `embarquer(o)`, `quitterBord()`, tableaux `PAN` (électrique, moteur, compartiment, table à cartes), son du moteur |
 | `vue.js` | Simulation, la vue réelle : `VU` (regard, pied, œil), `vueReelle(dt)` (caméra), marche, doigts (`poserDoigt`, `bougerDoigt`, `leverDoigt`), `tousV()` (tout ce qu'on peut toucher), choix posés à côté de la chose, mains, ordres à l'équipier, pause, bouton retour |
 | `cabine.js` | Simulation, l'intérieur du croiseur : `CAB`, descente, places, surfaces qu'on lit et qu'on touche (`PRS`), lumière du dedans |
+| `embruns.js` | Gros temps : gerbes d'étrave et gouttes emportées par le vent, coup de tangage (`paquet`), `MOUIL` (pont mouillé, choc, ressort des genoux), eau qui passe le livet et court sur le passavant |
+| `avaries.js` | Ce qui casse, ce qui fuit, ce qui fatigue : charge de la toile en pascals (`tenueToile`), déchirures `s.de` et ruban `s.rep`, écoute cassée `BD.av.ec`, cale (`BD.fond` en litres, `BD.fuite`, `BD.crep`), pompe à main, courroie `m.cour` et filtre `m.enc`, corps `BD.cp` (froid, sommeil, souffle), sommeil `dormir`, bouilloire |
 | `game.js` | Leçons `LES`, conseils, interface, son, boucle |
 | `page.html` | Styles et structure |
 
@@ -171,6 +174,9 @@ Demande de la personne : « tout doit se passer comme dans la vraie vie ». C'es
 - Chaque geste se fait à sa place, prend du temps, et peut être refusé avec la raison physique (« Le tambour ne bouge pas d'un millimètre »). Un nouvel équipement s'ajoute dans `objetsDe` : `_ob(id, nom, état visible, position, gestes)`, un geste est `[nom, secondes, effet, refus éventuel]`.
 - Les leçons et la simulation partagent la physique et les bouts. Ce qui est propre à la simulation est derrière `BD.on`, et `quitterBord()` doit tout remettre en place : `tests/bord.mjs` le vérifie et joue un départ complet sur les huit bateaux.
 - Les consommations, pannes et temps de chauffe sont des ordres de grandeur, pas des valeurs de constructeur.
+- Une avarie a toujours une cause et un remède (`tests/avaries.mjs` les joue tous) : trop de toile dans le vent, descente ouverte dans la mer, choc à quai ou échouage, réservoir remué quand il est presque vide. Rien ne casse au hasard par petit temps. Ça s'entend et se voit d'abord ; aucun message ne donne la solution.
+- Limites de la toile : grand-voile 250 Pa, foc et génois 230, artimon 330, misaine 260, spi 105, et 1,9 fois plus pour les voiles de course. Ce sont des estimations, réglées pour que le génois entier du croiseur cède après plusieurs minutes vers 35 nœuds et jamais à 20.
+- Une vague se mesure d'une image à l'autre : après un saut de position (retour dans l'application, temps accéléré), `updSpray` repart de zéro, sinon le saut passe pour un paquet de mer.
 
 ### La vue réelle
 

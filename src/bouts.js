@@ -53,11 +53,11 @@ function haul(dt, how, turns = 0) {                                          // 
     const l = r.libre ? r.libre() : 9, n = Math.max(0, v - dt * Math.min(r.sp * 1.5, l)); if (v > 0 && l < .02 && r.coince) note(r.coince); r.set(n); if (w) w.a += dt * 3; e.t = .15; return true;
   }
   if (w) w.sens = how === 'main' ? 0 : turns < 0 ? -1 : 1;
-  if (how === 'main') { if (ld > HAND * pal) { note(typeof r.why === 'function' ? r.why() : w && ld < 3200 * winK() ? 'Trop dur à la main : tourne la manivelle.' : r.why); return false; } e.t = .2; r.set(Math.min(1, v + dt * r.sp)); if (w) w.a -= dt * 5; return true; }
+  if (how === 'main') { if (ld > forceMain() * pal) { note(typeof r.why === 'function' ? r.why() : w && ld < 3200 * winK() ? 'Trop dur à la main : tourne la manivelle.' : r.why); return false; } e.t = .2; effort(dt * .11 * Math.min(1, ld / HAND / pal)); r.set(Math.min(1, v + dt * r.sp * (BD.on ? 1 - .45 * smooth(.5, 1, BD.cp.b) : 1))); if (w) w.a -= dt * 5; return true; }
   if (!w) return false; const lim = (turns > 0 ? 950 : 3200) * winK(); w.a -= Math.abs(turns) * 2 * Math.PI * (ld < lim ? 1 : .05);
   if (ld > lim) { note(ld > 1e5 || turns < 0 ? (typeof r.why === 'function' ? r.why() : r.why) : 'Trop de charge en 1re vitesse : tourne dans l’autre sens, c’est la 2e.'); return false; }
   if (vrai && m === 'bloqueur' && e.f && e.pr < 1) { e.pr = Math.min(1, e.pr + Math.abs(turns) * 3); if (e.pr === 1) note('Le winch a repris la charge. Tu peux ouvrir le bloqueur.'); return true; }   // les premiers degrés de manivelle ne font que tendre le bout
-  e.t = .2; r.set(Math.min(1, v + Math.abs(turns) * r.tr * (turns > 0 ? 1 : .38))); return true;
+  e.t = .2; effort(Math.abs(turns) * .05 * Math.min(1, ld / lim)); r.set(Math.min(1, v + Math.abs(turns) * r.tr * (turns > 0 ? 1 : .38))); return true;
 }
 // Prise d'un autre bout : le winch lâche le premier.
 function selRope(k) {
@@ -67,7 +67,7 @@ function selRope(k) {
 function op(dt, k, v) {
   if (!ST.rope || ST.rope.k !== k) { if (ST.rope && !etat(ST.rope.k).f) return void tenir(ST.rope.k, true); selRope(k); } const r = ST.rope, e = etat(k), c = r.get(), m = tenue(r), l = r.load(), tourne = () => haul(dt, 'winch', (l < 950 * winK() ? 1 : -1) * dt * 1.1);
   if (c > v + .012) { if (O.bouts && e.f && MOTS[m][4]) { if (m === 'bloqueur' && e.pr < 1) tourne(); else tenir(k, false); } else haul(dt, 'mollir'); }
-  else if (c < v - .004) { if (l < HAND * (petit() && r.pal || 1)) haul(dt, 'main'); else tourne(); } else if (!e.f) tenir(k, true);
+  else if (c < v - .004) { if (l < forceMain() * (petit() && r.pal || 1)) haul(dt, 'main'); else tourne(); } else if (!e.f) tenir(k, true);
 }
 
 // ----- le bruit -----

@@ -28,7 +28,7 @@ function armerBord(id, o = {}) {
     v: {}, av: { voile: F.av === 'enr' ? 0 : null, amure: F.av === 'enr', gorge: F.av === 'enr', dr: F.av === 'enr', ec: F.av === 'enr', verrou: F.av === 'enr' }, spi: { et: 0, haut: 0 }, bal: 1, anc: { gou: true, L: 0, sens: 0 }, pb: [1, 1], cable: !!F.bat, cc: 0, croc: 0, gou: id !== 'deriveur', der: id !== 'deriveur', nab: id !== 'deriveur', gilet: false, gps: false, capot: false, pann: true, ech: false, lis: false, plaf: true,
     jrn: g.jrn || [], eq: o.solo || id === 'deriveur' ? null : { lieu: 'barre', t: null, tr: 0, bout: null, barre: null }, qui: 'moi', t: null, lieu: 'ponton', obj: '', tr: null, h: { dore: 20.4, clair: 10.4, gros: 14.5, nuit: 23.6, brume: 8.2 }[O.amb] * 3600 || 36000, dist: 0, loupe: null, pan: '', tg: 0, bruits: '', eau0: false, uneFois: {}, cote: 1, larg: false,
   });
-  for (const s of B.sails) if (s.t === 'boom') BD.v[s.k] = { taud: true, rab: F.gv === 'taud', dr: false }; ropesBord(); BD.L = lieuxBord(B);
+  for (const s of B.sails) if (s.t === 'boom') BD.v[s.k] = { taud: true, rab: F.gv === 'taud', dr: false }; armerAvaries(); ropesBord(); BD.L = lieuxBord(B);
 }
 // ----- cordages propres à la simulation -----
 function ropesBord() {
@@ -57,8 +57,8 @@ for (const k of ['r1', 'r2']) enveloppe(k, 'load', f => sail('gv').up < .02 ? 60
 const sousV = () => BD.F?.bat ? (BD.batS || BD.coup && BD.batM) && BD.vS > 10.6 : true, sousMot = () => !!BD.F?.bat && (BD.batM || BD.coup && BD.batS) && BD.vM > 8.5, inst0 = () => BD.F.bat ? BD.dj.inst && sousV() : true;
 const CONSO = { inst: 1.2, feux: 4.8, hune: 1.6, vhf: .7, pil: 2.4, ecl: 2.2, pompe: 0, gui: 0 }, NDJ = { inst: 'Instruments', feux: 'Feux de route', hune: 'Feu de hune', vhf: 'VHF', pil: 'Pilote', gui: 'Guindeau', pompe: 'Pompe de cale', ecl: 'Éclairage' };
 function electricite(dt) {
-  const F = BD.F; if (!F.bat) return; let a = 0; if (BD.batS || BD.coup && BD.batM) for (const k in BD.dj) if (BD.dj[k]) a += CONSO[k]; if (S.auto != null && BD.barre === 'pil') a += 1.5 + 9 * Math.abs(S.cmd - S.helm); if (BD.anc.sens && !BD.anc.main) a += BD.anc.sens < 0 ? 85 : 30;
-  let alt = 0; for (const m of BD.mot) if (m.on && m.cle > 0) alt += 62 * smooth(800, 2100, m.tr); const quai = BD.cable ? 22 : 0, dem = BD.mot.some(m => m.dem) ? 210 : 0, acc = (c, C) => C * clamp((1.02 - c) * .9, .01, .30);
+  const F = BD.F; if (!F.bat) return; let a = 0; if (BD.batS || BD.coup && BD.batM) for (const k in BD.dj) if (BD.dj[k]) a += CONSO[k]; if (BD.pompeT) a += 5.5; if (S.auto != null && BD.barre === 'pil') a += 1.5 + 9 * Math.abs(S.cmd - S.helm); if (BD.anc.sens && !BD.anc.main) a += BD.anc.sens < 0 ? 85 : 30;
+  let alt = 0; for (const m of BD.mot) if (m.on && m.cle > 0 && m.cour < 1) alt += 62 * smooth(800, 2100, m.tr); const quai = BD.cable ? 22 : 0, dem = BD.mot.some(m => m.dem) ? 210 : 0, acc = (c, C) => C * clamp((1.02 - c) * .9, .01, .30);
   const eS = Math.min(alt + quai, acc(BD.cS, F.bat[0]) + a), eM = Math.min(Math.max(0, alt + quai - eS), acc(BD.cM, F.bat[1])); BD.cS = clamp(BD.cS + (eS - a - (BD.coup ? dem * .7 : 0)) * dt / 3600 / F.bat[0], 0, 1); BD.cM = clamp(BD.cM + (eM - (BD.coup ? dem * .3 : dem)) * dt / 3600 / F.bat[1], 0, 1); BD.aS = eS - a;
   const u = (c, ch, i, r) => (ch > .5 ? 13.3 + .9 * c : 11.55 + 1.2 * c ** .8) - i * r; BD.vS += (u(BD.cS, eS - a, a + (BD.coup ? dem * .7 : 0), .006) - BD.vS) * Math.min(1, dt * 6); BD.vM += (u(BD.cM, eM, BD.coup ? dem * .3 : dem, .007 + .02 * (1 - BD.cM) ** 1.5) - BD.vM) * Math.min(1, dt * 6);
   if (S.auto != null && BD.barre === 'pil' && !(BD.dj.pil && sousV())) { S.auto = null; BD.barre = null; vois('Le pilote s’est arrêté : plus de courant.', 'bad'); journal('Pilote en panne de courant'); }

@@ -71,7 +71,7 @@ let B = BOATS.quillard;
 function setBoat(id) { B = BOATS[id]; S.sl = B.sails.map(d => ({ d, k: d.k, sheet: .5, ang: 0, av: 0, up: d.t === 'spi' ? 0 : 1, upT: d.t === 'spi' ? 0 : 1, reef: 0, reefT: 0, furl: 1, furlT: 1, back: false, best: .5, lo: .4, hi: .6, alpha: 0, fx: 0, fs: 0, man: false })); Object.assign(S, { gas: 0, gasT: 0, gd: 0, gdT: 0, on: false, cap: 0, lines: [], phi: 0, p: 0, auto: null, lock: false, q: 0, qT: 0, bl: 0, blT: 0, fo: 0, foT: 0, vole: 0, rm: 0, mh: 0, qB: 0, blB: 0, foB: 0, qM: false, blM: false, foM: false }); }
 const sail = k => S.sl.find(s => s.k === k);
 const limit = (d, s) => (d.t === 'boom' ? 4 + (d.lim || 82) * Math.pow(1 - s, 1.25) : d.t === 'stay' ? 9 + 60 * Math.pow(1 - s, 1.2) : 18 + 62 * Math.pow(1 - s, 1.1)) * RAD;
-const areaOf = s => s.d.A * s.up * (s.d.t === 'boom' ? 1 - .27 * s.reef : s.d.t === 'stay' ? Math.pow(s.furl, 1.25) : 1), ceOf = s => lerp(1.2, s.d.ce, s.up) - (s.d.t === 'boom' ? .085 * s.d.P * s.reef : s.d.t === 'stay' ? .16 * s.d.luff * (1 - s.furl) : 0);
+const areaOf = s => s.d.A * s.up * (s.de && !s.rep ? 1 - .55 * s.de : 1) * (s.d.t === 'boom' ? 1 - .27 * s.reef : s.d.t === 'stay' ? Math.pow(s.furl, 1.25) : 1), ceOf = s => lerp(1.2, s.d.ce, s.up) - (s.d.t === 'boom' ? .085 * s.d.P * s.reef : s.d.t === 'stay' ? .16 * s.d.luff * (1 - s.furl) : 0);
 
 // ===== Plan d'eau : relief et fonds (H > 0 terre, H < 0 profondeur) =====
 const PORT = { x: 640, z: 0, x0: 575, x1: 712, hz: 58 };

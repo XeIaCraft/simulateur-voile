@@ -28,7 +28,7 @@ La pédagogie et les graphismes viennent après.
 - ~~Postes de barre d'après les photos envoyées par la personne le 28 décembre 2026 (roue inox ou gainée, colonne et compas sous dôme, arceau, deux manettes et pupitre du catamaran)~~ fait
 - ~~Vue réelle : première personne, aucun élément à l'écran, on touche les vraies choses (roue, manette, bouts, leviers), on marche librement à bord, l'équipier se voit et s'appelle en le touchant~~ fait. La cabine du croiseur est modélisée : on y descend par l'échelle, le tableau électrique, la carte, le livre de bord et la VHF sont de vrais objets. Derrière l'échelle, le moteur : vannes, filtres, jauge, pompe à eau, courroie. Reste : les cabines des autres bateaux ; tenir un objet en main ; le port à pied en entier
 - **Le monde entier** (demandé le 28 décembre 2026) : ~~relief et fonds réels, côtes, bâtiments, rues, arbres et ports réels, marée de 5 575 stations, Soleil et Lune à l'heure vraie, recentrage au large, voyage qui continue application fermée, climat de la région sans réseau, vrai vent, vraie houle, vrais courants d'Open-Meteo, couleurs du sol d'après les images satellites, vraies balises, vrais phares, roches qui découvrent, coffres avec leurs bateaux, prise de coffre à la gaffe~~ fait. Reste : balises là où OpenStreetMap en a peu (États-Unis : cartes libres de la NOAA), hauteur exacte des roches, déferlement et vagues qui tournent autour des pointes. Les leçons gardent leur plan d'eau inventé
-- Fatigue et froid, avaries (bout qui casse, voile déchirée, filet dans l'hélice)
+- ~~Gros temps : embruns, paquets de mer, pont mouillé, eau dans la cale, froid, sommeil, voile déchirée, écoute cassée, courroie, filtre encrassé, avec leurs réparations~~ fait. Reste : filet dans l'hélice, drisse qui casse, homme à la mer et longe, surpattes au winch, crépine de prise d'eau bouchée par une algue
 
 ## 1. Le cockpit du croiseur à la qualité du winch
 
@@ -43,7 +43,7 @@ Terminé quand : les vues barre, winch et piano ne laissent plus voir de forme b
 ## 2. Lumière, ciel et mer
 
 - Ciel et éclairage plus réalistes pour chaque ambiance, reflets cohérents sur l'inox et le gelcoat
-- Mer : écume, embruns, gouttes, transparence près du bord, étrave qui fend l'eau
+- Mer : ~~embruns, gouttes~~ fait ; écume, transparence près du bord, étrave qui fend l'eau
 
 ## 3. Voiles et cordages
 
