@@ -100,7 +100,7 @@ PAN.cale = {
       ja: [['Tirer la jauge, l’essuyer, la replonger, la relire', 5, () => { BD.jau = 1; }, arr], ['Verser un demi-litre d’huile', 7, () => { m.niv = Math.min(1.1, m.niv + .42); BD.jau = 0; }, arr]], tu: m.vue ? [['Changer la turbine', 22, () => { m.turb = 1; journal('Turbine de pompe à eau changée'); }, arr], ['Remonter le couvercle', 9, () => { m.vue = false; }]] : [['Démonter le couvercle', 12, () => { m.vue = true; }, () => m.on ? 'Le moteur tourne.' : m.ve ? 'L’eau de mer gicle dès la deuxième vis.' : '']], co: [] }[BD.pc] || [];
   },
 };
-const FORCE = [[1, 0], [4, 1], [7, 2], [11, 3], [17, 4], [22, 5], [28, 6], [34, 7], [41, 8], [48, 9]], beaufort = k => (FORCE.find(q => k < q[0]) || [0, 10])[1], ROSE8 = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'], dirVent = a => ROSE8[Math.round((a / RAD + 360) % 360 / 45) % 8];
+const FORCE = [[1, 0], [4, 1], [7, 2], [11, 3], [17, 4], [22, 5], [28, 6], [34, 7], [41, 8], [48, 9]], beaufort = k => (FORCE.find(q => k < q[0]) || [0, 10])[1], ROSE8 = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'], dirVent = a => ROSE8[Math.round((a / RAD + 360) % 360 / 45) % 8], elide = m => (/^[eo]/.test(m) ? 'd’' : 'de ') + m, deVent = a => elide(dirVent(a));
 PAN.carte = {
   h: 560, t: 'Table à cartes', dessine(g, w, h) {
     const L = g.createLinearGradient(0, 0, 0, h); L.addColorStop(0, '#8a5a30'); L.addColorStop(1, '#5a3618'); g.fillStyle = L; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(40,20,6,.25)'; for (let i = 0; i < 26; i++) { g.lineWidth = 1 + (i % 4); g.beginPath(); g.moveTo(0, i * 23 + 6); g.bezierCurveTo(w * .3, i * 23 + 12 * Math.sin(i), w * .6, i * 23 - 9 * Math.cos(i * 2), w, i * 23 + 5); g.stroke(); }

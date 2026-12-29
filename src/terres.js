@@ -32,11 +32,11 @@ function* fonds(x0, z0) { const d = new Uint8Array(TS * TS * 4); let k = 0; for 
 const toutDeSuite = g => { let r; do r = g.next(); while (!r.done); return r.value; };
 const FIXES = [];                                                                // ce qui tient au sol : la marée le fait monter et descendre par rapport à l'eau
 function majMer() { const y = -E.mar; for (const m of FIXES) m.position.y = y; for (const m of panoM) m.position.y = y; for (const m of CAR.m.values()) if (m) m.position.y = y; wu.uMar.value = E.mar; }
-const TER = { fo: null, fx: 0, fz: 0 };
+const TER = { fo: null, fx: 0, fz: 0, m: null, de: null };                       // de : le monde (réel ou inventé) de la carte des fonds en service
 // Le fond autour du bateau, lu par la mer. Rend vrai tant qu'un nouveau relevé est en cours.
 function fondsMer(x, z, vite) {
-  const cx = DM.x + DM.s / 2, cz = DM.z + DM.s / 2, d = Math.max(Math.abs(x - cx), Math.abs(z - cz)); if (d > 620 && !TER.fo) { TER.fx = Math.round((x + Math.sin(S.cog) * S.sog * 60 - DM.s / 2) / 50) * 50; TER.fz = Math.round((z - Math.cos(S.cog) * S.sog * 60 - DM.s / 2) / 50) * 50; TER.fo = fonds(TER.fx, TER.fz); }
-  if (TER.fo) { let q, n = vite ? 1e6 : d > 900 ? 5 : d > 760 ? 2 : 1; do q = TER.fo.next(); while (!q.done && --n > 0); if (q.done) { DM.x = TER.fx; DM.z = TER.fz; texDepth.image.data.set(q.value); texDepth.needsUpdate = true; wu.uDm.value.set(DM.x, DM.z, DM.s); TER.fo = null; } }
+  const cx = DM.x + DM.s / 2, cz = DM.z + DM.s / 2, d = Math.max(Math.abs(x - cx), Math.abs(z - cz)), autre = TER.de !== MR; if ((d > 620 || autre) && !TER.fo) { TER.m = MR; TER.fx = Math.round((x + Math.sin(S.cog) * S.sog * 60 - DM.s / 2) / 50) * 50; TER.fz = Math.round((z - Math.cos(S.cog) * S.sog * 60 - DM.s / 2) / 50) * 50; TER.fo = fonds(TER.fx, TER.fz); }
+  if (TER.fo) { let q, n = vite ? 1e6 : autre ? 40 : d > 900 ? 5 : d > 760 ? 2 : 1; do q = TER.fo.next(); while (!q.done && --n > 0); if (q.done) { DM.x = TER.fx; DM.z = TER.fz; TER.de = TER.m; texDepth.image.data.set(q.value); texDepth.needsUpdate = true; wu.uDm.value.set(DM.x, DM.z, DM.s); TER.fo = null; } }
 }
 function majTerres(vite) {                                                     // une tranche de travail par image, tout d'un coup au chargement ou quand on change de port
   if (MR) return MR.maj(vite);

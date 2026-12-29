@@ -7,6 +7,12 @@ Relief et fonds marins
 « Terrain Tiles », Mapzen et Amazon Web Services.
 ArcticDEM : images DigitalGlobe, financées par la National Science Foundation (1043681, 1559691, 1542736). Australie : © Commonwealth of Australia (Geoscience Australia) 2017. Autriche : © offene Daten Österreichs, Digitales Geländemodell. Canada : Open Government Licence – Canada. Europe : données et informations Copernicus financées par l’Union européenne, couches EU-DEM. Monde : ETOPO1, U.S. National Oceanic and Atmospheric Administration. Mexique : INEGI, Continental relief, 2016. Nouvelle-Zélande : Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand Government. Norvège : © Kartverket. Royaume-Uni : © Environment Agency copyright and/or database right 2015. États-Unis, GMTED2010 et SRTM : U.S. Geological Survey.
 
+Le sol vu du ciel
+EOxCloudless, https://cloudless.eox.at, par EOX IT Services GmbH (contient des données Copernicus Sentinel modifiées de 2016), licence CC BY 4.0 (creativecommons.org/licenses/by/4.0). Couleurs éclaircies et mêlées à celles de la carte.
+
+Balises et phares
+© les contributeurs d’OpenStreetMap (étiquettes OpenSeaMap), licence ODbL (openstreetmap.org/copyright), lus par les serveurs Overpass. Ne pas s’en servir pour naviguer.
+
 Marées
 Constantes harmoniques : NOAA (domaine public), TICON-4 (DGFI-TUM, d’après GESLA, licence CC BY 4.0) et Kartverket (CC BY 4.0), réunies par The Neaps Tide Database. Seules les stations dont la licence permet cet usage sont gardées. Le calcul de la marée est celui du jeu.
 

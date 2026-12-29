@@ -13,14 +13,14 @@ const fbm = (x, y) => vn(x, y) * .54 + vn(x * 2.1 + 5, y * 2.1) * .28 + vn(x * 4
 let reserve = null; const ouvreRes = () => reserve ||= (self.caches ? caches.open('monde-1') : Promise.reject()).catch(() => null);
 const cours = new Map(); let libres = 7; const file = [];
 const tour = f => new Promise((ok, non) => { const va = () => { libres--; f().then(ok, non).finally(() => { libres++; file.shift()?.(); }); }; libres > 0 ? va() : file.push(va); });
-async function lire(url, o, n) {                                              // tout le fichier, ou n octets à partir de o ; null si le morceau n'existe pas
+async function lire(url, o, n, essais = 3) {                                              // tout le fichier, ou n octets à partir de o ; null si le morceau n'existe pas
   const cle = 'https://monde.local/' + encodeURIComponent(url) + (n ? `/${o}-${n}` : ''); if (cours.has(cle)) return cours.get(cle);
   const p = (async () => {
     const c = await ouvreRes(), g = await c?.match(cle).catch(() => null); if (g) return new Uint8Array(await g.arrayBuffer());
     for (let k = 0; ; k++) try {
       const b = await tour(async () => { const r = await fetch(url, n ? { headers: { Range: `bytes=${o}-${o + n - 1}` } } : undefined); if (r.status === 404 || r.status === 403) return null; if (r.status !== (n ? 206 : 200)) throw new Error(url + ' : ' + r.status); return new Uint8Array(await r.arrayBuffer()); });
       if (b) { octets += b.length; c?.put(cle, new Response(b.slice())).catch(() => {}); } return b;
-    } catch (e) { if (k > 2) throw e; await new Promise(r => setTimeout(r, 600 * 2 ** k)); }
+    } catch (e) { if (k >= essais) throw e; await new Promise(r => setTimeout(r, 600 * 2 ** k)); }
   })(); cours.set(cle, p); p.finally(() => cours.delete(cle)).catch(() => {}); return p;
 }
 const degz = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -82,7 +82,7 @@ const tags = o => { try { return JSON.parse(o.p.source_tags || '{}'); } catch { 
 
 async function niveau(i, cx, cz) {
   const s = COTE * 2 ** i, px = s / N, W = N + 2 * MG, X = O.X + (cx - s / 2) / O.k, Y = O.Y + (cz - s / 2) / O.k, d = s / O.k, dm = MG * px / O.k, hm = O.hm, h = new Uint16Array(N * N), H = new Float32Array(N * N), port = new Uint8Array(N * N); let Hb = null;
-  const [rel, T, RU, BT] = await Promise.all([mosaique(ZR[i], X, Y, X + d, Y + d), ZV[i] ? tuilesDe(ZV[i], X - dm, Y - dm, X + d + dm, Y + d + dm) : [], i < 4 ? tuilesDe(i < 2 ? 14 : 13, X, Y, X + d, Y + d, 'transportation') : [], i < 2 ? tuilesDe(14, X, Y, X + d, Y + d, 'buildings') : []]);
+  const [rel, T, RU, BT, CIEL] = await Promise.all([mosaique(ZR[i], X, Y, X + d, Y + d), ZV[i] ? tuilesDe(ZV[i], X - dm, Y - dm, X + d + dm, Y + d + dm) : [], i < 4 ? tuilesDe(i < 2 ? 14 : 13, X, Y, X + d, Y + d, 'transportation') : [], i < 2 ? tuilesDe(14, X, Y, X + d, Y + d, 'buildings') : [], duCiel(i, X, Y, d)]);
   let mo = false; if (T.length) {
     const c = new OffscreenCanvas(W, W), g = c.getContext('2d', { willReadFrequently: true }), kp = W / (d + 2 * dm), pose = f => { for (const t of T) { const x = (t.x - X + dm) * kp, y = (t.y - Y + dm) * kp, k = t.k * kp; g.save(); g.beginPath(); g.rect(x, y, k, k); g.clip(); f(t, x, y, k); g.restore(); } };
     g.fillStyle = '#000'; g.fillRect(0, 0, W, W); pose((t, x, y, k) => { g.fillStyle = '#f00'; g.fillRect(x - 1, y - 1, k + 2, k + 2); }); g.globalCompositeOperation = 'lighten';
@@ -101,14 +101,22 @@ async function niveau(i, cx, cz) {
     }
   }
   if (!mo) for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) { const r = rel(X + (a + .5) / N * d, Y + (b + .5) / N * d); H[b * N + a] = r > .5 ? r + O.zm : Math.min(r, -4) + O.zm; }
-  for (let a = 0; a < h.length; a++) h[a] = DEMI(H[a]); const c = await couleur(i, X, Y, d, T, H, px, RU, BT); if (Hb) for (const [q, v] of Hb) H[q] = v; return { i, cx, cz, h, H: H, port, c };
+  for (let a = 0; a < h.length; a++) h[a] = DEMI(H[a]); const c = await couleur(i, X, Y, d, T, H, px, RU, BT, CIEL); if (Hb) for (const [q, v] of Hb) H[q] = v; return { i, cx, cz, h, H: H, port, c };
 }
 
 // ----- la couleur du sol -----
 const SOLS = { forest: '#36492a', shrub: '#65703f', grass: '#768a4c', crop: '#95995a', urban: '#a09c90', barren: '#b3a68b', wetland: '#76805a', moss: '#7c8460', snow: '#eef2f5', mangrove: '#3f5230' }, USAGE = { residential: '#8b9468', park: '#7d944f', recreation: '#7e9650', managed: '#7f9551', agriculture: '#97995a', developed: '#a19c92', transportation: '#8f8d87', campground: '#82904f', cemetery: '#97977f', golf: '#7fa04f', pedestrian: '#b3aea2', resource_extraction: '#b5ab98', construction: '#a89e8c' };
 // Rues et chemins : largeur en mètres, couleur, et trottoir ou bas-côté en mètres.
 const RUES = { motorway: [15, '#6d6d6c', 3], trunk: [12, '#6f6f6d', 3], primary: [9.5, '#727270', 4], secondary: [8.5, '#747472', 4], tertiary: [7.5, '#777774', 3.5], residential: [6, '#7c7b77', 3], unclassified: [5.5, '#7c7b77', 1.5], living_street: [5.5, '#8a867e', 3], service: [4, '#85837d', 0], pedestrian: [6, '#b3aca0', 2], footway: [2, '#aca595', 0], steps: [2.5, '#b0a99b', 0], cycleway: [2.5, '#8d8b85', 0], track: [3, '#9c8c6c', 0], path: [1.6, '#a1926f', 0], standard_gauge: [4.5, '#7a7065', 0], tram: [3, '#85827c', 0] };
-async function couleur(i, X, Y, d, T, H, px, RU = [], BT = []) {
+// Vu du ciel : mosaïque Sentinel-2 de 2016 (EOX, CC BY 4.0 ; celle de 2017 s'arrête à l'Europe), un point tous les dix mètres. Quelques nuages restent sous les tropiques, on les écarte. Sans elle, le sol garde les couleurs de la carte.
+const SAT = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/', ZS = [14, 14, 14, 13, 11, 10, 9, 8]; let satKO = 0, satOK = false;
+const vue = memo(60, async (z, x, y) => { const b = await lire(`${SAT}${z}/${y}/${x}.jpg`, 0, 0, satOK ? 2 : 0); return b && createImageBitmap(new Blob([b]), { colorSpaceConversion: 'none' }); });
+async function duCiel(i, X, Y, d) {
+  if (Date.now() < satKO) return null; const z = ZS[i], n = 2 ** z, k = NC / d, L = []; for (let y = Math.max(0, Math.floor(Y * n)); y <= Math.min(n - 1, Math.floor((Y + d) * n)); y++) for (let x = Math.floor(X * n); x <= Math.floor((X + d) * n); x++) L.push([x, y]);
+  try { const c = new OffscreenCanvas(NC, NC), g = c.getContext('2d', { willReadFrequently: true }), f = async ([x, y]) => { const m = await vue(z, (x % n + n) % n, y); if (m) g.drawImage(m, (x / n - X) * k, (y / n - Y) * k, k / n + .6, k / n + .6); }; g.imageSmoothingQuality = 'high'; await f(L[0]); satOK = true; await Promise.all(L.slice(1).map(q => f(q).catch(() => {}))); return g.getImageData(0, 0, NC, NC).data; } catch (e) { if (!satOK) satKO = Date.now() + 9e4; return null; }
+}
+const PCIEL = [.55, .7, .92, 1, 1, 1, 1, 1], ECL = Uint8ClampedArray.from({ length: 256 }, (_, v) => 255 * Math.pow(v / 255, .93) * 1.02);
+async function couleur(i, X, Y, d, T, H, px, RU = [], BT = [], CIEL = null) {
   const c = new OffscreenCanvas(NC, NC), g = c.getContext('2d', { willReadFrequently: true }), k1 = NC / d; g.fillStyle = '#7d8656'; g.fillRect(0, 0, NC, NC);
   const pose = f => { for (const t of T) { const x = (t.x - X) * k1, y = (t.y - Y) * k1, k = t.k * k1; if (x > NC || y > NC || x + k < 0 || y + k < 0) continue; g.save(); g.beginPath(); g.rect(x, y, k, k); g.clip(); f(t, x, y, k); g.restore(); } };
   if (T.length) pose((t, x, y, k) => {
@@ -122,8 +130,10 @@ async function couleur(i, X, Y, d, T, H, px, RU = [], BT = []) {
   if (RU.length) { const D = T; T = RU; for (const e of [1, 0]) pose((t, x, y, k) => { for (const o of t.L.segment) { const r = RUES[o.p.class]; if (!r || o.t !== 2 || e && !r[2] || i > 1 && r[0] < 7) continue; large(g, o, x, y, k, r[0] + (e ? r[2] * 2 : 0), e ? '#aaa498' : r[1], e ? .75 : .95); } }); T = D; }
   if (T.length) pose((t, x, y, k) => { for (const o of t.L.water) if (o.t === 3) { g.fillStyle = '#4b6660'; chemin(g, o, x, y, k); g.fill('evenodd'); } });
   const m = g.getImageData(0, 0, NC, NC), p = m.data, q = N / NC, nx = N - 1; for (let b = 0; b < NC; b++) for (let a = 0; a < NC; a++) {
-    const o = (b * NC + a) * 4, i0 = Math.min(nx, a * q | 0), j0 = Math.min(nx, b * q | 0), h = H[j0 * N + i0], sl = Math.hypot(H[j0 * N + Math.min(nx, i0 + 1)] - h, H[Math.min(nx, j0 + 1) * N + i0] - h) / px, wx = (X + a / NC * d) * O.k, wy = (Y + b / NC * d) * O.k, f = fbm(wx * .013, wy * .013), n = .8 + .4 * f + (i < 3 ? (vn(wx * .21, wy * .21) - .5) * .16 : 0), ro = smooth(.55, 1.1, sl + (f - .5) * .5) * .85; let r = p[o] * n, v = p[o + 1] * n, u = p[o + 2] * n;
+    const o = (b * NC + a) * 4, i0 = Math.min(nx, a * q | 0), j0 = Math.min(nx, b * q | 0), h = H[j0 * N + i0], sl = Math.hypot(H[j0 * N + Math.min(nx, i0 + 1)] - h, H[Math.min(nx, j0 + 1) * N + i0] - h) / px, wx = (X + a / NC * d) * O.k, wy = (Y + b / NC * d) * O.k, f = fbm(wx * .013, wy * .013), n = .8 + .4 * f + (i < 3 ? (vn(wx * .21, wy * .21) - .5) * .16 : 0), rq = smooth(.55, 1.1, sl + (f - .5) * .5) * .85; let ro = rq, r = p[o] * n, v = p[o + 1] * n, u = p[o + 2] * n;
     if (!T.length) { const z = h - O.zm + (f - .5) * 120; r = lerp(92, 150, smooth(300, 1500, z)); v = lerp(104, 140, smooth(300, 1500, z)); u = lerp(66, 122, smooth(300, 1500, z)); const ng = smooth(1700, 2300, z); r = lerp(r, 238, ng) * n; v = lerp(v, 242, ng) * n; u = lerp(u, 246, ng) * n; }
+    if (CIEL && CIEL[o + 3] > 250) {                                           // l'eau de l'image (la marée du jour de la photo) ne déborde pas sur la terre
+      const R0 = ECL[CIEL[o]] * 1.06 - 3, G0 = ECL[CIEL[o + 1]] * 1.06 - 5, B0 = ECL[CIEL[o + 2]] * 1.06 - 13, l_ = R0 * .3 + G0 * .59 + B0 * .11, R = l_ + (R0 - l_) * 1.2, G_ = l_ + (G0 - l_) * 1.2, B_ = Math.max(0, l_ + (B0 - l_) * 1.2), mi = Math.min(CIEL[o], CIEL[o + 1], CIEL[o + 2]), gris = Math.max(CIEL[o], CIEL[o + 1], CIEL[o + 2]) - mi, w = PCIEL[i] * smooth(-1, -11, B0 - G0) * (h < 1300 && Math.abs(O.la) < 60 ? smooth(225, 190, mi) * (1 - smooth(105, 150, mi) * smooth(34, 16, gris)) : 1), m2 = i < 3 ? .9 + .2 * f + (n - .8 - .4 * f) : 1; r = lerp(r, R * m2, w); v = lerp(v, G_ * m2, w); u = lerp(u, B_ * m2, w); ro *= 1 - .7 * w; }
     r = lerp(r, 128 * n, ro); v = lerp(v, 118 * n, ro); u = lerp(u, 104 * n, ro); const hm = O.hm, es = smooth(hm + .9, hm + .1, h); if (es > 0) { const al = clamp(smooth(hm - .3, hm - 2.6, h) + (fbm(wx * .045 + 7, wy * .045) - .5) * 1.7, 0, 1), k = .75 + .4 * f; r = lerp(r, lerp(168, 74, al) * k, es); v = lerp(v, lerp(152, 76, al) * k, es); u = lerp(u, lerp(126, 52, al) * k, es); }   // l'estran : sable et roche, puis le goémon
     p[o] = r; p[o + 1] = v; p[o + 2] = u; p[o + 3] = 255;
   } return new Uint8Array(p.buffer);

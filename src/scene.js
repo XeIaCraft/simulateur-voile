@@ -51,11 +51,11 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 40, 24), skyM); sky.re
 
 // ===== Houle =====
 const NW = 8, WT = [[52, .12, .05, 2.3], [31, -.42, .1, 2], [19, .4, .13, 1.7], [12.5, -.3, .085, 1.35], [8.3, .8, .05, 1.25], [5.6, -.95, .032, 1.15], [3.7, .5, .02, 1.1], [2.5, -1.2, .012, 1]];
-const waves = WT.map(([l], i) => { const k = 2 * Math.PI / l; return { x: 0, z: 0, k, w: Math.sqrt(9.81 * k), A: 0, ph: i * 2.3 }; }), uW = waves.map(w => new THREE.Vector4(0, 0, w.k, 0)), uPh = new Float32Array(NW);
+const waves = WT.map(([l], i) => { const k = 2 * Math.PI / l; return { x: 0, z: 0, k, l0: k, w: Math.sqrt(9.81 * k), A: 0, ph: i * 2.3 }; }), uW = waves.map(w => new THREE.Vector4(0, 0, w.k, 0)), uPh = new Float32Array(NW);
 // kh : force de mer, en nœuds du vent qui l'aurait levée. En simulation elle suit le vent avec retard et dépend de la distance à la terre au vent. Quand le vent tourne, la phase est reprise au bateau : les vagues pivotent sans sauter.
-function setSea(kn, kh = kn) { let s = 0; waves.forEach((w, i) => { const a = E.twd + Math.PI + WT[i][1], x = Math.sin(a), z = -Math.cos(a); if (E.flux) w.ph += w.k * ((x - w.x) * S.x + (z - w.z) * S.z); w.x = x; w.z = z; w.A = WT[i][2] * Math.pow(kh / 12, WT[i][3]); s += w.k * w.A; uW[i].set(w.x, w.z, w.k, w.A); }); waves.forEach(w => w.Q = Math.min(1, .72 / s)); wu.uQ.value = waves[0].Q; wu.uKn.value = kn; wu.uWd.value.set(-Math.sin(E.twd), Math.cos(E.twd)); }
+function setSea(kn, kh = kn) { let s = 0; waves.forEach((w, i) => { if (w.l0 !== w.k) { w.k = w.l0; w.w = Math.sqrt(9.81 * w.k); w.ph = i * 2.3; } const a = E.twd + Math.PI + WT[i][1], x = Math.sin(a), z = -Math.cos(a); if (E.flux) w.ph += w.k * ((x - w.x) * S.x + (z - w.z) * S.z); w.x = x; w.z = z; w.A = WT[i][2] * Math.pow(kh / 12, WT[i][3]); s += w.k * w.A; uW[i].set(w.x, w.z, w.k, w.A); }); waves.forEach(w => w.Q = Math.min(1, .72 / s)); wu.uQ.value = waves[0].Q; wu.uMo.value = 1.25; wu.uRes.value = 1; wu.uKn.value = kn; wu.uWd.value.set(-Math.sin(E.twd), Math.cos(E.twd)); }
 const calmK = (x, z) => (1 - .9 * inPort(x, z)) * lerp(.25, 1, smooth(0, .3, (E.mar - H(x, z)) / 16));                     // le port et les petits fonds amortissent la houle
-function seaY(x, z, K = 1) { let px = x, pz = z, y = 0; for (let n = 0; n < 3; n++) { let dx = 0, dz = 0; y = 0; for (let i = 0; i < NW; i++) { const w = waves[i], p = w.k * (w.x * px + w.z * pz) - uPh[i], c = Math.cos(p) * w.A * w.Q * K; dx += w.x * c; dz += w.z * c; y += w.A * K * Math.sin(p); } px = x - dx; pz = z - dz; } return y; }
+function seaY(x, z, K = 1) { let px = x, pz = z, y = 0; const r = Math.hypot(x - S.x, z - S.z); for (let n = 0; n < 3; n++) { let dx = 0, dz = 0; y = 0; for (let i = 0; i < NW; i++) { const w = waves[i], l = 6.2832 / w.k, f = r < l * 5 ? K : K * (1 - smooth(l * 5, l * 11, r)); if (f <= 0) continue; const p = w.k * (w.x * px + w.z * pz) - uPh[i], c = Math.cos(p) * w.A * w.Q * f; dx += w.x * c; dz += w.z * c; y += w.A * f * Math.sin(p); } px = x - dx; pz = z - dz; } return y; }
 const HB = `uniform vec4 uHB,uHK;uniform float uHA,uXC;uniform vec2 uWL;uniform vec3 uFo;
  float hb(float t){ return uHB.x*(t>uFo.x?pow(max(0.,1.-pow((t-uFo.x)/(1.-uFo.x),uFo.y)),uFo.z):1.-uHB.y*pow((uFo.x-t)/uFo.x,2.)); }
  float shr(float t){ return uHK.y+(uHK.z-uHK.y)*t*t; }
@@ -92,7 +92,7 @@ const texGuide = (() => {
 })();
 // ----- eau -----
 const reflRT = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType }), reflM = new THREE.Matrix4();
-const wu = { ...U, uW: { value: uW }, uPh: { value: uPh }, uQ: { value: 1 }, uKn: { value: 12 }, uCam: { value: V3() }, uDeep: { value: V3() }, uScat: { value: V3() }, uT: { value: 0 }, uGx: { value: 0 }, uWd: { value: new THREE.Vector2(0, 1) }, uFog: { value: .0004 }, uVg: { value: texNoise }, uEc: { value: texNoise }, uTr: { value: trailRT.texture }, uRf: { value: reflRT.texture }, uZo: { value: 1 }, uRfM: { value: reflM }, uGd: { value: texGuide }, uGA: { value: 0 }, uGS: { value: 26 }, uBoat: { value: V3() }, uInv: { value: new THREE.Matrix4() }, uSp: { value: 0 }, uDp: { value: texDepth }, uDm: { value: V3(DM.x, DM.z, DM.s) }, uMar: { value: 0 }, uHB: { value: new THREE.Vector4() }, uHK: { value: new THREE.Vector4() }, uHA: { value: 0 }, uXC: { value: 0 }, uFo: { value: V3(...FO) }, uNa: { value: Array.from({ length: NNV }, () => new THREE.Vector4()) }, uNb: { value: Array.from({ length: NNV }, () => new THREE.Vector4()) }, uWL: { value: new THREE.Vector2(0, 1) } };
+const wu = { ...U, uW: { value: uW }, uPh: { value: uPh }, uQ: { value: 1 }, uMo: { value: 1.25 }, uRes: { value: 1 }, uCla: { value: new THREE.Vector4(1.15, 1.15, 1.15, .75) }, uKn: { value: 12 }, uCam: { value: V3() }, uDeep: { value: V3() }, uScat: { value: V3() }, uT: { value: 0 }, uGx: { value: 0 }, uWd: { value: new THREE.Vector2(0, 1) }, uFog: { value: .0004 }, uVg: { value: texNoise }, uEc: { value: texNoise }, uTr: { value: trailRT.texture }, uRf: { value: reflRT.texture }, uZo: { value: 1 }, uRfM: { value: reflM }, uGd: { value: texGuide }, uGA: { value: 0 }, uGS: { value: 26 }, uBoat: { value: V3() }, uInv: { value: new THREE.Matrix4() }, uSp: { value: 0 }, uDp: { value: texDepth }, uDm: { value: V3(DM.x, DM.z, DM.s) }, uMar: { value: 0 }, uHB: { value: new THREE.Vector4() }, uHK: { value: new THREE.Vector4() }, uHA: { value: 0 }, uXC: { value: 0 }, uFo: { value: V3(...FO) }, uNa: { value: Array.from({ length: NNV }, () => new THREE.Vector4()) }, uNb: { value: Array.from({ length: NNV }, () => new THREE.Vector4()) }, uWL: { value: new THREE.Vector2(0, 1) } };
 const SHEL = `uniform sampler2D uDp; uniform vec3 uDm; uniform float uMar; vec2 dps(vec2 p){ vec2 u=(p-uDm.xy)/uDm.z; if(u.x<0.||u.x>1.||u.y<0.||u.y>1.) return vec2(1.,0.); vec2 t=texture2D(uDp,u).rg; return vec2(clamp((t.r*20.-4.+uMar)/16.,0.,1.),t.g); } float dep(vec2 p){ return dps(p).x; }
  float shel(vec2 p){ vec2 q=dps(p); return (1.-.9*q.y)*mix(.25,1.,smoothstep(0.,.3,q.x)); }`;
 const waterM = new THREE.ShaderMaterial({ uniforms: wu,
@@ -101,7 +101,7 @@ const waterM = new THREE.ShaderMaterial({ uniforms: wu,
    for(int i=0;i<${NW};i++){ vec4 w=uW[i]; float l=6.2832/w.z,f=(1.-smoothstep(l*5.,l*11.,r))*vK,a=w.z*dot(w.xy,p)-uPh[i]; o.xz+=w.xy*cos(a)*w.w*uQ*f; o.y+=w.w*sin(a)*f; }
    vP=o; v0=p; gl_Position=projectionMatrix*viewMatrix*vec4(o,1.); }`,
   fragmentShader: `precision highp float;` + SKY + HB + SHEL + `
-  uniform vec4 uW[${NW}];uniform float uPh[${NW}];uniform float uQ,uT,uGx,uKn,uFog,uGA,uGS,uSp,uZo;uniform vec3 uCam,uDeep,uScat,uBoat;uniform vec2 uWd;uniform sampler2D uVg,uEc,uTr,uRf,uGd;uniform mat4 uRfM,uInv; uniform vec4 uNa[${NNV}],uNb[${NNV}];
+  uniform vec4 uW[${NW}];uniform float uPh[${NW}];uniform vec4 uCla;uniform float uQ,uMo,uRes,uT,uGx,uKn,uFog,uGA,uGS,uSp,uZo;uniform vec3 uCam,uDeep,uScat,uBoat;uniform vec2 uWd;uniform sampler2D uVg,uEc,uTr,uRf,uGd;uniform mat4 uRfM,uInv; uniform vec4 uNa[${NNV}],uNb[${NNV}];
   varying vec3 vP;varying vec2 v0;varying float vK;
   float gust(vec2 q){ float a=dot(q,uWd)-uGx,b=dot(q,vec2(-uWd.y,uWd.x)); float n=sin(a*.031+1.9*sin(b*.023+.7))*sin(b*.037+1.4*sin(a*.019+2.1)),m=sin(a*.083+2.3*sin(b*.061))*sin(b*.097+1.7*sin(a*.047+1.)); return clamp(n*.8+m*.35,-1.,1.); }
   // Petites vagues : une tuile de pentes (d'écart type 1), tournée de l'angle (c, s) et portée par le vent.
@@ -136,17 +136,17 @@ const waterM = new THREE.ShaderMaterial({ uniforms: wu,
    vec4 rp=uRfM*vec4(vP.x,0.,vP.z,1.); vec2 so=-sl+(wc*dt.x+uWd*dt.y)*.55,ruv=rp.xy/rp.w+so*vec2(.16,.34)*clamp(6./dist,.03,.6)*uZo;
    if(rp.w>0.&&ruv.x>.0&&ruv.x<1.&&ruv.y>0.&&ruv.y<1.){ vec4 b=texture2D(uRf,ruv); rc=mix(rc,b.rgb/max(b.a,.01),clamp(b.a,0.,1.)*exp(-(un+s2*.3)*85.)); }
    vec3 sh=normalize(vec3(uSun.x,.0,uSun.z)); float th=max(dot(-V,sh),0.),up=clamp(hh*1.1+.35,0.,1.6);
-   float dp=dep(vP.xz),shal=1.-smoothstep(.02,.5,dp+(texture2D(uNoise,vP.xz*.012).r-.5)*.09); vec3 dc=mix(uDeep,uScat*1.15+uDeep,shal*.75);
+   float dp=dep(vP.xz),shal=1.-smoothstep(.02,.5,dp+(texture2D(uNoise,vP.xz*.012).r-.5)*.09); vec3 dc=mix(uDeep,uScat*uCla.rgb+uDeep,shal*uCla.a);
    vec3 body=dc+uScat*(.10+.42*up*pow(th,3.)*max(1.-N.y+.3,0.)*uSun.y*2.4+.28*up*nv*.6+.20*max(dot(N,uSun),0.));
    body=mix(body,(uHor*.22+uSunC*.12)*vec3(.62,.6,.42),pow(shal,3.)*.55*(1.-smoothstep(.0,.14,dp))); body*=1.-.18*g; body*=1.-.62*exp(-max(edge,0.)*1.9);
    vec3 c=mix(body,rc,F);
    vec3 HH=normalize(uSun+V); float nh=max(dot(N,HH),.01),va=un+.0007,t2=(1.-nh*nh)/(nh*nh),pp=exp(-.5*t2/va)/(6.2832*va*4.*max(nv,.06)*nh*nh*nh*nh),fs=.02+.98*pow(1.-max(dot(V,HH),0.),5.); c+=uSunC*min(pp*fs*2.2,14.);
    // Écume : la part de surface couverte est exacte, la texture est égalisée.
    float pat=texture2D(uNoise,q*.013+.2).r;
-   float fk=smoothstep(9.,30.,uKn),cap=smoothstep(.5-.3*fk,.95-.36*fk,(1.-jac)*1.25+g*.08+(pat-.5)*.85+.1)*smoothstep(10.,16.,uKn)*vK*(1.-.45*smoothstep(80.,700.,dist)),str=uKn>20.?smoothstep(20.,34.,uKn)*vK*smoothstep(.72,1.,textureGrad(uEc,vec2(q.x/38.,q.y/210.),vec2(e/38.,0.),vec2(0.,e/38.)).b)*.35:0.;
+   float fk=smoothstep(9.,30.,uKn),cap=smoothstep(.5-.3*fk,.95-.36*fk,(1.-jac)*uMo+g*.08+(pat-.5)*.85+.1)*smoothstep(10.,16.,uKn)*vK*(1.-.45*smoothstep(80.,700.,dist)),str=uKn>20.?smoothstep(20.,34.,uKn)*vK*smoothstep(.72,1.,textureGrad(uEc,vec2(q.x/38.,q.y/210.),vec2(e/38.,0.),vec2(0.,e/38.)).b)*.35:0.;
    float w=tr.r,cv=max(max(cap*.92,str),max(w*1.25,ecn));
    float ring=(1.-smoothstep(.02,.16+.34*uSp,edge))*uSp*(.35+.65*smoothstep(.45,1.,t)+.5*smoothstep(.12,.0,t))*smoothstep(-.3,-.05,edge); cv=max(cv,ring*1.1);
-   cv=max(cv,smoothstep(.075,.0,dp+sin(uT*.55+vP.x*.05+vP.z*.03)*.014)*vK*3.2);
+   cv=max(cv,smoothstep(.075,.0,dp+sin(uT*.55+vP.x*.05+vP.z*.03)*.014)*vK*3.2*uRes);
    cv=clamp(cv,0.,1.); if(cv>.01){ vec4 ec=textureGrad(uEc,q/6.1,vec2(e/6.1,0.),vec2(0.,e/6.1)),ed=textureGrad(uEc,q/1.45+.37,vec2(e/1.45,0.),vec2(0.,e/1.45)); float tx=ec.r*.62+ed.r*.38,fo=smoothstep(1.-cv,1.-cv+.3,tx)*smoothstep(0.,.08,cv),ep=smoothstep(1.02-cv,1.5-cv*.8,tx);     // fo : voile de bulles, ep : mousse épaisse
    c+=uScat*(cv*.55)*(1.-F);                                                       // bulles sous la surface : l'eau s'éclaircit autour de l'écume
    vec3 fc=(uHor*.5+uZen*.3)+uSunC*(.10+.30*max(dot(N,uSun),0.)); fc*=.78+.22*ec.g; c=mix(c,fc,clamp(fo*(.42+.55*ep),0.,1.)*mix(1.,.6,smoothstep(100.,900.,dist))); }
