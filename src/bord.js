@@ -125,17 +125,18 @@ function amarre(i, serre) {                                                     
 const tourTaq = k => { const P = []; for (let i = 0; i <= 14; i++) { const t = i / 14 * Math.PI * 2 - 2.2; P.push(V3(.074 * Math.cos(t), .018 + .010 * i / 14, .030 * Math.sin(t))); } for (let i = 1; i <= 44; i++) { const t = i / 44 * Math.PI * 5; P.push(V3(.105 * Math.sin(t), .062 + .026 * i / 44 + .012 * Math.cos(t * 2) , .034 * Math.sin(t * 2) + .004 * Math.sin(i))); } for (const v of P) v.multiplyScalar(k); return boutGeo(P, .0075, 6); };
 let gTaq = null; const AM_C = '#1d3350', _am = new THREE.Matrix4();
 function dessineAmarres() {
-  const L = S.lines.filter(l => l.t === 'amarre'); let A = K.amr; if (!L.length && !A) return; if (!A) { gTaq ||= tourTaq(1.15); gTaq.userData.garde = true; A = K.amr = { v: new Vifs(12), t: new THREE.InstancedMesh(gTaq, cordage(AM_C), 8), p: taquetsPont(B) }; for (let q = 0; q < 12; q++) A.v.teinte(q, AM_C); A.t.frustumCulled = false; A.t.castShadow = true; boat.add(A.v.m, A.t); }
+  const L = S.lines.filter(l => l.t === 'amarre'); if (BD.cof) { const c = BD.cof, y = Math.max(seaY(c.x, c.z, .5) - .05, MR ? hauteurR(c.x, c.z) - E.mar + .25 : -9) + .75; for (const s of [-1, 1]) L.push({ ...c, bx: s * .01, y, cof: 1 }); }   // l'amarre part d'un taquet d'étrave, passe dans l'anneau et revient sur l'autre
+  let A = K.amr; if (!L.length && !A) return; if (!A) { gTaq ||= tourTaq(1.15); gTaq.userData.garde = true; A = K.amr = { v: new Vifs(12), t: new THREE.InstancedMesh(gTaq, cordage(AM_C), 8), p: taquetsPont(B) }; for (let q = 0; q < 12; q++) A.v.teinte(q, AM_C); A.t.frustumCulled = false; A.t.castShadow = true; boat.add(A.v.m, A.t); }
   A.v.m.visible = A.t.visible = L.length > 0; if (!L.length) return; const inv = _am.copy(boat.matrixWorld).invert(), r = .0062 + .00022 * B.L; let n = 0;
   for (let i = 0; i < 4; i++) {
     const l = L[i]; if (!l) { for (const k of [0, 4, 8]) A.v.cache(i + k); continue; } const sd = Math.sign(l.bx) || 1; let tq = null, b = 1e9; for (const t of A.p) if (t) { const e = Math.abs(t[1] - l.bz); if (e < b) { b = e; tq = t; } } const x = tq[0] * (tq[0] < .05 ? 0 : sd), z = tq[1], y = yTaq(B, x, z), c = V3(x, y + .055, z), q = V3(l.x, (l.y ?? .59) + .03, l.z).applyMatrix4(inv);
     let u = 1; const h = v => { const X = lerp(x, q.x, v), Z = lerp(z, q.z, v), t = (B.zs - Z) / B.L; return t < 0 || t > 1 ? 0 : Math.abs(X) - halfB(B, t); }; for (u = 0; u < 1 && h(u) < 0; u += .02); const ez = lerp(z, q.z, u), e = V3(lerp(x, q.x, u), Math.max(sheerB(B, clamp((B.zs - ez) / B.L, 0, 1)) + (B.L > 8 ? .055 : .02), 0), ez), D = e.distanceTo(q), mou = Math.max(.012, l.L - (l.D ?? l.L)), sag = clamp(Math.sqrt(.375 * D * mou), .01, D * .28);
     A.v.pose(i, c, e, r, 900, 0); A.v.pose(i + 4, e, q, r, D * D / (8 * sag), 0); if (l.dbl) A.v.pose(i + 8, e.clone().add(V3(0, 0, .03)), q.clone().add(V3(0, .012, .03)), r, D * D / (8 * sag * 1.12), 0); else A.v.cache(i + 8);
-    const kt = B.dinghy ? .5 : B.L < 8 ? .72 : 1; A.t.setMatrixAt(n++, T(x, y, z, kt, kt, kt, Math.PI / 2)); if (!l.dbl) { const o = l.q || { dx: 1, dz: 0 }; A.t.setMatrixAt(n++, inv.clone().multiply(T(l.x, (l.y ?? .59) - .065, l.z, 1, 1, 1, Math.atan2(-o.dz, o.dx)))); }
+    const kt = B.dinghy ? .5 : B.L < 8 ? .72 : 1; A.t.setMatrixAt(n++, T(x, y, z, kt, kt, kt, Math.PI / 2)); if (!l.dbl && !l.cof) { const o = l.q || { dx: 1, dz: 0 }; A.t.setMatrixAt(n++, inv.clone().multiply(T(l.x, (l.y ?? .59) - .065, l.z, 1, 1, 1, Math.atan2(-o.dz, o.dx)))); }
   }
   A.t.count = n; A.t.instanceMatrix.needsUpdate = true; A.v.fini();
 }
-const lignes = () => { S.lines = [...BD.am.filter(Boolean), ...(BD.anc.l ? [BD.anc.l] : [])]; };
+const lignes = () => { S.lines = [...BD.am.filter(Boolean), ...(BD.anc.l ? [BD.anc.l] : []), ...(BD.cof ? [BD.cof] : [])]; };
 const borne = () => { const q = BD.qc; return q && [q.x + q.dx * BD.qcu - q.nx * .4, q.y + .9, q.z + q.dz * BD.qcu - q.nz * .4]; };
 // ----- ancre -----
 function mouillage(dt) {
