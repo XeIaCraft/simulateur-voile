@@ -4,7 +4,7 @@
 const SAINE = { us: 0, de: 0, dy: .4, rep: 0 }, BLESS = Object.keys(SAINE);
 function armerAvaries() {
   const h = Math.random; Object.assign(BD, { fond: h() < .4 ? 4 + 14 * h() : 0, fuite: 0, crep: h() < .18 ? 1 : .5 * h(), vuf: 0, cp: { f: 0, k: .1 * h(), b: 0 }, dort: null, sacs: {}, feu: 0, gazc: 0, eau: { t: 16, n: .9 }, spm: 0, ecu: .5 * h() });
-  for (const s of S.sl) Object.assign(s, SAINE, { us: .35 * h() }); for (const m of BD.mot) { m.enc = .45 * h(); m.cour = .1 + .75 * h() ** 2; m.bou = .3 * h(); m.sac = 0; } PCH.cl = ''; PCH.L = []; PCH.alg = []; PCH.vus = null;
+  for (const s of S.sl) Object.assign(s, SAINE, { us: .35 * h() }); for (const m of BD.mot) { m.enc = .45 * h(); m.cour = .1 + .75 * h() ** 2; m.bou = .3 * h(); m.sac = 0; } PCH.cl = ''; PCH.L = []; PCH.alg = []; PCH.vus = null; BD.dri = neuveD();
 }
 // ----- bruits de l'avarie -----
 function souffleE(f0, f1, q, d, g, ret = 0, type = 'bandpass') { if (!ac || !O.sound || !pB) return; const n = ac.currentTime + ret, s = ac.createBufferSource(), l = ac.createBiquadFilter(), e = ac.createGain(); s.buffer = pB.b; l.type = type; l.Q.value = q; l.frequency.setValueAtTime(f0, n); l.frequency.exponentialRampToValueAtTime(f1, n + d); e.gain.setValueAtTime(1e-4, n); e.gain.exponentialRampToValueAtTime(g, n + d * .3); e.gain.exponentialRampToValueAtTime(1e-4, n + d); s.connect(l).connect(e).connect(ac.destination); s.start(n, Math.random() * .4, d + .05); }

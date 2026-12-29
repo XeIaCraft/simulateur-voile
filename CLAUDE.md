@@ -22,6 +22,7 @@ node scripts/marees.mjs; node scripts/arbres.mjs; node scripts/voisins.mjs; node
 node tests/avaries.mjs               # ce qui casse, fuit et fatigue, avec les réparations
 node tests/homme.mjs                 # longe, chutes, homme à la mer sur les habitables
 node tests/peche.mjs                 # casiers, hélice prise, plongée au couteau, algues dans le filtre, tour qui mord sur le winch
+node tests/mature.mjs                # drisse qui s'use et qui casse, balancine à la place, montée au mât en chaise sur les six grands bateaux
 node tests/vue.mjs                   # vue réelle : vrais appuis et glissés, aucune chose à l'écran, les huit bateaux
 node tests/captures.mjs winch        # images dans captures/, à regarder avec Read
 pip install bpy==5.3.1               # Blender en module Python (Python 3.13), aucun GPU
@@ -103,6 +104,7 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | `avaries.js` | Ce qui casse, ce qui fuit, ce qui fatigue : charge de la toile en pascals (`tenueToile`), déchirures `s.de` et ruban `s.rep`, écoute cassée `BD.av.ec`, cale (`BD.fond` en litres, `BD.fuite`, `BD.crep`), pompe à main, courroie `m.cour` et filtre `m.enc`, corps `BD.cp` (froid, sommeil, souffle), sommeil `dormir`, bouilloire |
 | `homme.js` | Rester à bord : lignes de vie, gilet et longe, déséquilibre à chaque paquet de mer (`secousse`), chute retenue (`chuter`), homme à la mer (`tomber`, `equipierTombe`), vue du nageur (`oeilMer`), manœuvre de l'équipier qui revient (`manoeuvreEq`), bouée fer à cheval, échelle de bain, fin de navigation (`finMer`) |
 | `peche.js` | Ce qui se prend sous la coque : casiers et filets (`semerCasiers`, tirés d'après l'endroit, donc toujours au même), hélice prise `BD.hel` (`happer`, `liberer`), algues dans le filtre `m.bou` et la prise d'eau `m.sac`, plongée en apnée (`seMouiller`, `BD.mer.ap`), image sous l'eau (`dessinerSous` : seulement la coque, `K.sous` et mon corps). Les modèles viennent de `blender/dessous.py` ; ne jamais écrire dans `.position` ou `.scale` d'une pièce clonée d'un `.glb` (elles portent sa mise à l'échelle) : la mettre dans un `THREE.Group` |
+| `mature.js` | La drisse de grand-voile `BD.dri` (usure sur le réa `vieDrisse`, rupture `casserDrisse`, balancine à la place, drisse neuve `finDrisse`) et la montée au mât en chaise `BD.mat` : `asseoir`, `vieMat` (l'équipier au winch, ou moi au palan), `oeilMat` (le balancier : l'accélération du mât à ma hauteur, ce que mes mains retiennent, quand elles lâchent), `objetsMat` (ce qui se touche là-haut), `grimpeur` (mon corps), `montrerMature` (dessin). Les modèles viennent de `blender/tete.py` : têtes de mât, girouette, chaise. Le nœud de chaise est tressé dans le jeu, dans l'axe de la drisse. Au-dessus de 8 m, `allege.js` allège le pont |
 | `game.js` | Leçons `LES`, conseils, interface, son, boucle |
 | `page.html` | Styles et structure |
 

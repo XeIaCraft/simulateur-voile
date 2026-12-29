@@ -16,7 +16,7 @@ function pointLigne(x, z, o = V3()) {
   const P = ligneVie(); if (!P) return null; if (z > LDV.z0 - .1) { const zz = Math.min(z, LDV.z0 + .5); return o.set(clamp(x, -.22, .22), solVrai(B, clamp(x, -.22, .22), zz) + .02, zz); }
   const L = P[(Math.abs(x) > .15 ? x : -S.side) < 0 ? 0 : 1]; let b = L[0], d = 1e9; for (const q of L) { const e = Math.abs(q.z - z + .25); if (e < d) { d = e; b = q; } } return o.copy(b);
 }
-const ceinture = o => o.set(VU.oeil.x + Math.sin(VU.y) * .17, VU.oeil.y - .50, VU.oeil.z - Math.cos(VU.y) * .17), exposable = () => BD.on && !B.dinghy && BD.lieu !== 'ponton' && !CAB.ded;
+const ceinture = o => o.set(VU.oeil.x + Math.sin(VU.y) * .17, VU.oeil.y - .50, VU.oeil.z - Math.cos(VU.y) * .17), exposable = () => BD.on && !B.dinghy && BD.lieu !== 'ponton' && !CAB.ded && !BD.mat;
 const giletOb = p => _ob('gilet', 'Gilet et harnais', () => BD.gilet ? 'portés, bien serrés' : 'dans le sac', p, () => [BD.gilet ? ['Les enlever', 3, () => { BD.gilet = false; BD.longe = 0; }] : ['Les enfiler et serrer les sangles', 9, () => { BD.gilet = true; }]]);
 function objetsLonge(L, id) {
   if (!exposable() || id !== BD.lieu) return; if (id === (BD.L.descente ? 'descente' : 'arriere') && !BD.gilet) { const z = BD.L.descente ? LDV.z0 + .75 : B.zs - 1; L.push(giletOb(V3(-.35, solVrai(B, -.35, z) + .12, z))); } const act = () => [[BD.longe ? 'Décrocher la longe' : 'Crocher la longe sur la ligne de vie', 1.3, () => { BD.longe = BD.longe ? 0 : 1; clac(BD.longe); }]], et = () => BD.longe ? 'crochée, la sangle suit' : 'pend au gilet, mousqueton en l’air';
