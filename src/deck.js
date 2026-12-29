@@ -54,12 +54,12 @@ const scr = (w, h, pw, ph) => { const c = document.createElement('canvas'); c.wi
 // Piano du croiseur. Les mesures viennent de blender/rouf.py (propriétés du modèle), pour que leviers et bouts tombent juste.
 const TEINTES = ['#e9e6dc', '#c23a22', '#2c6f9e', '#c9962a'];                   // drisse ou écoute de GV, ris 1, ris 2, le quatrième
 function piano(b, D, dk, L) {
-  const F = MOD.rouf, { piano: q, sac, ecrans } = F.rouf.userData, [px, yb, zb, rb, pas, xv, zv, pv, xm, zm, pm, hm] = q, [, pz, pk] = D.piano, sol = (x, z) => surfY(b, x, Math.min(z, 1.865)), r = .0058, my = b.masts[0].y, mz = b.masts[0].z, lev = [];
+  const F = MOD.rouf, { piano: q, sac, ecrans } = F.rouf.userData, [px, yb, zb, rb, pas, xv, zv, pv, xm, zm, pm, hm] = q, [, pz, pk] = D.piano, sol = (x, z) => surfY(b, x, Math.min(z, 1.865)), r = .0058, my = b.masts[0].y, mz = b.masts[0].z, lev = [], { sorties } = MOD.mat.espar.userData;
   const suit = (P, e, n) => { const a = P.at(-1); for (let k = 1; k <= n; k++) { const v = a.clone().lerp(e, k / n); if (k < n) v.y = Math.max(v.y, sol(v.x, v.z) + r + .001); P.push(v); } }, chute = (P, x) => { const h = sol(x, 1.865); for (const [y, z] of [[h + r, 1.862], [h - .004, 1.922], [h - .05, 1.930], [sac[1] + .06, 1.940], [sac[1] - .07, sac[2]]]) P.push(V3(x, y, z)); };
   for (const sd of [-1, 1]) {
     const wx = sd * px, place = i => { const d = (1.5 - i) * pas; return [wx + d, yb - d * sd * Math.tan(rb)]; };
     for (let i = 0; i < 4; i++) {
-      const [x, y] = place(i), xs = sd * xm + (1.5 - i) * pm, xr = sd * xv + (1.5 - i) * pv + sd * .018, yc = sol(xs, zm) + hm, R = .016 + r, P = [V3(xs * .45, my + 1.45 + .1 * i, mz + .06), V3(xs * .97, yc + .12, zm - R - .003)];
+      const [x, y] = place(i), xs = sd * xm + (1.5 - i) * pm, xr = sd * xv + (1.5 - i) * pv + sd * .018, yc = sol(xs, zm) + hm, R = .016 + r, P = [V3(...sorties.slice((i + (sd > 0 ? 4 : 0)) * 3, (i + (sd > 0 ? 4 : 0)) * 3 + 3)), V3(xs * .97, yc + .12, zm - R - .003)];
       for (let k = 0; k <= 4; k++) { const a = k / 4 * 1.5; P.push(V3(xs, yc - R * Math.sin(a), zm - R * Math.cos(a))); } suit(P, V3(xr - sd * .003, sol(xr, zv) + .0155, zv - .012), 3); P.push(V3(xr, sol(xr, zv) + .0155, zv + .012)); suit(P, V3(x, y + .022, zb - .094), 6); L.push([P, r, TEINTES[i]]);
       if (i) { const c = -.112 - .014 * (i - 1), Q = [V3(x, y + .020, zb + .092), V3(x, y + .016, zb + .115)]; suit(Q, V3(wx + c, sol(wx + c, pz - .06) + r, pz - .06), 3); suit(Q, V3(wx + c, sol(wx + c, pz + .07) + r, pz + .07), 2); chute(Q, wx + (sd < 0 ? -.075 : -.03) - .026 * i); L.push([Q, r, TEINTES[i]]); }
       lev.push({ sd, i, x, y: yb + .043 - (x - wx) * sd * Math.tan(rb), z: zb - .060, a: -sd * rb, o: 0, vu: 9 });

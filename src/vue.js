@@ -19,6 +19,7 @@ function vueReelle(dt) {
   if (BD.tr) { const [p, g] = regardBord(dt); e = p.clone(); if (!VU.libre) tourner(g, 3.2, dt); VU.pied.set(p.x, 0, p.z); VU.vit = 1.4; vif = 30; if (!BD.tr) arrivee(); }
   else if (poste) { e = (oeil() || BD.L.barre.e).clone(); VU.pied.set(e.x, 0, e.z); VU.vit = 0; vif = 18; }
   else { marcher(dt); e = hautV(); }
+  if (!CAB.ded && BD.lieu !== 'ponton' && !petit()) sousBome(e);
   if (VU.surf && PRS[VU.surf].e) { e = V3(...PRS[VU.surf].e); vif = 5; }
   VU.pe = am(VU.pe, VU.vers ? 1 : 0, VU.vers ? 4.5 : 3.5, dt); if (VU.vers) VU.pv = VU.vers.clone(); if (VU.pe > .004 && VU.pv) e.lerp(pencheV(e, VU.pv, poste), VU.pe);
   if (dt > .4 || BD.lieu === 'ponton' && !BD.tr) VU.oeil.copy(e); else amV(VU.oeil, e, vif, dt); const p = VU.oeil.clone(); VU.pas += dt * VU.vit * 4.4; p.y += Math.abs(Math.sin(VU.pas)) * .032 * Math.min(1, VU.vit); { const n = Math.floor(VU.pas / Math.PI); if (n !== VU.np) { VU.np = n; if (VU.vit > .3) bruit(58 + Math.random() * 18, .05); } }
@@ -26,6 +27,12 @@ function vueReelle(dt) {
   p.applyMatrix4(M); { const n = Math.max(0, -VU.t), a = S.psi + VU.y; p.x += Math.sin(a) * .11 * Math.sin(n); p.z -= Math.cos(a) * .11 * Math.sin(n); p.y -= .06 * (1 - Math.cos(n)); } VU.cam.copy(p); const but = VU.loupe?.() || VU.regarde; if (but && !VU.libre && !BD.tr) tourner(but, 5, dt);
   VU.t = clamp(VU.t, -1.45, 1.35); VU.r = am(VU.r || 0, (S.phi + pose.r) * .4, 4, dt); const a = S.psi + VU.y, c = Math.cos(VU.t), l = V3(Math.sin(a) * c, Math.sin(VU.t), -Math.cos(a) * c); const f = por ? 78 : 62; VU.zo = am(VU.zo, VU.zoom * (VU.surf ? zoomSurf(f, cam.aspect) : VU.loupe ? 2.6 : 1), 7, dt);
   const up = V3(Math.sin(VU.r) * Math.cos(S.psi), 1, Math.sin(VU.r) * Math.sin(S.psi)); if (Math.abs(VU.t) > 1.2) up.addScaledVector(V3(Math.sin(a), 0, -Math.cos(a)), -Math.sign(VU.t) * (Math.abs(VU.t) - 1.2)); return [p, l.multiplyScalar(5).add(p), up, 2 * Math.atan(Math.tan(f * RAD / 2) / VU.zo) / RAD];
+}
+// Au pied du mât, on se met au vent ; la bôme qui vient, on passe dessous en baissant la tête, et on ne traverse pas la toile.
+function sousBome(e) {
+  const l = BD.L.mat; if (l && l.e.x && BD.lieu !== 'mat' && !BD.tr) { const s = sail('gv'); if (s && s.up > .1 && Math.abs(s.ang) > .1) l.e.x = Math.abs(l.e.x) * S.side; }
+  for (const k of K.sails) { if (k.d.t !== 'boom') continue; const m = B.masts[k.d.m], a = k.sl.ang, ux = -Math.sin(a), uz = Math.cos(a), x = e.x, z = e.z - m.z, r = x * ux + z * uz; if (r < .15 || r > k.d.E + .35) continue; const s = x * uz - z * ux, d = Math.abs(s), bas = k.d.yb - .30;
+    if (e.y > k.d.yb + .22 && k.sl.up > .3) { if (d < .36 && e.y < k.d.yb + k.d.P * k.sl.up) { const q = (.36 - d) * (Math.sign(s) || 1); e.x += uz * q; e.z -= ux * q; } } else if (e.y > bas) e.y = lerp(e.y, bas, smooth(.62, .34, d)); }
 }
 const hautV = () => { if (BD.lieu === 'ponton') { const q = quaiLocal(VU.q.u, VU.q.d, BD.qp.y + TAILLE); VU.pied.set(q.x, 0, q.z); return q.clone(); } if (petit()) { const e = BD.L[BD.lieu].e; VU.pied.set(e.x, 0, e.z); return e.clone(); } if (CAB.ded) return oeilC(VU.pied.x, VU.pied.z, BD.L[BD.lieu]?.h); return V3(VU.pied.x, solV(VU.pied.x, VU.pied.z) + TAILLE, VU.pied.z); };
 // Se pencher sur ce qu'on touche, plier les genoux si c'est bas ; à la barre, on garde les pieds où ils sont.
