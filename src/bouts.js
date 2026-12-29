@@ -75,7 +75,7 @@ const bruit = (f, v) => { if (typeof ac !== 'undefined' && ac && O.sound) clic(f
 
 // ===== Écoutes et hale-bas vivants : tendus sous la charge, pendants quand ils sont mous =====
 // Une seule géométrie pour tous. La flèche est celle d'un vrai bout : poids × longueur² / (8 × tension), un bout de 12 mm pèse 1 newton par mètre.
-const VN = 12, VK = 6;
+const VN = 24, VK = 6, _apV = [], _apM = [];
 class Vifs {
   constructor(n) {
     this.n = n; this.P = new Float32Array(n * (VN + 1) * (VK + 1) * 3); this.N = new Float32Array(this.P.length); this.U = new Float32Array(n * (VN + 1) * (VK + 1) * 2); const c = this.C = new Float32Array(this.P.length).fill(1), I = [];
@@ -92,10 +92,16 @@ class Vifs {
       [px, py, pz] = A; A = Bp;
     }
   }
-  pose(q, a, c, r, T, t, bat = 0, sol = null) {                                 // T : tension en newtons ; bat : ce que la voile qui claque lui donne de fouet
-    const L = a.distanceTo(c), fl = Math.min(L * .28, L * L / (8 * Math.max(3, T))), dx = c.x - a.x, dy = c.y - a.y, dz = c.z - a.z, h = hyp(dx, dz) || 1, nx = dz / h, nz = -dx / h;
-    const pt = i => { const u = i / VN, k = 4 * u * (1 - u), f = bat * k * (Math.sin(t * 13 - u * 8 + q) * .6 + Math.sin(t * 21 + u * 11 + q * 2) * .4); let x = a.x + dx * u + nx * f, y = a.y + dy * u - fl * k + f * .5, z = a.z + dz * u + nz * f; if (sol && i && i < VN) y = Math.max(y, sol(x, z) + r); return [x, y, z]; };
-    this.suivre(q, pt, r);
+  pose(q, a, c, r, T, t, bat = 0, sol = null, par = null) {                     // T : tension en newtons ; bat : ce que la voile qui claque lui donne de fouet ; par : ce qu'il contourne (le mât)
+    const L1 = par ? hyp(par.x - a.x, par.z - a.z) : 0, L2 = par ? hyp(c.x - par.x, c.z - par.z) : 0, L = par ? hyp(L1 + L2, c.y - a.y) : a.distanceTo(c), n0 = par ? clamp(Math.round(VN * L1 / (L1 + L2 || 1)), 1, VN - 1) : 0, fl = Math.min(L * .28, L * L / (8 * Math.max(3, T))), dx = c.x - a.x, dy = c.y - a.y, dz = c.z - a.z, h = hyp(dx, dz) || 1, nx = dz / h, nz = -dx / h;
+    const pt = i => {
+      let u = i / VN, x = a.x + dx * u, z = a.z + dz * u, g = 1; if (par) { const w = i < n0 ? i / n0 : (i - n0) / (VN - n0), d = i < n0 ? a : par, e = i < n0 ? par : c; x = lerp(d.x, e.x, w); z = lerp(d.z, e.z, w); u = (i < n0 ? w * L1 : L1 + w * L2) / (L1 + L2 || 1); g = Math.min(1, Math.abs(i - n0) / 5); }
+      const k = 4 * u * (1 - u), f = bat * g * k * (Math.sin(t * 13 - u * 8 + q) * .6 + Math.sin(t * 21 + u * 11 + q * 2) * .4); x += nx * f; z += nz * f; let y = a.y + dy * u - fl * k + f * .5; if (sol && i && i < VN) y = Math.max(y, sol(x, z) + r); return [x, y, z];
+    };
+    if (!sol) return this.suivre(q, pt, r);
+    // Posé sur le pont, un bout ne peut pas creuser plus que sa tension ne le permet : entre deux appuis il pend, il ne suit pas la marche.
+    const A = _apV, cr = (L / VN) ** 2 / (2 * Math.max(3, T)); for (let i = 0; i <= VN; i++) A[i] = pt(i); for (let i = 0; i < VN; i++) _apM[i] = sol((A[i][0] + A[i + 1][0]) / 2, (A[i][2] + A[i + 1][2]) / 2) + r;
+    for (let k = 0; k < 14; k++) for (let i = 1; i < VN; i++) { const m = _apM[i] - (A[i][1] + A[i + 1][1]) / 2; if (m > 0) { A[i][1] += m; if (i + 1 < VN) A[i + 1][1] += m; } A[i][1] = Math.max(A[i][1], (A[i - 1][1] + A[i + 1][1]) / 2 - cr); } this.suivre(q, i => A[i], r);
   }
   fini() { for (const k of ['position', 'normal', 'uv']) this.g.attributes[k].needsUpdate = true; }
 }

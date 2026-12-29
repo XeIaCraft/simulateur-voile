@@ -4,7 +4,7 @@
 // Une touche brève fait le geste. Loin de la main, on y va d'abord. y, t : où l'on regarde, en angle depuis l'avant et depuis l'horizon.
 const VU = { y: 0, t: -.12, pied: V3(), oeil: V3(), cam: V3(), pe: 0, pv: null, vers: null, regarde: null, libre: false, loupe: null, zoom: 1, zo: 1, q: null, marche: null, vit: 0, pas: 0, ph: 0, main: [null, null], appui: null, apres: null, choix: null, ordre: 0, pause: false, dit: '', cap: 0, surf: null };
 const vraie = () => BD.on && O.cam === 1 && !VR.on, auPoste1 = () => BD.lieu === 'barre' && !ST.id && !BD.tr, TAILLE = 1.62, PORTEE = 1.2;
-const solV = (x, z) => CAB.ded ? SC : petit() ? B.co[2] : surfY(B, x, z);
+const solV = (x, z) => CAB.ded ? SC : petit() ? B.co[2] : solVrai(B, x, z);
 const versV = p => { const w = p.clone().applyMatrix4(boat.matrixWorld).sub(VU.cam); return [wrap(Math.atan2(w.x, -w.z) - S.psi), Math.asin(clamp(w.y / (w.length() || 1), -1, 1))]; };
 const tourner = (p, k, dt) => { const [y, t] = versV(p), e = 1 - Math.exp(-k * dt); VU.y = wrap(VU.y + wrap(y - VU.y) * e); VU.t += (t - VU.t) * e; };
 
@@ -42,7 +42,7 @@ function pencheV(e, p, poste) { const h = V3(e.x - p.x, 0, e.z - p.z), d = h.len
 // On marche partout où l'on tient debout. Une marche trop haute, le vide, le mât et la roue arrêtent.
 function passe(x, z, dx, dz) {
   if (CAB.ded) return passeC(x, z);
-  const y0 = solV(VU.pied.x, VU.pied.z), y = surfY(B, x, z), l = Math.hypot(dx, dz) || 1, y1 = surfY(B, x + dx / l * .2, z + dz / l * .2); if (y < -3 || y1 < -3 || z > B.zs - .2 || z < B.zb + .5 || y1 - y0 > .62 || y0 - y1 > .75) return false;
+  const y0 = solV(VU.pied.x, VU.pied.z), y = solVrai(B, x, z), l = Math.hypot(dx, dz) || 1, y1 = solVrai(B, x + dx / l * .2, z + dz / l * .2); if (y < -3 || y1 < -3 || z > B.zs - .2 || z < B.zb + .5 || y1 - y0 > .62 || y0 - y1 > .75) return false;
   if (!B.multi && Math.abs(x) > halfB(B, clamp((B.zs - z) / B.L, 0, 1)) - .20) return false; const loin = (px, pz, r) => Math.hypot(x - px, z - pz) > r || Math.hypot(x - px, z - pz) > Math.hypot(VU.pied.x - px, VU.pied.z - pz);
   for (const m of B.masts) if (!loin(0, m.z, .30)) return false; return !B.wheel || !(Math.abs(x) < K.wr + .04 && Math.abs(z - B.wz + .1) < .30) || !(Math.abs(VU.pied.x) >= K.wr + .04 || Math.abs(VU.pied.z - B.wz + .1) >= .30);
 }
@@ -180,8 +180,8 @@ function mainsV(T) {
 // Où est l'équipier : sur son chemin, ou à sa place, un pas à côté de la mienne pour ne pas me marcher dessus.
 function equipierDebout(dt, T) {
   const e = BD.eq, t = e.tj; let x, z, cap, vit = 0, but = null; if (e.tr > 0 && t) { const s = t.l * clamp(1 - e.tr / t.T, 0, 1); let i = 1; while (i < t.P.length - 1 && t.cum[i] < s) i++; const u = clamp((s - t.cum[i - 1]) / Math.max(.01, t.cum[i] - t.cum[i - 1]), 0, 1), a = t.P[i - 1], b = t.P[i]; x = lerp(a.x, b.x, u); z = lerp(a.z, b.z, u); cap = Math.atan2(-(b.x - a.x), -(b.z - a.z)); vit = t.l / t.T; }
-  else { const l = BD.L[e.lieu], [q, g] = e.lieu === 'ponton' ? [quaiLocal(clamp(surQuai(BD.qp, S.x, S.z).u + 1.2, -BD.qp.m + .4, BD.qp.m - .4), -1.3, 0), V3(0, sheerB(B, .5), 0)] : [l.e, e.p || l.g]; x = q.x; z = q.z; if (BD.lieu === e.lieu && e.lieu !== 'ponton') { const s = [[0, .62], [0, -.62], [-Math.sign(x || 1) * .6, 0]].find(([i, j]) => { const y = surfY(B, x + i, z + j); return y > -3 && Math.abs(y - surfY(B, x, z)) < .5; }) || [0, .4]; x += s[0]; z += s[1]; } cap = Math.atan2(-(g.x - x), -(g.z - z)); but = e.regarde > 0 ? VU.oeil : e.t || e.bout ? g : null; }
-  const sol = e.lieu === 'ponton' && !(e.tr > 0) ? quaiLocal(0, -1.3, BD.qp.y).y : Math.max(surfY(B, x, z), petit() ? B.co[2] : -9), p = (e.t || e.bout) && !(e.tr > 0) && e.p; if (e.bout) e.ph = (e.ph || 0) + dt * .9; let oe = V3(x, sol + TAILLE, z); if (p) oe = pencheV(oe, p, false); return { x, z, sol, oeil: oe, cap, vit, but, mains: p ? prisesV({ p, bout: e.bout ? 1 : 0 }, oe, e.ph || 0, T) : null };
+  else { const l = BD.L[e.lieu], [q, g] = e.lieu === 'ponton' ? [quaiLocal(clamp(surQuai(BD.qp, S.x, S.z).u + 1.2, -BD.qp.m + .4, BD.qp.m - .4), -1.3, 0), V3(0, sheerB(B, .5), 0)] : [l.e, e.p || l.g]; x = q.x; z = q.z; if (BD.lieu === e.lieu && e.lieu !== 'ponton') { const s = [[0, .62], [0, -.62], [-Math.sign(x || 1) * .6, 0]].find(([i, j]) => { const y = solVrai(B, x + i, z + j); return y > -3 && Math.abs(y - solVrai(B, x, z)) < .5; }) || [0, .4]; x += s[0]; z += s[1]; } cap = Math.atan2(-(g.x - x), -(g.z - z)); but = e.regarde > 0 ? VU.oeil : e.t || e.bout ? g : null; }
+  const sol = e.lieu === 'ponton' && !(e.tr > 0) ? quaiLocal(0, -1.3, BD.qp.y).y : Math.max(solVrai(B, x, z), petit() ? B.co[2] : -9), p = (e.t || e.bout) && !(e.tr > 0) && e.p; if (e.bout) e.ph = (e.ph || 0) + dt * .9; let oe = V3(x, sol + TAILLE, z); if (p) oe = pencheV(oe, p, false); return { x, z, sol, oeil: oe, cap, vit, but, mains: p ? prisesV({ p, bout: e.bout ? 1 : 0 }, oe, e.ph || 0, T) : null };
 }
 
 // ----- arrêter le jeu : le bouton retour du téléphone, ou une touche dans le coin en haut à droite. C'est le seul endroit où il y a des boutons -----
