@@ -14,10 +14,11 @@ Simulateur 3D réaliste pour apprendre la voile, en application Android, avec un
 ```bash
 npm ci                               # dépendances (Node 22)
 npm run build                        # src/ -> www/index.html (app) et dist/artefact.html (page web)
-npm test                             # physique, écran de mise à jour, 43 leçons sur 8 bateaux, carte et relèvements, bouts, image de chaque bateau, permis
+npm test                             # `PART=2/3 npm test` : le deuxième tiers seulement, comme sur GitHub ; tout : physique, écran de mise à jour, 43 leçons sur 8 bateaux, carte et relèvements, bouts, image de chaque bateau, permis
 node tests/lecons.mjs croiseur 14,20 # une partie seulement
 node tests/permis.mjs cas brume,nuit # permis : questions, series, scenes (0/4 : premier quart ; nav,port : ces familles), cas ou fautes
 node tests/terre.mjs port,large       # monde réel sur une carte inventée, sans réseau : maree, port, large, absence
+node tests/cotes.mjs                  # falaises, roche du pays, arbres d'après l'image du ciel, relief de secours
 node scripts/marees.mjs; node scripts/arbres.mjs; node scripts/voisins.mjs; node scripts/balises.mjs   # refaire marees.bin, balises.bin (long : un carré toutes les 30 s et plus), l'atlas des arbres, les bateaux des ports (l'en-tête de chaque script dit ce qu'il lui faut)
 node tests/avaries.mjs               # ce qui casse, fuit et fatigue, avec les réparations
 node tests/homme.mjs                 # longe, chutes, homme à la mer sur les habitables
@@ -45,6 +46,7 @@ python3 blender/imoca.py; node scripts/ressources.mjs imoca   # IMOCA ; mêmes o
 python3 blender/trimaran.py; node scripts/ressources.mjs trimaran   # trimaran de course ; mêmes options
 python3 blender/navires.py; node scripts/ressources.mjs navires   # les dix bateaux à moteur, chacun avec ses vitres et sa version légère (20 s) ; `python3 blender/navires.py chalutier rendu` : un seul, deux images
 python3 blender/mer.py; node scripts/ressources.mjs mer   # pentes des petites vagues et écume de la mer
+cd blender && python3 falaises.py   # roche des falaises, en bancs et en blocs, 48 m de côté (25 s, numpy seul)
 node scripts/ressources.mjs cockpit   # puis barre, rouf, pont, loin, equipage, teck, antiderapant, cuir, toile
 ```
 
@@ -75,8 +77,8 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | `deck.js` | Accastillage `DECK` (positions réelles), écrans en direct, postes `ST`, manœuvres `ROPES` |
 | `bouts.js` | Ce qui retient chaque bout : `BT[k]` (`f` fermé, `pr` part reprise par le winch, `vit` vitesse de fuite), `tenir()`, `haul()`, `op()` pour les démonstrations, écoutes vivantes `Vifs` |
 | `allege.js` | Allège les géométries dans le téléphone (meshoptimizer) pour les bateaux des ports vus de loin |
-| `atelier.js` | Worker qui fabrique le monde réel : lit relief (Terrain Tiles) et cartes (Overture, PMTiles) morceau par morceau, garde tout dans la réserve `monde-1`, rend niveaux de terrain, port, bâtiments, arbres. Sol coloré d'après les images Sentinel-2 d'EOxCloudless (`duCiel`), mêlées à la carte près du bateau ; sans elles, la carte seule. **Pas dans la portée commune** : glissé en texte dans la page |
-| `globe.js` | Le monde réel affiché : `MR` (monde ouvert, ou `null`), `RM` (huit niveaux de terrain emboîtés, de 1,5 km à 200 km), `versLL`/`versXZ`, port et voisins, `BUD.k` qui allège la vue pour tenir le budget |
+| `atelier.js` | Worker qui fabrique le monde réel : lit relief (Mapterhorn : laser à 1 m là où un pays le publie, 30 m ailleurs ; Terrain Tiles pour les fonds et en secours) et cartes (Overture, PMTiles) morceau par morceau, garde tout dans la réserve `monde-1`, rend niveaux de terrain, port, bâtiments, arbres. Sol coloré d'après les images Sentinel-2 d'EOxCloudless (`duCiel`), mêlées à la carte près du bateau ; sans elles, la carte seule. `falaises` redresse les parois là où il n'y a que le relevé à 30 m, `geologie` donne la roche de chaque région, `bois` dit où l'image montre des arbres. **Pas dans la portée commune** : glissé en texte dans la page |
+| `globe.js` | Le monde réel affiché : `MR` (monde ouvert, ou `null`), `RM` (huit niveaux de terrain emboîtés, de 1,5 km à 200 km), `versLL`/`versXZ`, port et voisins, `BUD.k` qui allège la vue pour tenir le budget. `matSol` peint les parois (`FALAISES` : une ligne par roche ; matières de `blender/falaises.py`) ; `paver` coupe en quatre les carreaux d'une falaise, et une maille plus large que le relevé prend la moyenne autour d'elle |
 | `maree.js` | Marée harmonique, Soleil et Lune : `mareeEn(lat, lon)`, `hautMaree(m, ms)`, `etales()`. Données : `ressources/marees.bin` |
 | `voyage.js` | Carte du monde pour choisir un port, départ, carte marine du lieu, prévisions Open-Meteo, sauvegarde et reprise du voyage |
 | `mer.js` | La mer du monde réel : `merReelle` règle les huit vagues de `scene.js` (trois trains de houle, cinq de mer du vent) d'après les prévisions, l'abri de la côte (`expose`) et la distance au vent (`merDuVent`) ; `clarte` (eau trouble en Bretagne, claire aux tropiques), `penteMer` (le bateau accélère dans les descentes) |
