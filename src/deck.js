@@ -54,7 +54,7 @@ const scr = (w, h, pw, ph) => { const c = document.createElement('canvas'); c.wi
 // Piano du croiseur. Les mesures viennent de blender/rouf.py (propriétés du modèle), pour que leviers et bouts tombent juste.
 const TEINTES = ['#e9e6dc', '#c23a22', '#2c6f9e', '#c9962a'];                   // drisse ou écoute de GV, ris 1, ris 2, le quatrième
 function piano(b, D, dk, L) {
-  const F = MOD.rouf, { piano: q, sac, ecrans } = F.rouf.userData, [px, yb, zb, rb, pas, xv, zv, pv, xm, zm, pm, hm] = q, [, pz, pk] = D.piano, sol = (x, z) => surfY(b, x, Math.min(z, 1.865)), r = .0058, my = b.masts[0].y, mz = b.masts[0].z, lev = [], { sorties } = MOD.mat.espar.userData;
+  const F = MOD.rouf, { piano: q, sac, ecrans } = F.rouf.userData, [px, yb, zb, rb, pas, xv, zv, pv, xm, zm, pm, hm] = q, [, pz, pk] = D.piano, sol = (x, z) => surfY(b, x, Math.min(z, 1.865)), r = .0058, my = b.masts[0].y, mz = b.masts[0].z, lev = [], { sorties } = uMat(b);
   const suit = (P, e, n) => { const a = P.at(-1); for (let k = 1; k <= n; k++) { const v = a.clone().lerp(e, k / n); if (k < n) v.y = Math.max(v.y, sol(v.x, v.z) + r + .001); P.push(v); } }, chute = (P, x) => { const h = sol(x, 1.865); for (const [y, z] of [[h + r, 1.862], [h - .004, 1.922], [h - .05, 1.930], [sac[1] + .06, 1.940], [sac[1] - .07, sac[2]]]) P.push(V3(x, y, z)); };
   for (const sd of [-1, 1]) {
     const wx = sd * px, place = i => { const d = (1.5 - i) * pas; return [wx + d, yb - d * sd * Math.tan(rb)]; };
@@ -76,12 +76,12 @@ function piano(b, D, dk, L) {
 const mLev = new THREE.Matrix4(), mLev2 = new THREE.Matrix4();
 // Piano du ketch et de la goélette : même chemin, du pied de mât aux bloqueurs, puis chaque bout lové sur le rouf.
 function pianoClassique(b, D, dk, L, q) {
-  const F = MOD.rouf, [xm, zm, pm, xv, zv, pv, zq] = q, [px, pz, pk] = D.piano, r = .0058, my = b.masts[b.sails[0].m].y, mz = b.masts[b.sails[0].m].z, lev = [], sol = (x, z) => surfY(b, x, z);
+  const F = MOD.rouf, [xm, zm, pm, xv, zv, pv, zq] = q, [px, pz, pk] = D.piano, r = .0058, { sorties } = uMat(b), lev = [], sol = (x, z) => surfY(b, x, z);
   const suit = (P, e, n) => { const a = P.at(-1); for (let k = 1; k <= n; k++) { const v = a.clone().lerp(e, k / n); if (k < n) v.y = Math.max(v.y, sol(v.x, v.z) + r + .001); P.push(v); } };
   for (const sd of [-1, 1]) {
     const glene = i => { const x = sd * (px + (i & 1 ? .57 : .30)), z = pz + (i < 2 ? .10 : -.17) - (b.twin ? .36 : b.multi ? .55 : 0); return V3(x, sol(x, z), z); };
     for (let i = 0; i < 4; i++) {
-      const x = sd * (px - .085 + i * .055), y = sol(x, zq), xs = sd * (xm + (i - 1.5) * pm), xr = sd * (xv + (i - 1.5) * pv + .019), yc = sol(xs, zm) + .044, R = .022 + r, P = [V3(xs * .4, my + 1.45 + .1 * i, mz + .10), V3(xs * .97, yc + .12, zm - R - .003)];
+      const x = sd * (px - .085 + i * .055), y = sol(x, zq), xs = sd * (xm + (i - 1.5) * pm), xr = sd * (xv + (i - 1.5) * pv + .019), yc = sol(xs, zm) + .044, R = .022 + r, P = [V3().fromArray(sorties, ((sd < 0 ? 0 : 4) + i) * 3), V3(xs * .97, yc + .12, zm - R - .003)];
       for (let k = 0; k <= 4; k++) { const a = k / 4 * 1.5; P.push(V3(xs, yc - R * Math.sin(a), zm - R * Math.cos(a))); } suit(P, V3(xr, sol(xr, zv) + .016, zv - .012), 3); P.push(V3(xr, sol(xr, zv) + .016, zv + .012)); suit(P, V3(x, y + .022, zq - .094), 6); L.push([P, r, TEINTES[i]]);
       if (i) L.push([lover(b, V3(x, y + .020, zq + .092), V3(0, 0, 1), glene(i), r), r, TEINTES[i]]);
       lev.push({ sd, i, x, y: y + .043, z: zq - .060, a: Math.atan2(sol(x + .03, zq) - sol(x - .03, zq), .06), o: 0, vu: 9 });
