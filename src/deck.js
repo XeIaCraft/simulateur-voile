@@ -13,6 +13,8 @@ const mSteel = std('#e8edef', .13, 1), mBronze = std('#d3a35a', .2, 1), mBlack =
 const tubeOf = (pts, r, n = 40) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, r, 8), KV = .82;   // KV : taille du modèle pour un winch de force 1
 // Winch self-tailing. depuis : d'où arrive le bout ; vers : où son extrémité est lovée. Tout tourne dans le sens horaire vu de dessus.
 const vPres = V3();
+// Le tour qui a mordu : il quitte le haut du tambour, plonge en travers des autres et ressort dessous.
+function tourMordu(w, vu) { if (!w.sp) { if (!vu) return; const P = [], a0 = w.side < 0 ? .75 : Math.PI - .75; for (let i = 0; i <= 64; i++) { const u = i / 64, d = -2.6 + u * 6.6, k = smooth(-.62, .62, d), a = a0 + d, y = .0585 + .036 * k - .004 * smooth(2.5, 4, d), r = .0690 + .0125 * Math.exp(-d * d / .34) - .001 * k; P.push(V3(Math.cos(a) * r, y, Math.sin(a) * r)); } w.sp = mailleBout(P, .0062, w.m); w.g.add(w.sp); } w.sp.visible = vu; }
 function mkWinch(id, x, y, z, force, b, side, depuis, vers) {
   const M = MOD.winch, k = force * KV, g = new THREE.Group(), piece = n => { const o = M[n].clone(); o.traverse(c => { if (c.material) c.material = metal(c.material, b.id === 'goelette', side > 0); }); return o; }; g.position.set(x, y, z); g.scale.setScalar(k); boat.add(g);
   const cote = side < 0 ? 'B' : 'T', d = piece('tambour'), bras = piece('bras'), h = piece('manivelle'), m = cordage(id[0] === 'g' ? '#c8281a' : '#e9e6dc', true), bouts = ['charge_', 'libre_'].map(n => { const o = M[n + cote].clone(); o.material = m; return o; }); g.add(piece('socle'), d, bras, h, ...bouts);
@@ -22,7 +24,7 @@ function mkWinch(id, x, y, z, force, b, side, depuis, vers) {
   const rv = depuis && DECK[b.id].renvoi, tir = depuis; if (rv) depuis = V3(side * rv[0], surfY(b, rv[0], rv[1]) + .045, rv[1]);
   if (depuis) {                                                                // l'écoute, du chariot au tambour, puis lovée dans le cockpit
     const vire = Math.atan2(depuis.x - x - .068 * k, depuis.z - z) + Math.PI, q = (v, o) => v.multiplyScalar(k).applyAxisAngle(UP, o.rotation.y).add(g.position); for (const o of bouts) o.rotation.y = wrap(vire);
-    const e = q(V3(.0680, .0535, -.10), bouts[0]), P = tendu(b, depuis, e, .0062 * k); if (rv) P.unshift(...tendu(b, tir, depuis, .0062 * k).slice(0, -1)); const cd = mailleBout(P, .0062 * k, m); if (rv) cd.castShadow = false; g.parent.add(cd);   // couchée le long du pont, son ombre sort en pointillés
+    const e = q(V3(.0680, .0535, -.10), bouts[0]), P = tendu(b, depuis, e, .0062 * k); if (rv) P.unshift(...tendu(b, tir, depuis, .0062 * k).slice(0, -1)); P.push(q(V3(.0680, .0533, -.075), bouts[0]), q(V3(.0680, .0532, -.052), bouts[0])); const cd = mailleBout(P, .0062 * k, m); if (rv) cd.castShadow = false; g.parent.add(cd);   // couchée le long du pont, son ombre sort en pointillés
     for (const o of bouts) { const [bx, by, bz] = o.userData.bout, [sx, sy, sz] = o.userData.sens, p = q(V3(bx, bz, -by), o), dir = V3(sx, sz, -sy).applyAxisAngle(UP, o.rotation.y), t = mailleBout(vers.call ? vers(p, dir, .0062 * k) : lover(b, p, dir, vers, .0062 * k), .0062 * k, m); boat.add(t); o.userData.suite = t; }
   }
   return w;
@@ -156,7 +158,7 @@ function updDeck(t) {
     // cliquet : le tambour et la manivelle n'avancent qu'en bordant ; en choquant, le bout glisse sur le tambour arrêté
     const da = w.a - w.a0; w.a0 = w.a; w.dr += da * .45; if (da < 0) { w.t += da * .45; w.hr += (ST.id ? da : Math.max(da, -.16)) * w.sens; } w.d.rotation.y = w.t; w.m.defiler(w.dr * 1.74);
     const here = ST.id && ST.w === w.id, charge = act ? areaOf(fo) > .3 : !g; w.h.visible = here || (act && !ST.id); w.h.rotation.y = w.hr + (here ? 0 : 1.2); w.pg.rotation.y = -w.hr;
-    const pres = !CAB.ded && w.g.getWorldPosition(vPres).distanceTo(cam.position) < 2.7; for (const o of w.pres) o.visible = pres; w.loin.material = pres ? mFantome : w.lm; w.lb.visible = !pres;   // de loin, la version légère
+    const pres = !CAB.ded && w.g.getWorldPosition(vPres).distanceTo(cam.position) < 2.7; for (const o of w.pres) o.visible = pres; w.loin.material = pres ? mFantome : w.lm; w.lb.visible = !pres; if (g) tourMordu(w, pres && !!BT['foc' + w.id[1]]?.sp);   // de loin, la version légère
     w.bouts.forEach((o, i) => { o.visible = pres && charge === !i; if (o.userData.suite) o.userData.suite.visible = charge === !i; });
   }
   if (dk.furl) dk.furl.rotation.y = fo.furl * 60; if (dk.anchor) dk.anchor.visible = BD.on ? BD.anc.L < 1.2 : S.lines[0]?.t !== 'ancre'; if (dk.card) { dk.card.rotation.z = S.psi; dk.comp.rotation.set(-pose.p * .7, 0, (S.phi + pose.r) * .75); } if (dk.thr) dk.thr.rotation.x = -clamp(S.gas - S.gd, -1, 1) * .85; if (dk.thr2) dk.thr2.rotation.x = -clamp(S.gas + S.gd, -1, 1) * .85; const fv = S.lines[0]?.t === 'amarre' || inPort(S.x, S.z) > .4; dk.fend.forEach((f, i) => { f.visible = BD.on ? !!BD.pb[i < dk.fend.length / 2 ? 0 : 1] : fv; }); if (dk.mot) { const o = (BD.on ? BD.mot[0].bas : S.on || fv) ? 0 : -.96; dk.mot.rotation.x += (o - dk.mot.rotation.x) * .04; }

@@ -25,7 +25,7 @@ function armerBord(id, o = {}) {
   Object.assign(BD, {
     F, dj: {}, vsel: 0, batS: false, batM: false, coup: false, cS: g.cS ?? .62 + .34 * h(), cM: g.cM ?? .74 + .24 * h(), vS: 12.4, vM: 12.6, aS: 0, cuve: M?.cuve || 0, gaz: g.gaz ?? (M ? M.cuve * (.12 + .7 * h()) : 0), jer: g.jer ?? M?.jer ?? 0, nable: false,
     mot: Array.from({ length: M ? M.n || 1 : 0 }, (_, i) => ({ cle: 0, on: false, tr: 0, T: 18, pre: 0, lance: 0, air: 0, ve: false, vg: true, niv: g.niv?.[i] ?? (h() < .22 ? .08 + .1 * h() : .5 + .4 * h()), turb: g.turb?.[i] ?? 1, hrs: g.hrs?.[i] ?? Math.round(400 + 2200 * h()), al: {}, bas: false, ev: false, poire: 0, st: false, cc: false, noy: 0, ti: 0, ferme: 0 })),
-    v: {}, av: { voile: F.av === 'enr' ? 0 : null, amure: F.av === 'enr', gorge: F.av === 'enr', dr: F.av === 'enr', ec: F.av === 'enr', verrou: F.av === 'enr' }, spi: { et: 0, haut: 0 }, bal: 1, anc: { gou: true, L: 0, sens: 0 }, pb: [1, 1], cable: !!F.bat, cc: 0, croc: 0, gou: id !== 'deriveur', der: id !== 'deriveur', nab: id !== 'deriveur', gilet: id === 'deriveur', longe: 0, mer: null, hm: null, fer: null, perdu: 0, gps: false, capot: false, pann: true, ech: false, lis: false, plaf: true,
+    v: {}, av: { voile: F.av === 'enr' ? 0 : null, amure: F.av === 'enr', gorge: F.av === 'enr', dr: F.av === 'enr', ec: F.av === 'enr', verrou: F.av === 'enr' }, spi: { et: 0, haut: 0 }, bal: 1, anc: { gou: true, L: 0, sens: 0 }, pb: [1, 1], cable: !!F.bat, cc: 0, croc: 0, gou: id !== 'deriveur', der: id !== 'deriveur', nab: id !== 'deriveur', gilet: id === 'deriveur', longe: 0, mer: null, hm: null, fer: null, hel: null, perdu: 0, gps: false, capot: false, pann: true, ech: false, lis: false, plaf: true,
     jrn: g.jrn || [], eq: o.solo || id === 'deriveur' ? null : { lieu: 'barre', t: null, tr: 0, bout: null, barre: null }, qui: 'moi', t: null, lieu: 'ponton', obj: '', tr: null, h: { dore: 20.4, clair: 10.4, gros: 14.5, nuit: 23.6, brume: 8.2 }[O.amb] * 3600 || 36000, dist: 0, loupe: null, pan: '', tg: 0, bruits: '', eau0: false, uneFois: {}, cote: 1, larg: false,
   });
   for (const s of B.sails) if (s.t === 'boom') BD.v[s.k] = { taud: true, rab: F.gv === 'taud', dr: false }; armerAvaries(); ropesBord(); BD.L = lieuxBord(B);
@@ -79,7 +79,7 @@ function moteurs(dt) {
       BD.gaz = Math.max(0, BD.gaz - conso(m, i) * dt / 3600); if (BD.gaz <= 0 && m.on) { m.air = 1; cale(m, 'Le moteur ratatouille, puis plus rien.'); journal('Panne sèche'); }
       const but = M.ral + ch * (M.max - M.ral) * (.86 + .14 * clamp(S.u / 3, 0, 1)); m.tr += (but - m.tr) * Math.min(1, dt * 2.6); m.hrs += dt / 3600;
       if (M.t === 'diesel') {
-        const frais = m.ve && m.turb > .15; if (!m.ve) m.turb = Math.max(0, m.turb - dt / 45); m.T += frais ? (77 + 7 * ch - m.T) * dt / (m.T < 77 ? 62 / (.55 + ch) : 22) : (.30 + .75 * ch) * dt; if (m.T > 118) { m.serre = true; cale(m, 'Le moteur ralentit, force, et se bloque. De la vapeur sort du compartiment.'); journal('Moteur serré : surchauffe'); }
+        const frais = debitE(m), gene = 24 * smooth(.35, .82, m.bou || 0); if (!m.ve) m.turb = Math.max(0, m.turb - dt / 45); m.T += frais ? (77 + 7 * ch + gene - m.T) * dt / (m.T < 77 ? 62 / (.55 + ch) : 22) : (.30 + .75 * ch) * dt; if (m.T > 118) { m.serre = true; cale(m, 'Le moteur ralentit, force, et se bloque. De la vapeur sort du compartiment.'); journal('Moteur serré : surchauffe'); }
         if (m.niv < .04 && (m.sec = (m.sec || 0) + dt) > 60) { m.serre = true; cale(m, 'Un claquement métallique, et le moteur se bloque.'); }
       } else {
         m.T += (80 - m.T) * dt / 70; if (!m.ev && (m.ferme += dt) > 45) { m.ferme = 0; m.poire = 0; cale(m, 'Le moteur manque d’essence et cale. La nourrice s’est creusée.'); } if (m.ev) m.ferme = 0; if (m.st && m.T > 34 && (m.noy += dt / 14) > 1) { cale(m, 'Il fume, broute, et s’étouffe.'); } if (!m.st) m.noy = Math.max(0, m.noy - dt / 12); if (!m.cc) cale(m, 'Moteur coupé net.'); if (!m.bas && (m.sec = (m.sec || 0) + dt) > 25) { m.serre = true; cale(m, 'Hélice en l’air, sans eau pour le refroidir : il a serré.'); }
@@ -87,7 +87,7 @@ function moteurs(dt) {
     } else { if (!m.dem) m.tr += (0 - m.tr) * Math.min(1, dt * 3); m.T += (18 - m.T) * dt / 1300; if (m.serre && m.T < 62) m.serre = false; if (M.t === 'hb') m.noy = Math.max(0, m.noy - dt / 25); }
   });
   S.on = BD.mot.some(m => m.on && (M.t !== 'hb' || m.bas)); S.mk = BD.mot.map(m => m.on ? 1 : 0); if (S.mk.length < 2) S.mk = null;
-  if (S.on && M.t === 'diesel' && BD.mot.some(m => m.on && m.ve && m.turb > .15) || S.on && M.t === 'hb') jetEau(dt);
+  if (S.on && M.t === 'diesel' && BD.mot.some(m => m.on && debitE(m)) || S.on && M.t === 'hb') jetEau(dt);
 }
 // L'eau de refroidissement crache par à-coups à l'arrière : c'est le premier coup d'œil après le démarrage.
 let jetT = 0; const _jv = new THREE.Vector3(), _jw = new THREE.Vector3(); function jetEau(dt) {
@@ -136,7 +136,7 @@ function dessineAmarres() {
   }
   A.t.count = n; A.t.instanceMatrix.needsUpdate = true; A.v.fini();
 }
-const lignes = () => { S.lines = [...BD.am.filter(Boolean), ...(BD.anc.l ? [BD.anc.l] : []), ...(BD.cof ? [BD.cof] : [])]; };
+const lignes = () => { S.lines = [...BD.am.filter(Boolean), ...(BD.anc.l ? [BD.anc.l] : []), ...(BD.cof ? [BD.cof] : []), ...ligneHel()]; };
 const borne = () => { const q = BD.qc; return q && [q.x + q.dx * BD.qcu - q.nx * .4, q.y + .9, q.z + q.dz * BD.qcu - q.nz * .4]; };
 // ----- ancre -----
 function mouillage(dt) {

@@ -77,7 +77,7 @@ function tousV() {                                                              
 }
 // Ce que le reste du jeu ne connaît pas comme un objet : les winchs, et sur les petits bateaux les écoutes qu'on tient dans la main.
 function dessusV() {
-  const L = [], w = K.deck.win || {}; for (const k in w) if (BD.L[k]) L.push(_ob('w_' + k, 'Winch', () => ST.w === k && ST.rope ? `${ST.rope.nb || ST.rope.n} trois tours dessus` : 'nu', w[k].p.clone().add(V3(0, .10, 0)), null, { winch: k, l: k }));
+  const L = [], w = K.deck.win || {}; for (const k in w) if (BD.L[k]) L.push(_ob('w_' + k, 'Winch', () => etat('foc' + k[1]).sp && k[0] === 'g' ? 'un tour a mordu sur les autres' : ST.w === k && ST.rope ? `${ST.rope.nb || ST.rope.n} trois tours dessus` : 'nu', w[k].p.clone().add(V3(0, .10, 0)), null, { winch: k, l: k }));
   if (petit()) for (const s of S.sl) { if (s.up < .05) continue; const p = s.k === 'gv' ? (K.tv.gv.car.position.clone().add(V3(0, .10, 0))) : pointF(B, leeW(), K.carZ); L.push(_ob('ec' + s.k, `Écoute ${s.k === 'gv' ? 'de grand-voile' : deLa(s.k === 'foc' ? nomAv() : s.d.n)}`, () => `${s.co ? 'coincée au taquet' : 'en main'}, ${tension1(chargeEc(s))}`, p, null, { ec: s, l: 'barre' })); }
   return L;
 }
@@ -133,6 +133,7 @@ const revoir = o => tousV().find(q => q.id === o.id && q.l === o.l) || o, longer
 function faireV(o, arrive) {
   if (!o) return; const montre = () => { VU.vers = o.p.clone(); if (arrive || !dansVue(o.p)) { VU.libre = false; VU.regarde = o.p.clone(); } }; if (o.surf) return voirSurf(o.surf); if (o.pan) { appui(o); return ouvrePan(o.pan); } if (o.loupe) { VU.loupe = o.loupe; VU.libre = false; return; }
   if (o.ec) { appui(o); o.ec.co = !o.ec.co; o.ec.man = true; return clac(o.ec.co); }
+  if (o.winch?.[0] === 'g' && etat('foc' + o.winch[1]).sp) o = objetMordu('foc' + o.winch[1], o.p);
   if (o.winch) { montre(); const k = ST.w === o.winch && ST.rope ? ST.rope.k : boutDuWinch(o.winch); return k && tenue(ROPES[k]) === 'winch' ? choisirV(o.p, ROPES[k].nb || ROPES[k].n, [[MOTS.winch[etat(k).f ? 0 : 1], () => basculer(k)]]) : lacheV(1.2); }
   if (o.bout) { montre(); const m = tenue(ROPES[o.bout]); if (arrive) return lacheV(2.2); if (m === 'winch') { selRope(o.bout); return choisirV(o.p, o.n, [[MOTS.winch[etat(o.bout).f ? 0 : 1], () => basculer(o.bout)]]); } if (ST.rope?.k !== o.bout) selRope(o.bout); appui(o); basculer(o.bout); return lacheV(1.6); }
   if (BD.t) return; const A = o.ac(); montre(); if (!A.length) { dire(o); return lacheV(2); } if (A.length === 1 && !arrive) return executer(o, 0); choisirV(o.p, `${o.n}, ${o.et()}`, A.map((a, i) => [a[0], () => executer(o, i)]));

@@ -9,11 +9,19 @@ const MOTS = {                                                                //
 };
 const DUR = { bloqueur: 1800, taquet: 2500, winch: 1e9, frein: 1e9 };            // au-delà, en newtons, le levier ne s'ouvre plus à la main
 function rangerBouts() { S.awm = null; for (const k in BT) delete BT[k]; for (const s of S.sl) { s.co = B.L < 8 && !B.dinghy; delete s.hb; delete s.bo; s.cr = 0; } }
+// Surpattage : du mou avalé trop vite, puis la voile qui se charge d'un coup, et le tour du haut passe sous les autres. Plus rien ne file.
+const MORDU = 'Rien ne vient, dans aucun sens : un tour a mordu sur les autres.', mordre = (k, e, ld) => { if (!BD.on || !(e.mou > .16) || ld < 420) return; if (PCH.on && Math.random() < .05) { e.sp = 1; bruit(70, .2); } e.mou = 0; };
+function objetMordu(k, p) {
+  const e = etat(k), r = ROPES[k], fini = t => { e.sp = 0; e.mou = 0; clac(0); return t; }; return _ob('sp_' + k, 'Tour coincé', () => `le tour du haut a passé sous les autres, ${r.load() > 300 ? 'écrasé par la charge' : 'à peine serré'}`, p, () => [
+    ['Tirer le bout vers le haut pour dégager le tour', 5, () => r.load() > 200 ? 'Il est écrasé, il ne bouge pas.' : fini('Le tour saute, l’écoute est claire.'), () => r.load() > 200 ? 'La voile tire bien trop : il faut d’abord la soulager.' : ''],
+    ...(B.L > 8 ? [['Frapper une bosse sur l’écoute, devant le winch, et la reprendre sur l’autre', 42, () => { effort(.5); journal('Surpattage dégagé à la bosse'); return fini('La bosse prend la charge, les tours mollissent, l’écoute est claire.'); }]] : []),
+    ['Couper l’écoute au couteau', 3, () => { fini(); const s = sail('foc'); BD.av.ec = false; if (ST.rope?.k?.startsWith('foc')) ST.rope = null; s.back = false; s.stuck = 0; s.sheet = 0; sonCoup(); journal('Écoute coupée au couteau'); return 'Le bout part comme un fouet. La voile claque, libre.'; }]]);
+}
 const surWinch = k => ST.id && ST.rope?.k === k && !!K.deck.win?.[ST.w];
 
 // Ouvrir ou fermer. Rend faux si le levier refuse.
 function tenir(k, ferme) {
-  const r = ROPES[k], e = etat(k), m = tenue(r), ld = r.load(); if (e.f === ferme) return true;
+  const r = ROPES[k], e = etat(k), m = tenue(r), ld = r.load(); if (e.f === ferme) return true; if (e.sp && !ferme) { note(MORDU); return false; }
   if (ferme) { const v = e.vit; e.f = true; e.vit = 0; e.pr = 0; clac(1); note(v > .25 ? 'Refermé en catastrophe : le bout a chauffé dans les mâchoires.' : `${r.n} : ${MOTS[m][2]}.`); }
   else {
     if (r.side && sail('foc').back && r.side === leeW()) { freeJib(); clac(0); note('Écoute larguée : elle file, le foc passe.'); return true; }
@@ -30,7 +38,7 @@ let clT = 0;
 function bouts(dt) {
   if (!O.bouts || G.mode === 'home') return;
   for (const k in BT) {
-    const e = BT[k], r = ROPES[k], m = tenue(r); if (r.side && r.side !== leeW()) { e.vit = 0; continue; }
+    const e = BT[k], r = ROPES[k], m = tenue(r); if (r.side && r.side !== leeW()) { e.vit = 0; continue; } if (e.mou) mordre(k, e, r.load()); if (e.sp) { e.vit = 0; continue; }
     if (e.f || (m === 'bloqueur' && surWinch(k)) || (e.t -= dt) > 0) { e.vit = 0; continue; }      // tenu : mâchoires, tambour, ou main sur le bout
     const v = r.get(), veut = v > 0 ? file(r) : 0; e.vit += (veut - e.vit) * Math.min(1, dt * 5); if (v <= 0 || e.vit < .002) { e.vit = 0; continue; }
     if (e.vit > .05 && ST.rope?.k !== k && G.msgT <= 0) say(BD.on ? `${r.n} : le bout file tout seul.` : `${r.n} : plus rien ne retient ce bout, il file ! Reprends-le vite.`, '', 2.5);
@@ -47,13 +55,13 @@ const chargeEc = s => s.k === 'gv' ? ROPES.gvs.load() : force(s) * .55 * (.35 + 
 // ----- tirer, tourner la manivelle, mollir -----
 const HAND = 330, winK = () => (K.deck.win?.[ST.w]?.k || 1) * (B.race ? 2 : 1);   // bateau de course : la colonne de moulin, à deux mains, double la force
 function haul(dt, how, turns = 0) {                                          // how : 'main', 'winch' (turns > 0 : 1re vitesse, < 0 : 2e), 'mollir'
-  const r = ST.rope; if (!r) return; const w = K.deck.win?.[ST.w], v = r.get(), ld = r.load(), e = etat(r.k), m = tenue(r), vrai = O.bouts, pal = petit() && r.pal || 1;
+  const r = ST.rope; if (!r) return; const w = K.deck.win?.[ST.w], v = r.get(), ld = r.load(), e = etat(r.k), m = tenue(r), vrai = O.bouts, pal = petit() && r.pal || 1; if (e.sp) { note(MORDU); return false; }
   if (how === 'mollir') {
     if (vrai && e.f && MOTS[m][4]) { note(MOTS[m][4]); return false; }
     const l = r.libre ? r.libre() : 9, n = Math.max(0, v - dt * Math.min(r.sp * 1.5, l)); if (v > 0 && l < .02 && r.coince) note(r.coince); r.set(n); if (w) w.a += dt * 3; e.t = .15; return true;
   }
   if (w) w.sens = how === 'main' ? 0 : turns < 0 ? -1 : 1;
-  if (how === 'main') { if (ld > forceMain() * pal) { note(typeof r.why === 'function' ? r.why() : w && ld < 3200 * winK() ? 'Trop dur à la main : tourne la manivelle.' : r.why); return false; } e.t = .2; effort(dt * .11 * Math.min(1, ld / HAND / pal)); r.set(Math.min(1, v + dt * r.sp * (BD.on ? 1 - .45 * smooth(.5, 1, BD.cp.b) : 1))); if (w) w.a -= dt * 5; return true; }
+  if (how === 'main') { if (ld > forceMain() * pal) { note(typeof r.why === 'function' ? r.why() : w && ld < 3200 * winK() ? 'Trop dur à la main : tourne la manivelle.' : r.why); return false; } e.t = .2; effort(dt * .11 * Math.min(1, ld / HAND / pal)); r.set(Math.min(1, v + dt * r.sp * (BD.on ? 1 - .45 * smooth(.5, 1, BD.cp.b) : 1))); if (w) w.a -= dt * 5; if (r.side && w && ld < 260) e.mou = Math.min(1, (e.mou || 0) + dt * r.sp); return true; }
   if (!w) return false; const lim = (turns > 0 ? 950 : 3200) * winK(); w.a -= Math.abs(turns) * 2 * Math.PI * (ld < lim ? 1 : .05);
   if (ld > lim) { note(ld > 1e5 || turns < 0 ? (typeof r.why === 'function' ? r.why() : r.why) : 'Trop de charge en 1re vitesse : tourne dans l’autre sens, c’est la 2e.'); return false; }
   if (vrai && m === 'bloqueur' && e.f && e.pr < 1) { e.pr = Math.min(1, e.pr + Math.abs(turns) * 3); if (e.pr === 1) note('Le winch a repris la charge. Tu peux ouvrir le bloqueur.'); return true; }   // les premiers degrés de manivelle ne font que tendre le bout

@@ -21,6 +21,7 @@ node tests/terre.mjs port,large       # monde réel sur une carte inventée, san
 node scripts/marees.mjs; node scripts/arbres.mjs; node scripts/voisins.mjs; node scripts/balises.mjs   # refaire marees.bin, balises.bin (long : un carré toutes les 30 s et plus), l'atlas des arbres, les bateaux des ports (l'en-tête de chaque script dit ce qu'il lui faut)
 node tests/avaries.mjs               # ce qui casse, fuit et fatigue, avec les réparations
 node tests/homme.mjs                 # longe, chutes, homme à la mer sur les habitables
+node tests/peche.mjs                 # casiers, hélice prise, plongée au couteau, algues dans le filtre, tour qui mord sur le winch
 node tests/vue.mjs                   # vue réelle : vrais appuis et glissés, aucune chose à l'écran, les huit bateaux
 node tests/captures.mjs winch        # images dans captures/, à regarder avec Read
 pip install bpy==5.3.1               # Blender en module Python (Python 3.13), aucun GPU
@@ -32,6 +33,7 @@ python3 blender/rouf.py /tmp/ro.jpg   # rouf, hublots, panneaux, bloqueurs, poul
 python3 blender/pont.py /tmp/po.jpg   # filières, balcons, taquets, guindeau, ancre, enrouleur, échelle, bouée
 python3 blender/cabine.py   # intérieur du croiseur et sa lumière cuite (15 min) ; `--vite` : cuisson grossière en 2 min 30, avec en plus un nom d'image : cinq rendus sans cuisson, 1 min ; `--ombre` : l'enveloppe qui arrête le soleil, 2 s. À refaire si le rouf ou le cockpit changent d'ouvertures ; puis `node scripts/ressources.mjs cabine`, `ombre`
 python3 blender/moteur.py   # moteur du croiseur derrière l'échelle (5 s) ; avec un nom d'image : quatre rendus, 1 min
+python3 blender/dessous.py; node scripts/ressources.mjs dessous   # quilles, safrans, embases, hélices et le bout pris dedans (20 s)
 python3 blender/mat.py ketch; node scripts/ressources.mjs mat_ketch   # mât, ferrures et bômes d'un bateau (5 s), à répéter pour chacun des huit ; un nom d'image en plus : six rendus. Les cotes répètent celles de src/phys.js (z, h, y, v)
 python3 blender/loin.py   # version légère de tout cela pour les vues de loin : à refaire après chaque changement du cockpit, de la barre, du rouf ou du pont
 python3 blender/marins.py   # barreur et équipière (12 s) : humains Microsoft Rocketbox (licence MIT, avatars.py les télécharge), têtes et corps assemblés, vêtements reteints, gilets, cheveux ; puis `node scripts/ressources.mjs` pour equipage.glb, cheveux, skipper_couleur, skipper_matiere, equipiere_couleur, equipiere_matiere (un nom par appel ; les « matiere » prennent une minute)
@@ -100,6 +102,7 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | `embruns.js` | Gros temps : gerbes d'étrave et gouttes emportées par le vent, coup de tangage (`paquet`), `MOUIL` (pont mouillé, choc, ressort des genoux), eau qui passe le livet et court sur le passavant |
 | `avaries.js` | Ce qui casse, ce qui fuit, ce qui fatigue : charge de la toile en pascals (`tenueToile`), déchirures `s.de` et ruban `s.rep`, écoute cassée `BD.av.ec`, cale (`BD.fond` en litres, `BD.fuite`, `BD.crep`), pompe à main, courroie `m.cour` et filtre `m.enc`, corps `BD.cp` (froid, sommeil, souffle), sommeil `dormir`, bouilloire |
 | `homme.js` | Rester à bord : lignes de vie, gilet et longe, déséquilibre à chaque paquet de mer (`secousse`), chute retenue (`chuter`), homme à la mer (`tomber`, `equipierTombe`), vue du nageur (`oeilMer`), manœuvre de l'équipier qui revient (`manoeuvreEq`), bouée fer à cheval, échelle de bain, fin de navigation (`finMer`) |
+| `peche.js` | Ce qui se prend sous la coque : casiers et filets (`semerCasiers`, tirés d'après l'endroit, donc toujours au même), hélice prise `BD.hel` (`happer`, `liberer`), algues dans le filtre `m.bou` et la prise d'eau `m.sac`, plongée en apnée (`seMouiller`, `BD.mer.ap`), image sous l'eau (`dessinerSous` : seulement la coque, `K.sous` et mon corps). Les modèles viennent de `blender/dessous.py` ; ne jamais écrire dans `.position` ou `.scale` d'une pièce clonée d'un `.glb` (elles portent sa mise à l'échelle) : la mettre dans un `THREE.Group` |
 | `game.js` | Leçons `LES`, conseils, interface, son, boucle |
 | `page.html` | Styles et structure |
 
