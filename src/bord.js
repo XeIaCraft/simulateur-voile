@@ -118,7 +118,7 @@ const AMR = () => { const L = B.L, z = t => B.zs - L * t, x = t => (B.multi ? ha
 // Le taquet du quai qui convient : du bon côté, au plus près de l'angle voulu.
 function taquetLibre(q, u, av) { const n = Math.floor((q.m * 2 + .8) / q.pas + 1e-6), s = Math.sign(av); let b = 1e9, r = u; for (let i = 0; i <= n; i++) { const v = q.t0 + i * q.pas; if (v > q.m + .5) break; const e = Math.abs(v - u - av) + ((v - u) * s < Math.abs(av) * .35 ? 6 : 0); if (e < b) { b = e; r = v; } } return r; }
 function amarre(i, serre) {                                                     // frappe l'amarre i sur le quai, là où le bateau se trouve
-  const f = flanc(), [id, n, bz, bx, av] = BD.amr[i], q = f?.q; if (!q) return 'Rien à portée où la frapper.'; const c = coteQuai(q), [wx, wz] = mondeB(c * bx, bz), s = surQuai(q, wx, wz); if (!serre && s.d > 2.2) return `Le ponton est trop loin : ${fr(s.d, 1)} m.`;
+  const f = flanc(), [id, n, bz, bx, av] = BD.amr[i], q = f?.q; if (!q) return 'Rien à portée où la frapper.'; const c = coteQuai(q), [wx, wz] = mondeB(c * bx, bz), s = surQuai(q, wx, wz); if (!serre && s.d > 3.6) return `Le ponton est trop loin : ${fr(s.d, 1)} m.`;
   const sn = Math.sin(S.psi), cs = Math.cos(S.psi), a = sn * q.dx - cs * q.dz, u = taquetLibre(q, s.u, Math.sign(a || 1) * av), x = q.x + q.dx * u - q.nx * .15, z = q.z + q.dz * u - q.nz * .15, d = hyp(x - wx, z - wz); BD.am[i] = { id, bx: c * bx, bz, x, z, y: q.y + .07, L: d + (serre ? .10 : .35), t: 'amarre', k: 2, q, dbl: !serre }; lignes(); return '';
 }
 // Le dessin des amarres : du taquet du pont au taquet du quai, par-dessus le liston, avec le mou qu'elles ont vraiment.
@@ -131,6 +131,7 @@ function dessineAmarres() {
   for (let i = 0; i < 4; i++) {
     const l = L[i]; if (!l) { for (const k of [0, 4, 8]) A.v.cache(i + k); continue; } const sd = Math.sign(l.bx) || 1; let tq = null, b = 1e9; for (const t of A.p) if (t) { const e = Math.abs(t[1] - l.bz); if (e < b) { b = e; tq = t; } } const x = tq[0] * (tq[0] < .05 ? 0 : sd), z = tq[1], y = yTaq(B, x, z), c = V3(x, y + .055, z), q = V3(l.x, (l.y ?? .59) + .03, l.z).applyMatrix4(inv);
     let u = 1; const h = v => { const X = lerp(x, q.x, v), Z = lerp(z, q.z, v), t = (B.zs - Z) / B.L; return t < 0 || t > 1 ? 0 : Math.abs(X) - halfB(B, t); }; for (u = 0; u < 1 && h(u) < 0; u += .02); const ez = lerp(z, q.z, u), e = V3(lerp(x, q.x, u), Math.max(sheerB(B, clamp((B.zs - ez) / B.L, 0, 1)) + (B.L > 8 ? .055 : .02), 0), ez), D = e.distanceTo(q), mou = Math.max(.012, l.L - (l.D ?? l.L)), sag = clamp(Math.sqrt(.375 * D * mou), .01, D * .28);
+    { const P = l.tr ||= Array.from({ length: 9 }, () => V3()); P[0].copy(c); for (let j = 1; j < 9; j++) { const v = (j - 1) / 7; P[j].lerpVectors(e, q, v); P[j].y -= sag * 4 * v * (1 - v); } }
     A.v.pose(i, c, e, r, 900, 0); A.v.pose(i + 4, e, q, r, D * D / (8 * sag), 0); if (l.dbl) A.v.pose(i + 8, e.clone().add(V3(0, 0, .03)), q.clone().add(V3(0, .012, .03)), r, D * D / (8 * sag * 1.12), 0); else A.v.cache(i + 8);
     const kt = B.dinghy ? .5 : B.L < 8 ? .72 : 1; A.t.setMatrixAt(n++, T(x, y, z, kt, kt, kt, Math.PI / 2)); if (!l.dbl && !l.cof) { const o = l.q || { dx: 1, dz: 0 }; A.t.setMatrixAt(n++, inv.clone().multiply(T(l.x, (l.y ?? .59) - .065, l.z, 1, 1, 1, Math.atan2(-o.dz, o.dx)))); }
   }

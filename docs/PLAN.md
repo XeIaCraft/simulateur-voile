@@ -85,7 +85,7 @@ Terminé quand : les vues barre, winch et piano ne laissent plus voir de forme b
 
 ## 8. Manette, VR et gants
 
-- **Manette Bluetooth**, avec et sans casque : barre au joystick, gâchettes pour border et choquer, rotation du stick droit pour la manivelle, croix pour changer de poste. C'est la réponse au manque de commandes en VR.
+- Fait : manette PS4 (et toute manette reconnue par Android) dans tous les modes, avec point de visée, aides et réglage bouton par bouton. À essayer sur une vraie manette. En casque, seuls la barre et ✕ sont branchés : il manque les voiles et les bouts.
 - Réglage de l'écart des lentilles et du recentrage, essais sur le téléphone
 - **Gants faits maison à base d'ESP32**, après la manette : flexion des doigts, position du poignet (centrale inertielle), vibration. Se présenter au téléphone comme une manette Bluetooth (BLE HID) pour marcher avec le même code, puis un mode plus riche en Bluetooth LE pour la main complète. Prévoir le code de l'ESP32 et la liste des pièces dans le dépôt.
 - Plus tard, version pour casque Quest, avec les mains sur la roue et la manivelle

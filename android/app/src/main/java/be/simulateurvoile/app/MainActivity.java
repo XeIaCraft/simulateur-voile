@@ -2,6 +2,8 @@ package be.simulateurvoile.app;
 
 import android.os.Bundle;
 import android.util.Log;
+import android.view.InputDevice;
+import android.view.KeyEvent;
 import android.view.WindowManager;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.view.WindowCompat;
@@ -35,6 +37,13 @@ public class MainActivity extends BridgeActivity {
                 getBridge().getWebView().evaluateJavascript("!!(window.__retour && window.__retour())", r -> { if (!"true".equals(r)) moveTaskToBack(true); });
             }
         });
+    }
+
+    /** Le rond d'une manette que la page n'a pas lu deviendrait un appui sur « retour » : on l'arrête ici. */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        if (e.getKeyCode() == KeyEvent.KEYCODE_BACK && (e.getSource() & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD) return true;
+        return super.dispatchKeyEvent(e);
     }
 
     @Override

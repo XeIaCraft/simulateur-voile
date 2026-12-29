@@ -102,6 +102,10 @@ Chrome est dans `/usr/bin/google-chrome`. Le SDK Android n'est pas disponible da
 | `cadrans.js` | Instruments à aiguille : `CAD` (échelles), `cadran()`, `poserAiguilles` |
 | `meteo.js` | Simulation seulement : situation météo qui évolue (`SITU`, `majMeteo`), marée (`hauteurEau`), courants (`flux`), mer selon la distance à la terre (`fetchVent`), soleil et ciel selon l'heure (`ciel`), pluie, bulletin et annuaire |
 | `reel.js` | Simulation, entrée et sortie : `embarquer(o)`, `quitterBord()`, tableaux `PAN` (électrique, moteur, compartiment, table à cartes), son du moteur |
+| `tuto.js` | Simulation, les aides : `AI` (état), `etape()` (prochaine chose à faire, avec place et objet), `retenues()` (ce qui retient le bateau), `SOR` et `chercheSortie` (le chemin pour sortir du port), points et noms posés sur les choses, premiers gestes `TU`. Se montre et se cache : `basculerAides()` |
+| `manette.js` | La manette : `MA` (état), `BM` (ordre des boutons), `majManette(dt)` lue à chaque image avant `frame`. `simM` (à bord : point de visée `#mire`, `viseM()` dit ce que ferait ✕), `ecoleM` (leçons), `menuM` (tout menu, à la croix, du bouton le plus proche au suivant), `globeM`, `surfM` (tableau électrique), page d'aide et réglage d'une manette inconnue |
+| `ecran.js` | L'écran des leçons, allégé : ce qui se replie et quand (`EC`, `deplie`, `fermeL`) |
+| `pied.js`, `arbres.js` | Le port à pied (pontons, passerelle, quai) et les arbres vus de près |
 | `vue.js` | Simulation, la vue réelle : `VU` (regard, pied, œil), `vueReelle(dt)` (caméra), marche, doigts (`poserDoigt`, `bougerDoigt`, `leverDoigt`), `tousV()` (tout ce qu'on peut toucher), choix posés à côté de la chose, mains, ordres à l'équipier, pause, bouton retour |
 | `cabine.js` | Simulation, l'intérieur du croiseur : `CAB`, descente, places, surfaces qu'on lit et qu'on touche (`PRS`), lumière du dedans |
 | `embruns.js` | Gros temps : gerbes d'étrave et gouttes emportées par le vent, coup de tangage (`paquet`), `MOUIL` (pont mouillé, choc, ressort des genoux), eau qui passe le livet et court sur le passavant |

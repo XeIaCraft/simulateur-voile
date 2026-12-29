@@ -148,7 +148,7 @@ function collide(cx, cz) {
     for (const [px, pz] of B.pts ??= hullPts()) {
       const rx = px * cs - pz * sn, rz = px * sn + pz * cs, dx = S.x + rx - o.x, dz = S.z + rz - o.z, lx = dx * o.c + dz * o.s, lz = -dx * o.s + dz * o.c, ex = o.hx - Math.abs(lx), ez = o.hz - Math.abs(lz);
       if (ex <= 0 || ez <= 0) continue; let nx, nz, d; if (ex < ez) { d = ex; const g = Math.sign(lx) || 1; nx = o.c * g; nz = o.s * g; } else { d = ez; const g = Math.sign(lz) || 1; nx = -o.s * g; nz = o.c * g; }
-      S.x += nx * Math.min(d, .25); S.z += nz * Math.min(d, .25);
+      S.x += nx * Math.min(d, .25); S.z += nz * Math.min(d, .25); S.tc = { x: px, z: pz, k: o.k, t: E.t };                 // où ça touche, pour qui se demande ce qui retient le bateau
       const vx = S.u * sn + S.v * cs + cx - S.r * rz, vz = -S.u * cs + S.v * sn + cz + S.r * rx, vn = vx * nx + vz * nz; if (vn >= 0) continue; const rn = rx * nz - rz * nx, j = -1.1 * vn / (1 / B.m + rn * rn / B.Iz);
       const ix = nx * j / B.m, iz = nz * j / B.m; S.u += ix * sn - iz * cs; S.v += ix * cs + iz * sn; S.r += rn * j / B.Iz; if (-vn > S.hit) { S.hit = -vn; S.hitK = o.k; }
     }
