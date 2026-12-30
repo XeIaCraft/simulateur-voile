@@ -17,20 +17,23 @@ Chaque étape se termine par une version installable et des images comparées à
 - VR sur téléphone, testée seulement avec des capteurs simulés
 - APK fabriquée par GitHub, essai sur un téléphone virtuel, mises à jour à l'ouverture avec retour en arrière
 
-## Ordre proposé (29 décembre 2026)
+## Ordre proposé (30 décembre 2026)
 
-1. **Petits défauts et retours du premier essai à la manette** (A)
-2. **Un seul accueil pour tous les modes** (B) : les permis, l'atelier et les bateaux à moteur viendront s'y ranger
-3. **Le son** (C)
-4. **L'atelier : pannes et réparations du moteur** (D), sur le croiseur d'abord
-5. **Un premier bateau à moteur** (E), puis la pratique du permis côtier (F)
-6. **Le permis hauturier** (F)
-7. **Les intérieurs** (G) : catamaran, ketch, goélette, IMOCA, trimaran
-8. **Les ports** (H)
-9. **Les eaux intérieures** (F) : canaux et écluses, un nouveau terrain de jeu
-10. **Plongée** (K), **personnalisation** (L)
+1. **Petits défauts, retours de la vraie manette** (A) et **un cran plus beau sur mobile** (R1) : le jeu est fluide sur le téléphone de la personne
+2. **Un seul accueil pour tous les modes** (B)
+3. **Le son** (C) et **les ordres à la voix** pour l'équipier (Q1)
+4. **La vie** (T) et **des gestes plus naturels** (U) : dauphins, orques, oiseaux, trafic, gens du port
+5. **L'atelier** (D), sur le moteur du croiseur d'abord
+6. **Un premier bateau à moteur** (E) et la pratique du permis côtier (F)
+7. **Les premières missions** (P) : transport, croisière, remorquage
+8. **L'instructeur** qui parle et répond (Q)
+9. **Le permis hauturier** (F)
+10. **Les intérieurs** (G) et **les ports** (H)
+11. **La plongée** et ses missions (K, P3)
+12. **Les eaux intérieures** (F)
+13. **Le Mac, et le téléphone en casque** (R), plus tôt si le téléphone ne suffit plus
 
-Les graphismes (I) et la physique (J) avancent à chaque étape.
+Les graphismes (I), la physique (J), les nouveaux bateaux (S) et la personnalisation (L) avancent à chaque étape.
 
 # Liste complète
 
@@ -215,8 +218,95 @@ Aujourd'hui on plonge en apnée sous la coque, seulement pour dégager l'hélice
 - O6. Avant toute diffusion large : vraie clé de signature, licences affichées, confidentialité, avertissement « pas pour naviguer », fiche de magasin
 - O7. Ordre dans le code : fichiers inutiles à retirer, essais du port à pied, `CLAUDE.md` à jour
 
+# Deuxième liste (30 décembre 2026)
+
+## P. Missions et carrière ★
+
+- P1. **Transport** : fret à la voile (café, vin, sel), courrier, médicaments, ravitailler une île ou un phare ; arrimage, poids qui change le bateau, délai, marchandise mouillée
+- P2. **Croisière** : skipper pour des clients, avec leurs envies, leur mal de mer et leur budget ; itinéraire, escales, repas, décision de rester au port
+- P3. **Plongée** : amener une palanquée et assurer la sécurité en surface, inspecter une coque, retrouver un objet, épave, archéologie, filets perdus à retirer
+- P4. **Secours** : remorquer, chercher quelqu'un selon un vrai quadrillage, évacuer, travailler avec l'hélicoptère, de nuit
+- P5. **Science et nature** : compter les baleines, prélever du plancton, poser une bouée, équiper un animal d'une balise, ramasser du plastique, expédition polaire
+- P6. **Métiers** : casiers, huîtres, pilote de port, remorqueur, taxi de rade, convoyeur
+- P7. **Course** : grand prix, transat, tour du monde en solitaire en temps réel, records
+- P8. **Un bateau à retaper** : trouver une épave au fond d'un chantier, la réparer pièce par pièce, la mettre à l'eau, partir avec
+- P9. **Devenir moniteur** : enseigner à des débutants qui font de vraies erreurs
+- P10. **Carrière au choix** : réputation, contrats, argent, brevets exigés comme dans la vie ; ou tout ouvert, sans carrière
+- P11. **Routes de légende** : tours du monde célèbres, route des épices, grands voiliers, avec les bateaux et les instruments de l'époque
+- P12. Missions fabriquées d'après le vrai port, la vraie météo et le vrai jour
+
+## Q. Parler au jeu ★
+
+- Q1. **Ordres à l'équipier** : « Paré à virer », « Borde le génois », « Prends la barre, cap 240 ». Il répète, répond, fait, et comprend mal si le vent hurle. Une reconnaissance vocale française libre pèse environ 41 Mo et marche sans réseau
+- Q2. **Instructeur à bord** : il regarde ce qu'on fait, parle au bon moment, montre le geste, pose des questions, se tait quand tout va bien ; plusieurs caractères
+- Q3. **Questions libres** : « pourquoi ça faseye ? », « c'est quoi, ce feu ? » en le regardant. Il répond d'après l'état réel du bateau
+- Q4. **Bilan de sortie** : la trace, les erreurs, les progrès, l'exercice suivant
+- Q5. **Parler aux autres** : CROSS, capitainerie, éclusier et autres bateaux à la VHF, gens du port ; épreuve orale du certificat radio
+- Q6. **IA embarquée, par paliers** : d'abord des ordres reconnus et des réponses écrites d'avance (léger, sûr) ; puis un petit modèle qui comprend les phrases libres (environ 300 Mo) ; puis une vraie conversation (environ 3 Go, téléphone récent ou Mac), à télécharger seulement si on veut
+- Q7. **Garde-fous** : sur la sécurité et les permis, l'IA répond seulement d'après les textes du jeu et dit quand elle ne sait pas ; micro ouvert seulement quand on appuie ; rien ne sort de l'appareil
+- Q8. Anglais maritime, pour s'entraîner à la radio à l'étranger ; sous-titres
+
+## R. Mobile, Mac et casque ★
+
+- R1. **Un cran de plus sur mobile dès maintenant** : niveau « beau » avec plus de détail, qui redescend seul si l'image ralentit
+- R2. **Version Mac** : même jeu, même sauvegarde, mêmes voyages ; clavier, souris, manette, grand écran
+- R3. **Deux niveaux de monde** : léger sur mobile ; sur Mac, nuages en volume, mer plus fine, reflets, foule, végétation, textures et ombres plus poussées, vue plus lointaine
+- R4. **Téléphone en casque** : le Mac calcule les deux yeux, le téléphone affiche et renvoie les mouvements de la tête par le Wi-Fi. Difficulté : au-delà d'environ 15 ms de retard, on a la nausée. Le téléphone devra recaler l'image lui-même entre deux envois
+- R5. **Téléphone en instrument** quand on joue sur le Mac : carte, VHF tenue en main, compas de relèvement, manivelle de winch qu'on tourne pour de vrai
+- R6. **À deux** : l'un barre sur le Mac, l'autre est équipier sur son téléphone
+- R7. Téléviseur, plusieurs écrans, casque autonome
+
+## S. Nouveaux bateaux ★
+
+- S1. **Sport et foil** : 49er, catamaran de sport, planche, wingfoil, kitefoil, monotype volant
+- S2. **Course** : Mini 6.50, Class40, Figaro, trimaran géant, bateau de la Coupe de l'America
+- S3. **Voyage** : dériveur en aluminium, voilier polaire, petit voilier transportable, cotre ancien
+- S4. **Travail à la voile** : voilier-cargo moderne, thonier, langoustier, trois-mâts
+- S5. **Du monde entier** : pirogue à balancier, jonque, boutre, felouque, sinagot, voile latine, voile au tiers
+- S6. **Moteur et métiers** : canot de sauvetage, remorqueur, pilotine, chalutier, vedette de plongée, bac, bateau électrique, péniche
+- S7. **À la rame et à la pagaie** : annexe, aviron de mer, kayak, paddle
+- S8. **Handivoile** : bateaux adaptés et commandes adaptées
+- S9. **Son propre bateau** : partir d'une longueur, d'une carène et d'un gréement, ou recopier le bateau qu'on a en vrai
+- S10. Drone volant pour filmer, robot sous-marin pour regarder dessous
+
+## T. La vie ★
+
+- T1. **Orques** : rencontres au large de Gibraltar, du Portugal et de la Galice, qui s'intéressent au safran. Les entendre, les voir, sentir les coups dans la barre, perdre un bout de safran, rentrer avec une barre de fortune. Les conseils publiés se contredisent (s'arrêter, ou rejoindre l'eau peu profonde) : prendre le texte officiel avant d'écrire la leçon. Ailleurs, elles passent sans toucher au bateau
+- T2. **En mer** : dauphins à l'étrave, baleines et leur souffle, risque de collision, tortues, phoques, requins, raies, thons sous les oiseaux, poissons volants sur le pont, méduses, mer qui brille la nuit
+- T3. **Dans l'air** : goélands voleurs, fous qui plongent, albatros au sud, oiseau fatigué qui se pose à bord
+- T4. **Le trafic** : cargos sur leurs rails, ferries, pêcheurs entourés d'oiseaux, école de voile, régates, plongeurs, motos marines, baigneurs, hélicoptères, éoliennes en mer
+- T5. **Le port qui vit** : horaires, ouverture des commerces, marché, criée, enfants, voisins de ponton qui prennent les amarres et discutent
+- T6. **Le calendrier** : vraies fêtes, feux d'artifice, régates connues, grandes marées, saisons, neige, glace, mousson, saison des cyclones
+- T7. **Le ciel rare** : rayon vert, arc-en-ciel, trombe, aurores, étoiles filantes, éclipses à leur vraie date, station spatiale
+- T8. **Chacun sa vie** : des personnages qu'on recroise de port en port et qui se souviennent
+
+## U. Des gestes naturels ★
+
+- U1. De vrais mouvements enregistrés, libres de droits, mêlés aux gestes calculés
+- U2. L'équilibre : se tenir, plier les genoux, compenser la gîte et la vague, s'agripper, glisser
+- U3. Les mains : chaque objet pris comme il faut, bout qui passe de main en main, gestes à deux
+- U4. Les petits riens : boire, remettre sa capuche, regarder le plan de voilure, s'asseoir, bâiller, rire
+- U5. Lèvres accordées à la voix, regard qui suit celui qui parle, expressions
+- U6. Vêtements et cheveux qui bougent dans le vent
+- U7. Son propre corps quand on baisse les yeux : jambes, pieds, ombre
+
+## V. Autres idées
+
+- V1. **Répéter sa vraie sortie** : son port, la météo annoncée pour demain, l'heure du départ, pour s'entraîner avant d'y aller. Jamais pour naviguer pour de vrai
+- V2. **Suivre son voyage sans ouvrir le jeu** : où est le bateau en ce moment, alarme si le vent tourne ou si l'ancre chasse
+- V3. **Matelotage** : nœuds faits avec les doigts, épissure, couture de voile, réparation de fortune
+- V4. **Lire le ciel** : prévoir le temps aux nuages et au baromètre, puis comparer avec ce qui arrive
+- V5. **Album de voyage** : photos, trace, journal, carte postale à envoyer
+- V6. **Bouteilles à la mer** : messages d'autres joueurs, bateaux fantômes de ses amis, livre d'or des ports
+- V7. **Mode calme** : naviguer sans but, cinq minutes, avec seulement le vent et l'eau
+- V8. **Naviguer à l'ancienne** : sans électronique, au plomb de sonde, au loch à bateau et au sextant
+- V9. **Le corps** : mal de mer, froid, soleil, faim, moral, et ce qu'on fait contre
+- V10. **Révision du jour** : trois questions de permis ou un feu à reconnaître
+- V11. **Météo extrême, pour apprendre à l'éviter** : cyclone à contourner, route météo, décision de ne pas partir
+- V12. **Enseigner l'écologie** : mouiller hors des herbiers, eaux noires, distance des animaux, zones protégées
+
 ## Règles qui ne bougent pas
 
 - Le réalisme passe avant le nombre d'éléments. Une pièce ratée se refait.
-- Moins de 200 appels de dessin et de 400 000 triangles par image.
+- Moins de 200 appels de dessin et de 400 000 triangles par image sur mobile, tant que R1 n'a pas été mesuré sur le téléphone.
 - Les leçons passent toutes, et chaque nouveauté a son essai.
