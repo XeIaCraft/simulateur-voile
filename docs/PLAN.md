@@ -35,9 +35,13 @@ Chaque étape se termine par une version installable et des images comparées à
 
 Les graphismes (I), la physique (J), les nouveaux bateaux (S) et la personnalisation (L) avancent à chaque étape.
 
+**Ce qui passe avant tout le reste** (dit le 30 décembre) : tout peut être nettement plus réaliste. La revue W prend donc une place dans chaque étape, dans cet ordre : voiles et gréement (W1 à W8), mer et coque (W9 à W14), port et mouillage (W15 à W17), bord et équipage (W18 à W24).
+
+Cette liste est une liste : rien ne se construit avant que la personne ait dit « vas-y » et par quoi commencer.
+
 # Liste complète
 
-Demandée le 29 décembre 2026. Les idées de la personne sont marquées ★.
+Demandée le 29 décembre 2026, complétée le 30. Les idées de la personne sont marquées ★.
 
 ## A. À régler vite
 
@@ -61,7 +65,7 @@ Demandée le 29 décembre 2026. Les idées de la personne sont marquées ★.
 - B6. Leçons manquantes : hisser et affaler, départ et arrivée au ponton à la voile, empannage de spi, gros temps, réduire en route, échouage, remorquage, navigation à deux, réglages fins
 - B7. Scénarios : convoyage, sauvetage, brume, panne au mauvais moment, entrée de nuit
 - B8. Régates et défis : départ, règles de course, fantôme de son meilleur parcours, polaires
-- B9. Plus tard : naviguer à plusieurs
+- B9. **À plusieurs** ★ : en Wi-Fi dans la même pièce, ou à distance sur une partie hébergée par le PC ou le Mac d'un joueur, sans serveur à payer. Sur le même bateau (un à la barre, un aux voiles, un à la carte) ou chacun le sien. Détail en X
 
 ## C. Le son ★
 
@@ -104,6 +108,8 @@ En mer, un voilier se conduit sans permis : les permis ont surtout du sens avec 
 - E5. Leçons : démarrer, accoster, créneau au ponton, mouiller, prendre une vague, remorquer, ski
 - E6. Consommation et autonomie, plein, coupe-circuit porté au poignet
 - E7. Pêche de loisir : lignes, tailles et quotas
+- E8. **Yachts à moteur** ★ : vedette hollandaise à coque acier, yacht à fly de 15 m, yacht de 24 m, trawler de voyage, catamaran à moteur, grand yacht avec équipage. Deux lignes d'arbre, propulseurs d'étrave et de poupe, stabilisateurs, passerelle haute et timonerie, groupe électrogène, passerelle arrière et annexe à la grue
+- E9. **Runabouts et classiques** : canot automobile en bois verni, offshore, ski nautique, coque à foils électrique
 
 ## F. Les permis ★
 
@@ -161,7 +167,7 @@ Le détail des programmes hauturier et fluvial est à prendre dans l'arrêté du
 
 - J1. Vitesses et gîte comparées à des polaires publiées, sources citées
 - J2. Vagues : surf, enfournement, départ au lof, vagues qui tournent autour des pointes et se creusent sur les fonds et contre le courant
-- J3. Voiles : creux, vrille et chariots réglables avec effet visible, penons, interaction entre les voiles
+- J3. Voiles, gréement, bouts, coque : la revue complète, point par point, est en W ★
 - J4. Coque qui vole, foils et chavirage plus justes ; carène sale ; bateau chargé
 - J5. Orages et foudre, grains, brises de terre et de mer, vent de nuit descendant, rafales plus fines dans les calanques
 - J6. Marées et courants locaux : raz, bancs, barres de rivière
@@ -228,8 +234,20 @@ Aujourd'hui on plonge en apnée sous la coque, seulement pour dégager l'hélice
 - P4. **Secours** : remorquer, chercher quelqu'un selon un vrai quadrillage, évacuer, travailler avec l'hélicoptère, de nuit
 - P5. **Science et nature** : compter les baleines, prélever du plancton, poser une bouée, équiper un animal d'une balise, ramasser du plastique, expédition polaire
 - P6. **Métiers** : casiers, huîtres, pilote de port, remorqueur, taxi de rade, convoyeur
-- P7. **Course** : grand prix, transat, tour du monde en solitaire en temps réel, records
-- P8. **Un bateau à retaper** : trouver une épave au fond d'un chantier, la réparer pièce par pièce, la mettre à l'eau, partir avec
+- P7. **Les grandes courses** ★, sur leur vrai parcours, avec leurs vraies règles, leur vraie classe de bateau et la météo du jour ou celle d'une année passée :
+  - tour du monde : **Vendée Globe** (seul, sans escale, sans aide), **Trophée Jules-Verne** (record en équipage, départ d'Ouessant choisi sur une fenêtre météo ; à battre : 40 jours 10 h 45 min, janvier 2026), The Ocean Race (équipage, étapes), Golden Globe (à l'ancienne, au sextant)
+  - Atlantique : Route du Rhum, Transat Café L'Or (l'ancienne Jacques Vabre, à deux), Mini Transat (6,50 m, sans routage), Transat anglaise, records de traversée
+  - courses de quelques jours : Fastnet, Solitaire du Figaro, Tour de Bretagne, Giraglia, Sydney-Hobart, Bol d'Or
+  - près du bord : Coupe de l'America, SailGP, épreuves olympiques, régate de club du mercredi soir
+  - avec tout ce qui les entoure : village, ponton la veille du départ, chenal de départ, ligne, jauge, vacation radio, zone des glaces à ne pas franchir, sommeil par tranches de 20 minutes, réparation seul en mer, abandon, remontée du chenal à l'arrivée
+  - les noms et logos de ces courses sont protégés : parcours et règles d'abord, noms officiels seulement avec un accord si le jeu est diffusé
+- P8. **Un bateau à retaper** ★, pour comprendre à quoi sert chaque chose et comment c'est fait :
+  - le trouver au fond d'un chantier, le visiter avec un expert, sonder la coque au marteau, estimer le travail et le prix
+  - démonter en couches : gréement, accastillage, pont, aménagements, moteur, électricité, plomberie, quille et boulons, safran et mèche, jusqu'à la coque nue
+  - chaque pièce prise en main dit son nom, son rôle, ce qui la relie aux autres, et ce qui se passe en mer si elle manque
+  - les métiers : stratifier, poncer, traiter l'osmose, peindre, recoller un pont, refaire un joint de hublot, sertir un hauban, coudre une voile, câbler un tableau, aligner un arbre d'hélice
+  - se tromper compte : un collier oublié ou un hauban mal serré se retrouve en mer, des semaines plus tard
+  - mise à l'eau, mâtage, réglage du gréement à quai, premiers essais, puis la croisière qu'on préparait
 - P9. **Devenir moniteur** : enseigner à des débutants qui font de vraies erreurs
 - P10. **Carrière au choix** : réputation, contrats, argent, brevets exigés comme dans la vie ; ou tout ouvert, sans carrière
 - P11. **Routes de légende** : tours du monde célèbres, route des épices, grands voiliers, avec les bateaux et les instruments de l'époque
@@ -253,7 +271,8 @@ Aujourd'hui on plonge en apnée sous la coque, seulement pour dégager l'hélice
 - R3. **Deux niveaux de monde** : léger sur mobile ; sur Mac, nuages en volume, mer plus fine, reflets, foule, végétation, textures et ombres plus poussées, vue plus lointaine
 - R4. **Téléphone en casque** : le Mac calcule les deux yeux, le téléphone affiche et renvoie les mouvements de la tête par le Wi-Fi. Difficulté : au-delà d'environ 15 ms de retard, on a la nausée. Le téléphone devra recaler l'image lui-même entre deux envois
 - R5. **Téléphone en instrument** quand on joue sur le Mac : carte, VHF tenue en main, compas de relèvement, manivelle de winch qu'on tourne pour de vrai
-- R6. **À deux** : l'un barre sur le Mac, l'autre est équipier sur son téléphone
+- R6. **À plusieurs, partie hébergée chez soi** ★ : le Mac ou le PC tient la mer et la météo, les téléphones s'y connectent ; l'un barre, l'autre est équipier
+- R8. **Version PC** (Windows, Linux) en même temps que le Mac : le jeu est déjà fait de technologies web
 - R7. Téléviseur, plusieurs écrans, casque autonome
 
 ## S. Nouveaux bateaux ★
@@ -263,7 +282,7 @@ Aujourd'hui on plonge en apnée sous la coque, seulement pour dégager l'hélice
 - S3. **Voyage** : dériveur en aluminium, voilier polaire, petit voilier transportable, cotre ancien
 - S4. **Travail à la voile** : voilier-cargo moderne, thonier, langoustier, trois-mâts
 - S5. **Du monde entier** : pirogue à balancier, jonque, boutre, felouque, sinagot, voile latine, voile au tiers
-- S6. **Moteur et métiers** : canot de sauvetage, remorqueur, pilotine, chalutier, vedette de plongée, bac, bateau électrique, péniche
+- S6. **Moteur et métiers** (les yachts sont en E8) : canot de sauvetage, remorqueur, pilotine, chalutier, vedette de plongée, bac, bateau électrique, péniche
 - S7. **À la rame et à la pagaie** : annexe, aviron de mer, kayak, paddle
 - S8. **Handivoile** : bateaux adaptés et commandes adaptées
 - S9. **Son propre bateau** : partir d'une longueur, d'une carène et d'un gréement, ou recopier le bateau qu'on a en vrai
@@ -274,7 +293,7 @@ Aujourd'hui on plonge en apnée sous la coque, seulement pour dégager l'hélice
 - T1. **Orques** : rencontres au large de Gibraltar, du Portugal et de la Galice, qui s'intéressent au safran. Les entendre, les voir, sentir les coups dans la barre, perdre un bout de safran, rentrer avec une barre de fortune. Les conseils publiés se contredisent (s'arrêter, ou rejoindre l'eau peu profonde) : prendre le texte officiel avant d'écrire la leçon. Ailleurs, elles passent sans toucher au bateau
 - T2. **En mer** : dauphins à l'étrave, baleines et leur souffle, risque de collision, tortues, phoques, requins, raies, thons sous les oiseaux, poissons volants sur le pont, méduses, mer qui brille la nuit
 - T3. **Dans l'air** : goélands voleurs, fous qui plongent, albatros au sud, oiseau fatigué qui se pose à bord
-- T4. **Le trafic** : cargos sur leurs rails, ferries, pêcheurs entourés d'oiseaux, école de voile, régates, plongeurs, motos marines, baigneurs, hélicoptères, éoliennes en mer
+- T4. **Le trafic** ★ : **beaucoup de modèles différents, chacun dans plusieurs versions** (taille, couleur, usure, pavillon, équipage, chargement), pour ne jamais voir deux fois le même bateau. Porte-conteneurs, vraquier, pétrolier, méthanier, roulier, paquebot, ferry, câblier, drague, chalutier, fileyeur, caseyeur, bolincheur, thonier, remorqueur, pilotine, vedette de sauvetage, de gendarmerie et de douane, navire de guerre, sous-marin en surface, voiliers de tout âge, vieux gréements, trois-mâts-école, yachts, vedettes, pêche-promenade, semi-rigides, motos marines, kayaks, planches, paddles, école de voile, baigneurs, plongeurs, hélicoptères, avions, éoliennes en mer. Chacun fait son métier : il pêche, il livre, il régate, il mouille, il rentre à l'heure
 - T5. **Le port qui vit** : horaires, ouverture des commerces, marché, criée, enfants, voisins de ponton qui prennent les amarres et discutent
 - T6. **Le calendrier** : vraies fêtes, feux d'artifice, régates connues, grandes marées, saisons, neige, glace, mousson, saison des cyclones
 - T7. **Le ciel rare** : rayon vert, arc-en-ciel, trombe, aurores, étoiles filantes, éclipses à leur vraie date, station spatiale
@@ -304,6 +323,77 @@ Aujourd'hui on plonge en apnée sous la coque, seulement pour dégager l'hélice
 - V10. **Révision du jour** : trois questions de permis ou un feu à reconnaître
 - V11. **Météo extrême, pour apprendre à l'éviter** : cyclone à contourner, route météo, décision de ne pas partir
 - V12. **Enseigner l'écologie** : mouiller hors des herbiers, eaux noires, distance des animaux, zones protégées
+
+# Troisième liste (30 décembre 2026)
+
+## W. Le réalisme, système par système ★
+
+Demandé avec le foc comme exemple : « on peut un peu tout faire plus réaliste ». Pour chaque système : ce que le jeu fait vraiment aujourd'hui, relevé dans le code, puis ce qu'il faut.
+
+**Voiles et gréement**
+
+- W1. **Voile d'avant.** Aujourd'hui : l'écoute, et c'est tout ; les penons du haut et du bas disent la même chose. Il faut : chariot sur son rail avec son piston, drisse, tension d'étai, barber, rouler en gardant la forme, foc qui touche les barres de flèche si on borde trop, chute qui bat et nerf de chute, penons de chaque hauteur qui parlent séparément, changement de foc à l'étrave
+- W2. **Grand-voile.** Aujourd'hui : écoute, bordure, hale-bas, drisse, ris ; le chariot se place tout seul. Il faut : chariot à la main, cunningham, nerf de chute, lattes et leur tension, penons de chute, balancine qu'on oublie, bôme trop basse, ris mal pris qui déchire la toile
+- W3. **Spi et gennaker.** Aujourd'hui : asymétrique, envoyé avec sa chaussette et ses gestes. Il faut : spi symétrique, tangon, bras, écoute, hale-bas et balancine de tangon, empannage du tangon, spi en cocotier, dans l'eau ou en chalut, bras lâché, départ au tas, tenue à la main
+- W4. **Mât et gréement.** Aujourd'hui : le mât est raide et rien ne se règle. Il faut : pataras, bastaques et ridoirs, quête, cintre qui aplatit la grand-voile, étai qui fléchit, haubans sous le vent qui mollissent, vibrations, réglage à quai puis vérifié au près
+- W5. **Les voiles entre elles.** Aujourd'hui : chacune travaille seule, avec la même courbe pour toutes. Il faut : le foc qui guide l'air sur la grand-voile, la grand-voile qui gêne quand elle est trop bordée, le foc masqué au vent arrière puis en ciseaux, une courbe par type de voile, le haut qui a plus de vent que le bas
+- W6. **Voiles qui vieillissent** : tissu ou membrane, creux qui recule avec les milles, coutures, mouillées et lourdes, raidies par le sel
+- W7. **Winchs et bouts.** Aujourd'hui : deux vitesses, charge en décanewtons, bloqueurs, surpattage, bouts qui filent. Il faut : nombre de tours sur la poupée (un pour ravaler, trois ou quatre pour tenir), bout qui brûle les mains, frottement de chaque renvoi, élasticité, usure au ragage, poulie qui casse, palan à compter ses brins, bouts emmêlés s'ils ne sont pas lovés
+- W8. **Virer et empanner.** Aujourd'hui : le foc change de côté sans gêne, la bôme claque sans rien casser ni blesser. Il faut : foc qui frotte sur le mât et s'accroche, moment juste pour larguer, embraquage avant que la voile se charge, relance ; empannage qui peut casser la bôme, arracher le vit-de-mulet ou frapper quelqu'un, frein et retenue de bôme
+
+**Mer et coque**
+
+- W9. **La barre.** Aujourd'hui : le bateau lofe à la gîte, mais on ne le sent pas dans la main. Il faut : effort dans la roue, la manette et l'image, barre qui devient dure quand il y a trop de toile, safran qui décroche ou sort de l'eau, départ au lof
+- W10. **La coque dans les vagues.** Aujourd'hui : le bateau suit la surface, les vagues le ralentissent d'une quantité moyenne et le poussent dans la descente seulement dans le monde réel. Il faut, vague par vague : tangage vrai, étrave qui tape et arrête le bateau, surf qui se gagne à la barre, enfournement, roulis au vent arrière, cap qui se tord au passage de la crête, intérêt de lofer dans la vague
+- W11. **La mer elle-même.** Aujourd'hui : plusieurs houles additionnées. Il faut : vraie mer du vent qui met des heures à se lever et à tomber, vagues qui se creusent sur les fonds et contre le courant, qui tournent derrière une pointe, qui déferlent et couchent un bateau, clapot renvoyé par une digue, sillage des ferries
+- W12. **Le vent.** Aujourd'hui : vent du jour, rafales, dévent du relief. Il faut : bascules à exploiter, veines et risées qui se propagent en éventail, vent masqué par les autres bateaux, les cargos et les bâtiments du port, brise qui s'installe, front qui passe avec sa rotation, ligne de grain qu'on voit venir
+- W13. **Le poids.** Aujourd'hui : l'équipage se place tout seul. Il faut : se mettre au rappel, avancer ou reculer, matosser les sacs, gazole, eau et vivres qui pèsent, bateau trop chargé, eau dans les fonds qui se balance
+- W14. **Marche arrière, dérive, inertie** : reculer à la voile, dériveur qui glisse de côté dérive relevée, erre de 12 tonnes qui ne s'arrête pas
+
+**Port et mouillage**
+
+- W15. **Manœuvres de port** : pas de l'hélice et souffle sur le safran selon le moteur, propulseur d'étrave, vent qui prend l'étrave, amarre passée en double, garde pour pivoter, pare-battage qui roule ou manque, équipier qui saute trop tôt, rayure et facture
+- W16. **Mouillage.** Aujourd'hui : l'ancre tient selon la longueur de chaîne et peut déraper. Il faut : vase, sable, roche, herbe, chacun sa tenue ; ancre qui laboure avant de crocher, contrôle au moteur, évitage avec les voisins, main de fer, bouée d'orin, ancre coincée, alarme, quart de mouillage, houle qui tourne la nuit
+- W17. **Échouage et chocs** : fonds qui changent tout, coup de talon sur la quille et ses boulons, gîter pour se dégager, attendre la marée, choc qui laisse une vraie trace
+
+**À bord**
+
+- W18. **Moteur.** Aujourd'hui : préchauffage, démarrage, température, pannes principales. Il faut : charge selon le pas d'hélice et la mer, inverseur qu'on ne passe pas à plein régime, moteur qui cale, bulles dans le gazole à la gîte, bruit et vibration à chaque régime
+- W19. **Énergie, eau, gaz.** Aujourd'hui : batteries, disjoncteurs, consommation. Il faut : vraie courbe de charge, alternateur, panneau solaire et hydrogénérateur, quai, eau douce comptée, chauffe-eau, gaz qui s'accumule dans les fonds, toilettes et vannes, condensation
+- W20. **Naviguer.** Aujourd'hui : compas, carte, relèvements, GPS, marée et courants. Il faut : déclinaison et déviation du compas, erreurs du loch, sondeur et GPS qui se trompent, cartes papier du lieu avec leurs vraies sondes, instructions nautiques, journal tenu à la main
+- W21. **Règles et feux** : chaque bateau rencontré applique les vraies règles, se trompe parfois, répond à la VHF, montre les bons feux et les bonnes marques
+- W22. **L'équipier.** Aujourd'hui : il exécute, il revient chercher un homme à la mer. Il faut : il a besoin de temps, il se trompe, il se fatigue, il a peur ou froid, il annonce ce qu'il fait, il sait plus ou moins selon son niveau
+- W23. **Le corps.** Aujourd'hui : force, froid et fatigue. Il faut : équilibre à perdre, mal de mer, brûlure aux mains, soleil, faim, blessure à soigner, nuit où l'œil met vingt minutes à voir
+- W24. **Parler comme à bord** ★ : bâbord et tribord partout, à la place de gauche et droite, comme au permis ; amure, au vent et sous le vent, border et choquer, lofer et abattre ; ordres dans leur vraie forme et réponse de l'équipage (« Paré à virer ? », « Paré ! »). La définition de bâbord est donnée une seule fois, au début
+
+**Être sûr que c'est juste**
+
+- W25. Chaque réglage comparé à des guides de voiliers, des polaires publiées et des vidéos à bord ; source notée à côté du chiffre
+- W26. Un écran « labo » caché : même bateau, même vent, on change un seul réglage et on lit l'effet sur la vitesse, la gîte et la barre
+- W27. Faire essayer par de vrais marins et un moniteur, noter ce qu'ils disent, corriger
+
+**Ce que font les autres simulateurs**, pour ne pas se tromper de cible : eSail, le plus cité pour la justesse, enseigne la vrille et le creux des voiles, le mouillage, l'amarrage et l'homme à la mer, avec chariot de grand-voile, hale-bas et winchs manœuvrés ; son mode en direct fait passer dépressions et anticyclones. Sailaway mise sur la météo réelle et les grandes traversées. 2Sail fait régler forme de voile, vrille, ris et dérive. Je n'ai pas trouvé de simulateur grand public qui annonce la flexion de l'étai ou le vent masqué par les autres bateaux : ce sont deux places à prendre, avec le port à pied, l'atelier et la vie à bord.
+
+## X. Encore des idées
+
+- X1. **Partie à plusieurs, en détail** ★ : invitation par code ou QR code ; voix entre joueurs comme à la VHF, avec sa portée ; un moniteur qui prend la barre ou provoque une panne sur le bateau de l'élève ; régate entre amis ; flottille en croisière ; remorquer ou dépanner un autre joueur ; course en différé quand on ne joue pas à la même heure
+- X2. **L'établi à nœuds et à pièces** : tourner dans la main chaque pièce du bateau, la voir en coupe, la voir travailler au ralenti (winch, bloqueur, enrouleur, inverseur, pompe, presse-étoupe)
+- X3. **Regarder l'invisible** : montrer l'air sur les voiles, l'eau sur la quille, les forces dans les bouts, le courant. Un bouton, puis tout redisparaît
+- X4. **Et si ?** : revenir trente secondes en arrière et refaire le geste autrement ; comparer les deux traces
+- X5. **La boîte noire** : après un accident, on rejoue la chaîne des petites erreurs qui y a mené
+- X6. **Chantier naval** : construire son bateau, du plan à la mise à l'eau : bois, contreplaqué, polyester, aluminium
+- X7. **Voilerie et gréement** : couper une voile, choisir sa forme, la voir travailler, la retoucher
+- X8. **Jouer d'autres rôles** : moniteur, sauveteur, pilote de port, éclusier, CROSS, capitaine de cargo qui voit arriver le petit voilier
+- X9. **Naufrages et sauvetages célèbres**, à revivre pour comprendre, avec respect et sources
+- X10. **Phares et sémaphores** : les visiter, les allumer, comprendre leur rythme
+- X11. **Les saisons du bateau** : hivernage, carénage de printemps, assurance, contrôle, place de port, budget de l'année
+- X12. **Occasion et location** : visiter, essayer, négocier, état des lieux, caution
+- X13. **Enfants** : Optimist, chasse au trésor, vocabulaire en jeu, bateau qui pardonne
+- X14. **Entraînement pour de vrai** : fiche de sortie à emporter, liste avant départ, exercices à refaire sur l'eau, simulation de son propre port avec sa place
+- X15. **Relier un vrai bateau** : lire les données d'une vraie sortie (trace GPS, vent, cap) et la rejouer dans le jeu
+- X16. **Écrire ses propres scénarios** et les partager : lieu, bateau, vent, panne, consigne
+- X17. **Radio de bord et ambiances** : musique, bulletin, silence ; veillée au mouillage
+- X18. **Le temps qui passe** : naviguer en 1900, 1960 ou aujourd'hui, avec les bateaux, les ports et les instruments de l'époque
 
 ## Règles qui ne bougent pas
 
