@@ -17,27 +17,145 @@ Chaque étape se termine par une version installable et des images comparées à
 - VR sur téléphone, testée seulement avec des capteurs simulés
 - APK fabriquée par GitHub, essai sur un téléphone virtuel, mises à jour à l'ouverture avec retour en arrière
 
-## Ordre proposé (30 décembre 2026)
+# Plan de développement (30 décembre 2026)
 
-1. **Petits défauts, retours de la vraie manette** (A) et **un cran plus beau sur mobile** (R1) : le jeu est fluide sur le téléphone de la personne
-2. **Un seul accueil pour tous les modes** (B)
-3. **Le son** (C) et **les ordres à la voix** pour l'équipier (Q1)
-4. **La vie** (T) et **des gestes plus naturels** (U) : dauphins, orques, oiseaux, trafic, gens du port
-5. **L'atelier** (D), sur le moteur du croiseur d'abord
-6. **Un premier bateau à moteur** (E) et la pratique du permis côtier (F)
-7. **Les premières missions** (P) : transport, croisière, remorquage
-8. **L'instructeur** qui parle et répond (Q)
-9. **Le permis hauturier** (F)
-10. **Les intérieurs** (G) et **les ports** (H)
-11. **La plongée** et ses missions (K, P3)
-12. **Les eaux intérieures** (F)
-13. **Le Mac, et le téléphone en casque** (R), plus tôt si le téléphone ne suffit plus
+Il remplace l'ordre proposé le matin même. Douze étapes, chacune installable et jouable. Les codes renvoient à la liste complète, plus bas ; chaque point de la liste est rangé quelque part.
 
-Les graphismes (I), la physique (J), les nouveaux bateaux (S) et la personnalisation (L) avancent à chaque étape.
+## Comment on avance
 
-**Ce qui passe avant tout le reste** (dit le 30 décembre) : tout peut être nettement plus réaliste. La revue W prend donc une place dans chaque étape, dans cet ordre : voiles et gréement (W1 à W8), mer et coque (W9 à W14), port et mouillage (W15 à W17), bord et équipage (W18 à W24).
+- **Une étape** = une grande nouveauté, un bloc de réalisme (W), un progrès visible à l'image, et la correction de ce que la personne a signalé à l'essai précédent.
+- **Des versions d'essai en cours d'étape**, dès qu'un morceau se joue. La personne installe, dit ce qui ne va pas, et ça passe devant le reste.
+- **Fini veut dire** : essayé par les tests, regardé en images, chiffré (images par seconde, appels de dessin, triangles, poids), source notée pour chaque valeur réelle, et honnête sur ce qui n'est pas encore juste.
+- **Avant de construire**, chaque étape commence par la lecture de vraies sources : guides de voiliers, textes officiels, vidéos à bord.
+- **L'ordre peut changer** : un mot de la personne suffit. Le Mac passe devant si le téléphone ne suit plus.
+- Une demande de fusion par étape, jamais fusionnée sans accord. Rien ne se construit avant un « vas-y ».
 
-Cette liste est une liste : rien ne se construit avant que la personne ait dit « vas-y » et par quoi commencer.
+## Les fondations
+
+Invisibles à l'écran, mais sans elles plusieurs grandes idées sont impossibles. Aujourd'hui, environ un quart du code tourne sans écran (physique, marée, mer, questions) ; la vie à bord est mêlée à l'affichage.
+
+- Z1. **Le bateau sans l'écran** : séparer ce qui se passe de ce qu'on voit. Ouvre le multijoueur, le casque relié au Mac, le retour en arrière
+- Z2. **Le journal des gestes** : tout ce qui est touché et tout ce qui arrive, noté avec l'heure. Ouvre l'instructeur, le bilan, la boîte noire, le rapport d'erreur
+- Z3. **La fabrique de bateaux** : un bateau décrit par une seule fiche (carène, pont, gréement, places à bord), au lieu d'un modèle écrit à la main à chaque fois. Ouvre les yachts, la flotte variée, son propre bateau
+- Z4. **La fabrique de pièces** : chaque pièce a un nom, un rôle, un état, des voisines et une façon de se démonter. Ouvre l'atelier, l'établi, le bateau à retaper
+- Z5. **Le corps en mouvement** : gestes enregistrés mêlés aux gestes calculés, les mêmes pour l'équipier, les passants et soi
+- Z6. **Le son dans l'espace** : chaque bruit a une place, une cause et une force
+- Z7. **Les paliers de qualité** : économe, normal, beau, Mac ; le jeu mesure et choisit, on peut forcer
+- Z8. **Le robot marin** : chaque nuit, il part de vrais ports avec chaque bateau, navigue, mouille, revient, et signale où il est resté coincé. Répond à « je n'arrive pas à sortir du port »
+- Z9. **La sauvegarde unique** : un seul fichier, daté, qu'on emporte sur un autre téléphone ou sur le Mac, et qu'une mise à jour ne casse jamais
+
+## Les étapes
+
+### Étape 1. Le vent dans les voiles
+- Tu verras : le foc et la grand-voile se règlent comme en vrai, la toile change de forme sous tes yeux, la barre devient dure quand il y a trop de toile, et l'image monte d'un cran
+- Dedans : W1, W2, W4, W5, W7, W9, W24, W26, J1, J3, X3, I5, R1, A1, A2, A3, A5, A7, A9, Z7
+- Fini quand : on change un seul réglage et l'effet se voit, se sent et se mesure dans le bon sens, sur les huit bateaux ; les 43 leçons passent ; fluide sur le téléphone
+- Taille : moyenne
+- Risque : trop de réglages d'un coup. Réponse : l'équipier les fait tant qu'on n'y touche pas
+
+### Étape 2. La mer qui se mérite
+- Tu verras : le bateau tape, surfe, roule et peut partir au lof ; les virages et les empannages ratés coûtent ; on entend d'où vient chaque bruit
+- Dedans : W3, W8, W10, W11, W12, W13, W14, J2, J4, J5, J6, I1, C1, C2, C4, N1, Y10, Z6
+- Fini quand : la même vague se prend bien ou mal selon la barre ; un film du jeu à côté d'un vrai film tient la comparaison
+- Taille : grosse
+- Risque : le confort sur petit écran, et le coût de la mer. Réponse : mouvements d'œil réglables, mesure à chaque essai
+
+### Étape 3. Sortir du port, et y revenir
+- Tu verras : un seul accueil pour tout, des manœuvres de port justes, un mouillage où l'on dort ou pas, et plus de bateau coincé au ponton
+- Dedans : B1, B2, B5, W15, W16, W17, J7, J8, J9, H1, H4, H5, H8, C6, A4, A6, A8, Y3, Z8, Z9
+- Fini quand : le robot marin sort et rentre de vingt vrais ports, avec les huit bateaux, par vent de force 5
+- Taille : grosse
+- Risque : les places et chenaux réels manquent dans les données. Réponse : les calculer, le dire, corriger à la main les grands ports
+
+### Étape 4. Une mer habitée
+- Tu verras : des dizaines de bateaux différents qui font leur métier, dauphins, orques, oiseaux, et des gens qui bougent comme des gens
+- Dedans : T1, T2, T3, T4, T5, H3, I8, U1, U2, U3, U4, U5, U6, U7, L5, W21, Z3, Z5
+- Fini quand : une heure en baie sans voir deux fois le même bateau ; on reconnaît un geste sans le son
+- Taille : grosse
+- Risque : le budget d'images du téléphone. Réponse : modèles légers de loin, moins de monde sur mobile que sur Mac
+
+### Étape 5. Parler, et être écouté
+- Tu verras : l'équipier répond à tes ordres, un instructeur parle au bon moment et se tait le reste du temps, et tu peux revenir trente secondes en arrière
+- Dedans : Q1, Q2, Q3, Q4, Q6, Q7, C7, L6, L7, W22, X4, X5, Y21, Y22, Z1, Z2
+- Fini quand : une sortie complète se fait sans toucher l'écran pour les ordres, vent fort compris
+- Taille : grosse
+- Risque : être mal compris. Réponse : peu d'ordres au début, répétés par l'équipier avant d'agir ; l'IA libre seulement après
+
+### Étape 6. L'atelier
+- Tu verras : le moteur démonté pièce par pièce, des pannes à deviner aux signes, les mêmes en mer ensuite
+- Dedans : D1, D2, D3, D4, D5, D6, D7, D8, D9, D10, D11, X2, W18, W19, C3, V3, M5, Y9, Y20, Z4
+- Fini quand : une personne qui n'a jamais ouvert un moteur sait changer une turbine de pompe, dans l'ordre, et dire pourquoi
+- Taille : grosse
+- Risque : la justesse mécanique. Réponse : manuels d'atelier d'un vrai moteur marin, notés en source
+
+### Étape 7. Au moteur, avec des missions
+- Tu verras : semi-rigide, vedette et moto marine, la pratique du permis côtier, puis de premiers contrats
+- Dedans : E1, E2, E3, E5, E6, E7, F1, B3, S6, P1, P2, P4, P6, P10, P12, M6, Y12, Y13
+- Fini quand : le livret de pratique du permis se valide en entier dans le jeu ; six missions différentes
+- Taille : grosse
+- Risque : une coque qui déjauge n'a rien à voir avec un voilier. Réponse : sa propre physique, comparée à des essais publiés
+
+### Étape 8. Mon bateau
+- Tu verras : une épave au fond d'un chantier, démontée jusqu'à la coque puis remise à l'eau ; les intérieurs des autres bateaux ; ton bateau et ton personnage à ton goût
+- Dedans : P8, D12, X6, X7, X11, X12, G1, G2, G3, G4, G5, G6, G9, G10, C5, W6, L1, L2, L3, L4, I4, I6, H9, S9
+- Fini quand : chaque pièce démontée dit à quoi elle sert, et l'oublier se paie en mer
+- Taille : très grosse, à livrer en morceaux
+- Risque : la quantité de modèles. Réponse : la fabrique de pièces de l'étape 6, un seul bateau d'abord
+
+### Étape 9. Le grand large
+- Tu verras : le permis hauturier sur de vraies cartes, la première grande course seul autour du monde, les nuits, les quarts, les astres
+- Dedans : F2, P7, M1, M2, M3, M4, M7, M8, W20, W23, V4, V8, V9, V11, B8, G7, S2, Y1, Y4, Y8, Y14, Y15
+- Fini quand : le corrigé du sujet hauturier tombe juste au dixième de mille ; un tour du monde se court en temps réel, application fermée ou non
+- Taille : très grosse
+- Risque : les textes officiels et les cartes d'examen. Réponse : lire l'arrêté d'abord, dessiner nos propres cartes
+
+### Étape 10. Sous la surface
+- Tu verras : plonger où on veut, travailler sous la coque, épaves et faune, sécurité en surface
+- Dedans : K1, K2, K3, K4, K5, P3, P5, C8, V12
+- Fini quand : une plongée complète, de la préparation à la remontée, se fait dans les règles
+- Taille : grosse
+- Risque : les règles de décompression. Réponse : tables publiées et citées, avertissement clair
+
+### Étape 11. Rivières et yachts
+- Tu verras : écluses, péniches, ponts, courant de crue, permis eaux intérieures ; puis les yachts à moteur, avec leur passerelle
+- Dedans : E4, E8, E9, F3, F4, F5, F6, H7, Q5
+- Fini quand : un bief avec trois écluses se descend et se remonte ; un yacht de 24 m s'amarre avec ses propulseurs
+- Taille : grosse
+- Risque : un terrain tout différent de la mer. Réponse : une seule rivière, très bien faite, avant les autres
+
+### Étape 12. Mac, PC, casque, à plusieurs
+- Tu verras : le jeu en grand sur l'ordinateur, le téléphone en casque ou en instrument, et tes amis à bord
+- Dedans : R2, R3, R4, R5, R6, R7, R8, X1, B9, I2, I9, N2, N3, N4, N5, Y16, Y17
+- Fini quand : deux joueurs naviguent une heure sur le même bateau ; le casque ne donne pas la nausée à la personne
+- Taille : très grosse
+- Risque : le retard de l'image en Wi-Fi. Réponse : un essai de quelques jours sur ce seul point, avant tout le reste
+
+### À chaque étape
+- Tu verras : des ports plus vrais, des leçons et des scénarios en plus, des textes plus clairs
+- Dedans : I3, I7, H2, H6, H10, B4, B6, B7, F7, F8, O1, O2, O4, O5, O7, W25, W27, Y23
+
+### Petites choses, glissées au bon moment
+- Tu verras : des plaisirs courts, qui se font vite et ne bloquent rien
+- Dedans : O3, V1, V2, V5, V7, V10, Y2, Y5, Y6, Y7, Y11, Y18, Y19, T7, X17
+
+### Plus tard
+- Tu verras : ce qui demande que le reste soit solide
+- Dedans : F9, G8, S1, S3, S4, S5, S7, S8, S10, P9, P11, Q8, T6, T8, V6, X8, X9, X10, X13, X14, X15, X16, X18, Y24, Y25, Y26, O6
+
+## Si on commence par l'étape 1
+
+1. Bâbord et tribord partout : prêt, déjà essayé sur le permis, mis de côté
+2. L'écran « labo » : même bateau, même vent, un seul réglage qui bouge, l'effet en chiffres
+3. Le foc : chariot, étai, drisse, penons par hauteur, chariot visible sur son rail
+4. La grand-voile : chariot à la main, cunningham, chute, lattes
+5. Le mât : pataras, bastaques, cintre
+6. Le foc et la grand-voile qui se gênent ou s'aident
+7. L'effort dans la barre : roue, vibration, regard
+8. Voir l'air sur les voiles, d'un bouton
+9. Le niveau « beau », et les défauts de la liste A
+10. Deux leçons, les essais, les images, puis la version à installer
+
+Une version d'essai sort après le 3, une après le 6, une à la fin.
 
 # Liste complète
 
@@ -394,6 +512,48 @@ Demandé avec le foc comme exemple : « on peut un peu tout faire plus réaliste
 - X16. **Écrire ses propres scénarios** et les partager : lieu, bateau, vent, panne, consigne
 - X17. **Radio de bord et ambiances** : musique, bulletin, silence ; veillée au mouillage
 - X18. **Le temps qui passe** : naviguer en 1900, 1960 ou aujourd'hui, avec les bateaux, les ports et les instruments de l'époque
+
+# Quatrième liste (30 décembre 2026)
+
+## Y. D'autres idées
+
+**Naviguer autrement**
+
+- Y1. **N'importe quel jour depuis 1940** : les archives météo libres donnent le vent heure par heure. Revivre une tempête, une course passée, ou le jour de sa naissance dans son port. Maille d'environ 25 km : assez au large, à affiner près des côtes
+- Y2. **L'œil du marin** : deviner la force du vent, une distance, une vitesse, un cap, la route d'un autre bateau. Le jeu montre la vérité et l'œil progresse
+- Y3. **Cherche l'erreur** : avant de partir, un bateau préparé par quelqu'un d'autre avec dix défauts cachés : manille ouverte, vanne fermée, goupille absente, écoute mal passée. Ceux qu'on rate se retrouvent en mer
+- Y4. **Partir ou pas ?** : un bateau, un équipage, un bulletin. On décide, puis on voit ce que la vraie journée a donné. Rester au port peut être la bonne réponse
+- Y5. **Les yeux fermés** : barrer au son, à la vibration et à la voix. Un exercice pour tous, et un mode complet pour les personnes aveugles
+- Y6. **La manœuvre du jour** : même port, même vent, même bateau pour tout le monde, trois minutes
+- Y7. **Écran éteint** : téléphone dans la poche, on entend le bateau vivre ; l'équipier appelle quand il faut décider
+- Y8. **Les grands passages** : raz de Sein, raz Blanchard, golfe du Morbihan, Gibraltar, cap Horn, Magellan, Panama, Corinthe, Nord-Ouest. Chacun avec sa difficulté et sa bonne heure
+- Y9. **Stage de survie** : gilet qui se gonfle, radeau à percuter et à retourner, fusées, balise, groupe serré dans l'eau, treuillage ; en piscine, puis en mer
+- Y10. **Gros temps, les vraies techniques** : tourmentin, grand-voile de cape, fuite, traînards, ancre flottante, cape courante. Chaque bateau réagit à sa façon
+- Y11. **Voile radiocommandée** : un petit bateau d'un mètre dans le bassin du port. On voit les réglages de l'extérieur, et on régate en cinq minutes
+- Y12. **Baptême de mer** : emmener quelqu'un qui n'a jamais navigué. Le but : qu'il veuille revenir
+- Y13. **Le briefing** : l'équipage fait en mer ce qu'on lui a expliqué au port, et rien de ce qu'on a oublié de dire
+- Y14. **Les vrais rapports d'accident** : le Bureau d'enquêtes sur les événements de mer publie ses enquêtes avec leurs enseignements. En faire des situations à rejouer, avec la source, sans les noms, dans le respect des victimes
+- Y15. **La météo comme au large** : Navtex, carte reçue par radio, fichier de vent téléchargé lentement par satellite, qui coûte et qui se trompe
+
+**Toucher pour de vrai**
+
+- Y16. **Le vent sur le visage** : un ventilateur commandé par une ESP32, qui souffle du bon côté et plus fort dans les rafales. Complète les gants et le casque
+- Y17. **Commandes à imprimer en 3D** : manivelle de winch, barre franche, taquet et poignée de gaz, avec leur ESP32 ; plans dans le dépôt
+- Y18. **Barrer en inclinant le téléphone**, tenu comme une barre franche
+- Y19. **Maquette sur la table** : son bateau en réalité augmentée, qu'on ouvre couche par couche. À vérifier : ce que l'application Android permet
+
+**Apprendre mieux**
+
+- Y20. **Le nom sous le doigt** : toucher une pièce donne son nom et son rôle ; puis l'inverse, « montre-moi le vit-de-mulet »
+- Y21. **Le carnet d'erreurs** : le jeu retient ce qu'on rate et le remet devant nous, plus tard, dans une vraie situation
+- Y22. **Le fantôme du skipper** : la même manœuvre faite par un bon marin, en transparence sur la sienne
+- Y23. **D'où ça vient ?** : chaque chiffre et chaque règle du jeu montre sa source, ou dit « estimation »
+- Y24. **Bac à sable de la stabilité** : déplacer le lest, l'équipage ou de l'eau dans les fonds, et voir quand le bateau ne revient plus
+
+**Le monde**
+
+- Y25. **Les vrais navires, en direct** : cargos et ferries à leur vraie place, d'après les signaux AIS. Il existe un service gratuit, mais il refuse les connexions directes d'une application : il faudra un relais, par exemple le Mac ou le PC de la personne
+- Y26. **Les nuits rares** : feu de Saint-Elme en tête de mât, vaisseau fantôme au loin, glaces qui craquent. Presque jamais, pour qu'on en parle
 
 ## Règles qui ne bougent pas
 
